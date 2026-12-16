@@ -121,6 +121,12 @@ App Bundle 與 Docker 映像檔已隨附下列 CLI 工具，**無需額外安裝
 
 ## 介面語言
 
+修改或新增翻譯後，用下面的指令校驗 11 個語言包的 key 集合與佔位符是否一致：
+
+```bash
+python3 Scripts/verify_strings.py
+```
+
 桌面版支援 **11 種介面語言**，在「設定 → 介面語言」中可隨時切換，切換後介面文案即時更新，無需重新啟動：
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

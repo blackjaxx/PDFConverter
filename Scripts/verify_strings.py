@@ -16,8 +16,8 @@ import re
 import subprocess
 import sys
 
-BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                    "PDFConverter", "Resources")
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.join(REPO_ROOT, "PDFConverter", "Resources")
 SRC = os.path.join(BASE, "zh-Hans.lproj", "Localizable.strings")
 
 # 必须逐字保留的条目
@@ -28,15 +28,39 @@ VERBATIM = {
     "type.ocr": "OCR",
 }
 
-# 源文出现即译文必须保留的品牌/技术 token
+# 源文出现即译文必须保留的品牌/技术 token。
+# 值为该 token 在各语言中可接受的表述集合（1 个 = 必须逐字一致；
+# 多个 = 该语言习惯的等价写法，例如各语言键盘上回车键的官方叫法）。
 TOKENS = [
-    "DeepSeek", "LibreOffice", "Microsoft Office", "Apple iWork", "Console.app",
-    "Scripts/bundle-tools.sh", "Resources/tools", "pdftotext", "OCR", "PDF", "PNG",
-    "Word", "Excel", "PPT", "Markdown", "HTML",
-    "https://www.libreoffice.org/download/",
-    "PDFConverter.app/Contents/Resources/tools/",
-    "com.local.pdfconverter", "deepseek-chat", "Cmd+Enter",
-    "API Base URL", "API Key",
+    ("DeepSeek", ["DeepSeek"]),
+    ("LibreOffice", ["LibreOffice"]),
+    ("Microsoft Office", ["Microsoft Office"]),
+    ("Apple iWork", ["Apple iWork"]),
+    ("Console.app", ["Console.app"]),
+    ("Scripts/bundle-tools.sh", ["Scripts/bundle-tools.sh"]),
+    ("Resources/tools", ["Resources/tools"]),
+    ("pdftotext", ["pdftotext"]),
+    ("OCR", ["OCR"]),
+    ("PDF", ["PDF"]),
+    ("PNG", ["PNG"]),
+    ("Word", ["Word"]),
+    ("Excel", ["Excel"]),
+    ("PPT", ["PPT"]),
+    ("Markdown", ["Markdown"]),
+    ("HTML", ["HTML"]),
+    ("https://www.libreoffice.org/download/", ["https://www.libreoffice.org/download/"]),
+    ("PDFConverter.app/Contents/Resources/tools/",
+     ["PDFConverter.app/Contents/Resources/tools/"]),
+    ("com.local.pdfconverter", ["com.local.pdfconverter"]),
+    ("deepseek-chat", ["deepseek-chat"]),
+    ("API Base URL", ["API Base URL"]),
+    # 快捷键：Cmd 修饰键不变，回车键按该语言键盘官方名称（Apple HIG 惯例）
+    ("Cmd+Enter", ["Cmd+Enter", "Cmd+Return", "Cmd+Intro", "Cmd+Entrée",
+                   "Cmd+Eingabe", "Cmd+Invio", "⌘+Enter", "⌘+Return",
+                   "⌘+Intro", "⌘+Entrée"]),
+    # "API Key"：字段名 label.apiKey 保持原样，叙述性文案可用本地化说法
+    ("API Key", ["API Key", "API-Schlüssel", "API-Schluessel",
+                 "clave de API", "clé API", "clé d'API", "clé d’API"]),
 ]
 
 # 各语言可接受的 "AI" 表述（AI / KI / IA）
@@ -99,9 +123,9 @@ def check(loc):
     for k in src_keys:
         if k not in tgt:
             continue
-        for tok in TOKENS:
-            if tok in src[k] and tok not in tgt[k]:
-                problems.append(f"缺 token {tok!r}: {k}")
+        for tok, variants in TOKENS:
+            if tok in src[k] and not any(v in tgt[k] for v in variants):
+                problems.append(f"缺 token {tok!r}: {k} = {tgt[k]!r}")
 
     # 6) "AI" 表述一致性：源文含 "AI" 时，译文必须使用该语言认可的写法之一
     for k in src_keys:

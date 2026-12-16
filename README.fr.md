@@ -121,6 +121,12 @@ Les fonctionnalités suivantes **ne sont nécessaires que lorsque vous les utili
 
 ## Langue de l'interface
 
+Après modification ou ajout d'une traduction, vérifiez la cohérence des clés et des espaces réservés dans les 11 fichiers de langue :
+
+```bash
+python3 Scripts/verify_strings.py
+```
+
 L'application de bureau prend en charge **11 langues d'interface**. Changez-la à tout moment dans *Réglages → Langue de l'interface* — l'interface se met à jour instantanément, sans redémarrage.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

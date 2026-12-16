@@ -121,6 +121,12 @@ Os recursos a seguir **só são necessários quando o usuário os utiliza**; o a
 
 ## Idioma da interface
 
+Depois de alterar ou adicionar uma tradução, verifique a consistência das chaves e dos marcadores nos 11 arquivos de idioma:
+
+```bash
+python3 Scripts/verify_strings.py
+```
+
 O aplicativo de desktop oferece **11 idiomas de interface**. Troque a qualquer momento em *Configurações → Idioma da interface* — a interface é atualizada na hora, sem reiniciar.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

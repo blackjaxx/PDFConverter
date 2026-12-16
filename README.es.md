@@ -121,6 +121,12 @@ Las siguientes funciones **solo hacen falta cuando las utilizas**; la app las de
 
 ## Idioma de la interfaz
 
+Tras modificar o añadir una traducción, verifica la coherencia de las claves y los marcadores de posición en los 11 archivos de idioma:
+
+```bash
+python3 Scripts/verify_strings.py
+```
+
 La aplicación de escritorio admite **11 idiomas de interfaz**. Cambíelo en *Ajustes → Idioma de la interfaz* — la interfaz se actualiza al instante, sin reiniciar.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

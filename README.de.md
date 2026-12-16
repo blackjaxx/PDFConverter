@@ -121,6 +121,12 @@ Die folgenden Funktionen werden **erst dann benötigt, wenn Sie sie tatsächlich
 
 ## Oberflächensprache
 
+Nach Änderungen oder Ergänzungen einer Übersetzung lassen Sie sich die Konsistenz der Schlüssel und Platzhalter in allen 11 Sprachdateien prüfen:
+
+```bash
+python3 Scripts/verify_strings.py
+```
+
 Die Desktop-App unterstützt **11 Oberflächensprachen**. Wechseln Sie jederzeit unter *Einstellungen → Oberflächensprache* — die Oberfläche aktualisiert sich sofort, ohne Neustart.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

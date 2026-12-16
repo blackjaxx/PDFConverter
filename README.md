@@ -139,6 +139,12 @@ App Bundle 与 Docker 镜像已捆绑以下 CLI 工具，**无需额外安装**�
 
 语言偏好会保存在本地，下次启动时自动沿用；未手动选择时跟随系统语言（自动区分简繁中文）。所有文案存放于 `PDFConverter/Resources/*.lproj/Localizable.strings`，每份 125 条，欢迎提 PR 补充或修正翻译。
 
+修改或新增翻译后，用下面的命令校验 11 个语言包的 key 集合与占位符是否一致：
+
+```bash
+python3 Scripts/verify_strings.py
+```
+
 ## 隐私与权限
 
 | 功能 | 是否需要网络 |

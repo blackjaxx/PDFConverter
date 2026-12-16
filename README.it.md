@@ -121,6 +121,12 @@ Le funzionalità seguenti **servono solo quando l'utente le utilizza**: l'app le
 
 ## Lingua dell'interfaccia
 
+Dopo aver modificato o aggiunto una traduzione, verifica la coerenza delle chiavi e dei segnaposto in tutti gli 11 file di lingua:
+
+```bash
+python3 Scripts/verify_strings.py
+```
+
 L'app desktop supporta **11 lingue dell'interfaccia**. Cambiala in qualsiasi momento in *Impostazioni → Lingua dell'interfaccia* — l'interfaccia si aggiorna all'istante, senza riavvio.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

@@ -121,6 +121,12 @@ The following features are **only needed when you actually use them**; the app d
 
 ## Interface Language
 
+Modify or add translations, then verify that the key set and placeholders are consistent across all 11 locale files:
+
+```bash
+python3 Scripts/verify_strings.py
+```
+
 The desktop app supports **11 interface languages**. Switch at any time under *Settings → Interface Language* — the UI updates instantly, no restart needed.
 
 Simplified Chinese · Traditional Chinese · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano
