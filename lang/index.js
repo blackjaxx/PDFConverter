@@ -8,6 +8,11 @@
  *   · 任何语言包加载失败 → 一律回退到简体中文（HTML 原文即为简体中文）
  *
  * 语言优先级：?lang=xxx  >  localStorage  >  简体中文（默认）
+ *
+ * 占位符：文案里的 {name} 会被替换为 data-i18n-params 提供的同名参数
+ *         （JSON 字符串），语义与 Web 版 t(key, fallback, params) 一致。
+ *         例：<span data-i18n="a.b" data-i18n-params='{"n":23}'>…</span>
+ *         当前 111 个 key 均不含占位符，此能力为前向兼容预留。
  */
 
 (function () {
@@ -116,6 +121,20 @@
     return fallback;
   }
 
+  /* ── 占位符插值（与 Web 版 t() 同语义）：{name} → params[name] ── */
+  function interp(v, params) {
+    if (v == null || !params) return v;
+    return String(v).replace(/\{(\w+)\}/g, function (m, key) {
+      return (key in params) ? params[key] : m;
+    });
+  }
+
+  function paramsOf(el) {
+    var raw = el.getAttribute('data-i18n-params');
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return null; }
+  }
+
   function apply() {
     var map = (current && current.map) ? current.map : null;
     var list, i, el, k, v;
@@ -125,7 +144,7 @@
       el = list[i];
       k = el.getAttribute('data-i18n');
       v = (map && map[k] != null) ? map[k] : origText.get(el);
-      if (v != null) el.textContent = v;
+      if (v != null) el.textContent = interp(v, paramsOf(el));
     }
 
     list = document.querySelectorAll('[data-i18n-alt]');
