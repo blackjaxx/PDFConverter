@@ -12,6 +12,7 @@
        · 拉丁字母系语言（en/fr/es/de/pt-BR/it/ru）：不得含任何汉字
        · zh-TW：不得含简体专用字（简繁同形字不算，见 SIMPLIFIED_ONLY）
        · ja / ko：汉字/韩文本身合法，只拦「整串照抄中文原句」
+  7. 死 key 反向体检：语言包里有、但代码里从未引用的 key —— 只报告、不判失败
 退出码 0 = 全部通过
 """
 import io
@@ -163,24 +164,9 @@ for c in LANGS:
             fail(f"[{c}] {k} 为空值")
 
 cat = io.open(os.path.join(APP, "catalog.py"), encoding="utf-8").read()
-loader = io.open(os.path.join(LANG_DIR, "index.js"), encoding="utf-8").read()
 for key in re.findall(r'"((?:type|cat|param)\.[\w.]+)"', cat):
     if key not in base_set:
         fail(f"catalog.py 的 {key} 在语言包中不存在")
-
-# type.* / cat.* 由后端在运行时拼出（name_key = f"type.{t.key}"），
-# 前端用 tr(nameKey, display) 取值 —— 因此「是否被引用」必须按 catalog 的
-# 实际 key 集合来判定，不能只按字面量 grep 前端源码。
-catalog_type_keys = set(re.findall(r'ConversionType\("([^"]+)"', cat))
-catalog_cat_keys = set(re.findall(r'^\s{4}\("([^"]+)",', cat, re.M))
-dynamic_used = set()
-for k in base_set:
-    if k.startswith("type.") and k[5:] in catalog_type_keys:
-        dynamic_used.add(k)
-    elif k.startswith("cat.") and k[4:] in catalog_cat_keys:
-        dynamic_used.add(k)
-    elif k in loader:
-        dynamic_used.add(k)          # 加载器自身引用（如 meta.title → document.title）
 
 # 3. index.html / catalog.py 引用的 key 必须存在
 html = io.open(os.path.join(WEB, "index.html"), encoding="utf-8").read()
@@ -191,19 +177,14 @@ for m in re.finditer(r"""data-i18n(?:-content|-title)?=['"]([\w.]+)['"]""", html
     used.add(m.group(1))
 for m in re.finditer(r"""tr\(\s*['"]([\w.]*)\s*['"]\s*\+""", html):
     used.add(m.group(1) + "*")
-referenced = set()
 for k in sorted(used):
     if k.endswith("*"):
         prefix = k[:-1]
         if not any(bk.startswith(prefix) for bk in base_set):
             fail(f"index.html 使用的动态 key 前缀「{prefix}」在语言包中无匹配条目")
-        referenced |= {bk for bk in base_set if bk.startswith(prefix)}
         continue
     if k not in base_set:
         fail(f"index.html 引用了语言包中不存在的 key：{k}")
-    referenced.add(k)
-referenced |= dynamic_used
-referenced |= {k for k in base_set if k in cat}
 
 # 4. index.html 残留中文
 LANE_NAMES = ["简体中文", "繁體中文", "English", "日本語", "한국어",
@@ -243,13 +224,107 @@ for c in LANGS:
                     and v not in ALLOWED_SHARED):
                 fail(f"[{c}] {k} 整串照抄源语言原文，疑似漏翻译：{v[:60]}")
 
-# 7. 反向报告：语言包里未被引用的 key（死 key）
-#    只报告不判失败 —— 键集是「基线先行」的资产，预留未接线是允许的
-orphan = sorted(base_set - referenced)
-if orphan:
-    print(f"[WARN] 语言包中有 {len(orphan)} 个 key 暂未被引用（预留，不判失败）：")
-    for k in orphan:
-        print("       - " + k)
+# ── 7. 死 key 反向检查（只报告、不判失败）────────────────────────
+#  正向检查只能发现「代码引用了语言包里没有的 key」；反过来，
+#  「语言包里有、但代码从未引用」的 key（死 key）会静默累积，这里做反向体检。
+#  键集是「基线先行」的资产，预留未接线属合法状态 → **只报告、不判失败**，
+#  仅当数量超过基线时额外提示一句。
+#
+#  现状：139 个 key 全部在用 → 基线 0；后续新增 key 若忘了接线，
+#  死 key 数会立刻超过基线并被提示。
+KNOWN_UNUSED = 0
+
+LANG_PACK_CODES = set(LANGS)          # 11 个语言包自身不作为引用源
+SCAN_EXT = (".py", ".html", ".js", ".json", ".webmanifest")
+
+
+def strip_py_comments(src):
+    """去掉 Python 文档字符串与行注释。
+    必须去：catalog.py 的 docstring 里写着 'type.pdfToPNG' 这类示例，
+    不去掉会把「已从 ConversionType 列表删掉」的类型误判成仍在使用。"""
+    src = re.sub(r'"""[\s\S]*?"""', '""', src)
+    src = re.sub(r"'''[\s\S]*?'''", "''", src)
+    return re.sub(r"#[^\n]*", "", src)
+
+
+def strip_js_comments(src):
+    """去掉 JS/HTML 注释；保留 https:// 之类协议串里的双斜杠。"""
+    src = re.sub(r"/\*[\s\S]*?\*/", "", src)
+    src = re.sub(r"<!--[\s\S]*?-->", "", src)
+    return re.sub(r"(?<!:)//[^\n]*", "", src)
+
+
+def reference_files():
+    """收集所有可能引用语言包 key 的源文件（排除 11 个语言包自身）。"""
+    out = []
+    for root, _dirs, files in os.walk(os.path.join(ROOT, "web")):
+        for f in sorted(files):
+            if not f.endswith(SCAN_EXT):
+                continue
+            if os.path.basename(root) == "lang" and \
+                    os.path.splitext(f)[0] in LANG_PACK_CODES:
+                continue
+            out.append(os.path.join(root, f))
+    return sorted(out)
+
+
+REF_SOURCES = []
+for _p in reference_files():
+    _s = io.open(_p, encoding="utf-8", errors="ignore").read()
+    _s = strip_py_comments(_s) if _p.endswith(".py") else strip_js_comments(_s)
+    REF_SOURCES.append((os.path.relpath(_p, ROOT), _s))
+
+# (a) 字面量引用：'status.pending' / "param.pageRange" / data-i18n="meta.appTitle" 等
+referenced = set()
+for _path, _src in REF_SOURCES:
+    for _lit in re.findall(r"""['"]([A-Za-z][\w]*(?:\.[\w]+)+)['"]""", _src):
+        if _lit in base_set:
+            referenced.add(_lit)
+
+# (b) 动态命名空间引用：源码里没有字面量、运行时才拼出来的 key
+#       · catalog.py:  name_key = f"type.{self.key}"
+#       · index.html:  tr(j.type ? 'type.' + j.type : '', ...)
+#     这类 key 只能按「命名空间 + 运行时取值集合」判定，否则会整片误判为死 key。
+CAT_SRC = ""
+for _path, _src in REF_SOURCES:
+    if _path.replace(os.sep, "/") == "web/app/catalog.py":
+        CAT_SRC = _src
+        break
+
+_cat_block = ""
+_m = re.search(r"CATEGORIES[^=]*=\s*\[(.*?)\n\]", CAT_SRC, re.S)
+if _m:
+    _cat_block = _m.group(1)
+
+NS_RESOLVE = {
+    # type.* → ConversionType 列表里的 key
+    "type": set(re.findall(r'ConversionType\("([^"]+)"', CAT_SRC)),
+    # cat.*  → CATEGORIES 列表里的 key
+    "cat": set(re.findall(r'\("([^"]+)",', _cat_block)),
+}
+
+DYNAMIC_NS = set()
+for _path, _src in REF_SOURCES:
+    DYNAMIC_NS |= set(re.findall(r"""f['"]([a-z][\w]*)\.\{""", _src))   # f"ns.{x}"
+    DYNAMIC_NS |= set(re.findall(r"""['"]([a-z][\w]*\.)['"]\s*\+""", _src))  # 'ns.' + x
+DYNAMIC_NS = {ns.rstrip(".") for ns in DYNAMIC_NS}
+
+unresolved_ns = set()
+for _ns in sorted(DYNAMIC_NS):
+    if _ns in NS_RESOLVE:
+        for _suffix in NS_RESOLVE[_ns]:
+            _k = "%s.%s" % (_ns, _suffix)
+            if _k in base_set:
+                referenced.add(_k)
+    else:
+        # 该命名空间的运行时取值无法静态枚举 —— 保守起见不误报，
+        # 整命名空间视为已引用（并在输出里提示）
+        unresolved_ns.add(_ns)
+        referenced |= {k for k in base_set if k.startswith(_ns + ".")}
+
+# 死 key = 语言包里有、但任何引用源都没用到
+dead_by_pack = {c: sorted(set(packs[c].keys()) - referenced) for c in LANGS}
+dead = dead_by_pack[BASE]
 
 # ── 输出 ──────────────────────────────────────────────────────────
 print("=" * 62)
@@ -258,6 +333,29 @@ print("=" * 62)
 for c in LANGS:
     print(f"  {c:6s} {len(packs[c]):3d} keys")
 print(f"  基准：{BASE}；index.html 引用 {len([u for u in used if not u.endswith('*')])} 个 key")
+print("-" * 62)
+
+# 死 key 反向体检结果（只报告，不影响判定）
+_pack_dead_sets = {tuple(v) for v in dead_by_pack.values()}
+print(f"[INFO] 死 key 反向检查：引用源 {len(REF_SOURCES)} 个文件；"
+      f"{BASE}.js 未被引用 key {len(dead)} 个")
+if dead:
+    print(f"       web/static/lang/{BASE}.js 有 {len(dead)} 个未被引用的 key：")
+    print("       " + ", ".join(dead))
+    print("       这些可能是待接线的预留 key，不影响功能")
+else:
+    print(f"       {len(base_set)} 个 key 全部被引用，无死 key")
+if len(_pack_dead_sets) == 1:
+    print(f"       11 个语言包 key 集合一致 → 死 key 集合相同（各 {len(dead)} 个）")
+else:
+    print(f"[NOTE] 各语言包死 key 集合不一致："
+          f"{ {c: len(v) for c, v in dead_by_pack.items()} }")
+if len(dead) > KNOWN_UNUSED:
+    print(f"[NOTE] 未引用 key 数（{len(dead)}）超过基线（{KNOWN_UNUSED}），"
+          f"可能有新 key 未接线")
+if unresolved_ns:
+    print(f"[INFO] 动态命名空间 {', '.join(sorted(unresolved_ns))} "
+          f"的运行时取值无法静态枚举，已保守视为已引用")
 print("-" * 62)
 if issues:
     for m in issues:

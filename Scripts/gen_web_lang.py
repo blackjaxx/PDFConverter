@@ -1,6 +1,23 @@
 # -*- coding: utf-8 -*-
 """生成 PDFConverter Web 版 11 语种语言包（web/static/lang/<code>.js）+ manifest 语言数据。
 
+════════════════════════════════════════════════════════════════════════════
+⚠ 本脚本是「源」，web/static/lang/*.js 是「产物」
+════════════════════════════════════════════════════════════════════════════
+
+改译文请改本脚本，然后重新运行本脚本生成 .js 文件 —— **不要直接手改 .js**，
+否则下次重新生成会把你的修改覆盖掉。
+
+之所以采用「源脚本 + 产物」而非手写 11 个 .js：
+- 11 个语言包共 139 个 key，手写极易出现键顺序漂移（而键顺序是校验项之一）
+- 译文在同一个文件里横向对照，翻译时能直接看到 11 种语言并排，改一处容易发现
+  其余 10 处的口径不一致
+- 新增 key 时只需在 T 字典里加一行，11 个语言包同步拿到
+
+用法：
+  python3 Scripts/gen_web_lang.py          # 生成到 web/static/lang/
+  python3 Scripts/gen_web_lang.py --check  # 只比对现有 .js 与本脚本是否一致，不写入
+
 键 → 11 种语言的译文数组（顺序固定）：
   zh-CN, zh-TW, en, ja, ko, ru, fr, es, de, pt-BR, it
 
@@ -9,6 +26,7 @@ en/fr/de/es 严格对齐基线；其余语种按同一语气与排版惯例扩�
 """
 import json
 import os
+import sys
 
 LANGS = ["zh-CN", "zh-TW", "en", "ja", "ko", "ru", "fr", "es", "de", "pt-BR", "it"]
 
@@ -898,8 +916,12 @@ NATIVE = {
     "pt-BR": "Português (Brasil)", "it": "Italiano",
 }
 
-for i, code in enumerate(LANGS):
-    body = {k: v[i] for k, v in T.items()}
+# `--check` 只比对不写入，用于确认仓库里的 .js 与本脚本仍然同步
+CHECK_ONLY = "--check" in sys.argv
+
+def render(code, index):
+    """生成单个语言包的文本内容。"""
+    body = {k: v[index] for k, v in T.items()}
     ident = code.replace("-", "_").upper()
     lines = [
         "/* PDF Converter Web —— %s（%s）语言包" % (NATIVE[code], code),
@@ -914,8 +936,36 @@ for i, code in enumerate(LANGS):
                                      json.dumps(body[k], ensure_ascii=False)))
     lines.append("};")
     lines.append("")
-    with open(os.path.join(OUT, code + ".js"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    return "\n".join(lines)
+
+
+drifted = []
+
+for i, code in enumerate(LANGS):
+    target = os.path.join(OUT, code + ".js")
+    content = render(code, i)
+    if CHECK_ONLY:
+        # 比对现有文件与生成内容，不一致则记录
+        if not os.path.exists(target):
+            drifted.append((code, "文件不存在"))
+        else:
+            cur = open(target, encoding="utf-8").read()
+            if cur != content:
+                drifted.append((code, "内容与本脚本不一致（可能有人手改过 .js）"))
+        continue
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(content)
+
+if CHECK_ONLY:
+    if drifted:
+        print("发现 %d 个语言包与本脚本不同步：" % len(drifted))
+        for code, why in drifted:
+            print("  [FAIL] %s.js —— %s" % (code, why))
+        print()
+        print("请运行 `python3 Scripts/gen_web_lang.py` 重新生成，或检查是否有误改。")
+        sys.exit(1)
+    print("全部 %d 个语言包与本脚本同步 ✓" % len(LANGS))
+    sys.exit(0)
 
 with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as f:
     json.dump(MANIFEST, f, ensure_ascii=False, indent=2)

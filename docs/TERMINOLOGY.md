@@ -74,6 +74,23 @@
 | `type.pdfAITranslate` | AI 翻译 (DeepSeek) | AI Translation (DeepSeek) | Traduction AI (DeepSeek) | AI-Übersetzung (DeepSeek) | Traducción con AI (DeepSeek) |
 | `type.pdfAIToMarkdown` | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) |
 
+### 1.1 `type.*` 命名空间在两端语义不同（对照时勿按 key 名硬套）
+
+桌面版的 `type.*` 是**分类与具体类型混在同一命名空间**；Web 版把分类拆到了 `cat.*`，`type.*` 专指具体类型：
+
+| | 分类（类别名） | 具体类型（类型名） |
+|---|---|---|
+| 桌面版 `.strings` | `type.pdfToImage` / `type.htmlToPDF` / `type.ai` / `type.ocr` 等 12 个 | `type.compressPDF` / `type.mergePDF` / `type.pdfAISummary` 等 11 个 |
+| Web 版 `lang/*.js` | `cat.pdfToImage` / `cat.htmlToPDF` / `cat.ai` / `cat.ocr` 等 15 个 | `type.pdfToPNG` / `type.compressPDF` / `type.pdfAISummary` 等 23 个 |
+
+因此：
+
+- 桌面版 `type.htmlToPDF` =「网页」是**分类**语义 → 对应 Web 版 `cat.htmlToPDF`；
+- Web 版 `type.htmlToPDF` =「HTML → PDF」是**具体类型**语义，桌面版没有同名 key（该类型在桌面版归入 `type.htmlToPDF` 这个分类）。
+- **对应关系以 Web 版为准**：桌面版分类 key → Web 版 `cat.*`；桌面版具体类型 key → Web 版同名 `type.*`。
+- Web 版的 `type.*` / `cat.*` 全部由后端 `web/app/catalog.py` **运行时拼出**（`name_key = f"type.{t.key}"`，`labelKey` / `optionKeys` 同理），前端用 `tr(nameKey, …)` 取值。静态 grep 前端源码**找不到**这些 key，做「孤儿 key」检查时必须按 catalog 的实际 key 集合判定，否则会大面积误报。
+- 同理，JS 对象字面量映射（如 `pending: 'status.pending'`）与三元分支里的 key（如 `tr(t.multiple ? 'drop.hintTypesMulti' : 'drop.hintTypes')`）也不是 `t()` 直接调用，只按 `\bt\(|\tr\(` 抓引用同样会漏。
+
 ---
 
 ## §2 Web 专有字符串基线（en / fr / de / es）
@@ -217,6 +234,34 @@ python3 Scripts/verify_lproj_layout.py
 > 它同时检查 README：正文出现独立词 `KI` / `IA` 即 FAIL（反引号内代码片段与围栏代码块
 > 不参与判定，「禁止 `KI` / `IA` 异写」这类反例引用不会误伤），且每个 README 都必须
 > 写明校验命令与本文档链接 —— 用于检测多语言镜像漏写。
+
+---
+
+## §3.5 命名空间分工与同名不同义
+
+三套资产各有命名空间，**跨端复用文案时要看清语义**：
+
+| 命名空间 | 桌面端 `.strings` | 门面页 `lang/*.js` | Web 版 `web/static/lang/*.js` |
+|---|---|---|---|
+| 分类（侧边栏分组） | `type.*` 中的一部分（`type.pdfToImage`、`type.compress`、`type.pageOps`、`type.edit`、`type.security`、`type.ai`…） | `table.*` | `cat.*` |
+| 具体类型（菜单项） | `type.*` 中的另一部分（`type.mergePDF`、`type.compressPDF`…） | `table.*` | `type.*` |
+| 通用动作 | `action.*` / `section.*` | `nav.*` / `form.*` / `table.*` | `btn.*` / `section.*` / `action.*` |
+
+### ⚠ 已知的同名不同义
+
+`type.htmlToPDF` 在两个界面含义不同：
+
+| 界面 | 值 | 语义 |
+|---|---|---|
+| 桌面端 | `网页` | **分类**（HTML→PDF 归在这一组） |
+| Web 版 | `HTML → PDF` | **具体类型** |
+
+两者各自内部都自洽，但**跨端直接复用会取错值**。桌面端若要提供 Web 版的语义，
+应新增独立的 `cat.htmlToPDF` 而不是复用 `type.htmlToPDF`。
+
+其余 3 处同名不同义属于**合理的上下文差异**，不是冲突：
+`action.retry`（Web 版带 ↻ 图标符）、`error.noDetails`（措辞不同）、
+`queue.emptyHint`（桌面端用 `{0}` 占位符引用按钮名，Web 版直接内联）。
 
 ---
 
