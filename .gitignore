@@ -41,6 +41,10 @@ Resources/tools/tesseract/
 .env
 *.pem
 
+# Python bytecode caches (Scripts/verify_*.py)
+__pycache__/
+*.pyc
+
 # Local dev tools (downloaded gh CLI, etc.)
 .tools/
 
