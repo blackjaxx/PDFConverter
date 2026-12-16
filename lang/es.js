@@ -14,7 +14,7 @@ window.LANG_ES = {
     /* ── Hero ── */
     'hero.title1': 'Un convertidor PDF,',
     'hero.title2': 'dos formas de usarlo',
-    'hero.subtitle': 'Una app nativa de macOS (SwiftUI) y una versión web para el navegador comparten el mismo motor de conversión. 23 tipos de conversión cubren imágenes, texto, Office, HTML, OCR y procesamiento con IA.',
+    'hero.subtitle': 'Una app nativa de macOS (SwiftUI) y una versión web para el navegador comparten el mismo motor de conversión. 23 tipos de conversión cubren imágenes, texto, Office, HTML, OCR y procesamiento con AI.',
     'hero.meta': 'La versión de escritorio funciona totalmente sin conexión y no sube ningún archivo · La versión web se despliega con un solo comando de Docker, con todas las herramientas ya dentro de la imagen',
     'btn.download': '⬇ Descargar para macOS',
     'btn.docker': '🐳 Despliegue con Docker en un comando',
@@ -66,7 +66,7 @@ window.LANG_ES = {
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'PDF con búsqueda',
     'table.r11.c3': 'Tesseract',
-    'table.r12.c1': 'IA',
+    'table.r12.c1': 'AI',
     'table.r12.c2': 'Resumen / traducción / Markdown',
     'table.r12.c3': 'DeepSeek Chat API',
 
@@ -76,7 +76,7 @@ window.LANG_ES = {
     'form.desktop.tag': 'Escritorio · SwiftUI',
     'form.desktop.title': 'App nativa de macOS',
     'form.desktop.desc': 'Construida con SwiftUI y los frameworks del sistema (PDFKit, AppKit), se distribuye como DMG en lugar de instalarse desde la App Store.',
-    'form.desktop.b1': 'Funciona totalmente sin conexión, sin dependencias de red (salvo las funciones de IA)',
+    'form.desktop.b1': 'Funciona totalmente sin conexión, sin dependencias de red (salvo las funciones de AI)',
     'form.desktop.b2': 'Poppler / qpdf / Ghostscript / Tesseract van incluidos en el app bundle',
     'form.desktop.b3': 'Comentado en chino de principio a fin: un buen ejemplo para aprender Swift / SwiftUI',
     'form.web.tag': 'Web · FastAPI + Docker',
@@ -109,7 +109,7 @@ window.LANG_ES = {
     'privacy.subtitle': 'Sin telemetría, sin estadísticas: tus archivos no salen de tu equipo.',
     'privacy.1.h4': 'Totalmente sin conexión',
     'privacy.1.p': 'PDF / imagen / texto / OCR / Office / operaciones de página / compresión / cifrado se hacen en local; la app nunca se conecta a la red por su cuenta.',
-    'privacy.2.h4': 'La IA no ve el original',
+    'privacy.2.h4': 'La AI no ve el original',
     'privacy.2.p': 'El resumen, la traducción y el Markdown solo envían el texto plano que extrae pdftotext; el PDF original nunca se sube. La clave de API se guarda en el llavero del sistema.',
     'privacy.3.h4': 'Sin telemetría ni estadísticas',
     'privacy.3.p': 'No incluye SDK de analítica de terceros ni recopila datos de uso. La versión web se puede proteger con tokens de acceso, lo que hace más tranquilo un despliegue público.',
@@ -128,7 +128,7 @@ window.LANG_ES = {
 
     /* ── Título del documento y tarjetas sociales ── */
     'meta.title': 'PDF Converter — un convertidor PDF, dos formas: escritorio + web',
-    'meta.description': 'App nativa de macOS (SwiftUI) más versión web (despliegue con Docker en un comando). PDF ⇄ imágenes / texto / Office / HTML / OCR / IA, 23 tipos de conversión, la versión de escritorio funciona totalmente sin conexión, licencia MIT.',
+    'meta.description': 'App nativa de macOS (SwiftUI) más versión web (despliegue con Docker en un comando). PDF ⇄ imágenes / texto / Office / HTML / OCR / AI, 23 tipos de conversión, la versión de escritorio funciona totalmente sin conexión, licencia MIT.',
     'meta.og_title': 'PDF Converter — un convertidor PDF, dos formas: escritorio + web',
     'meta.og_desc': '23 tipos de conversión, la versión de escritorio funciona totalmente sin conexión. App macOS nativa más versión web con un comando de Docker. Licencia MIT.',
     'meta.twitter_title': 'PDF Converter — un convertidor PDF, dos formas',

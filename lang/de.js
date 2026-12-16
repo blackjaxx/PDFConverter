@@ -14,7 +14,7 @@ window.LANG_DE = {
     /* ── Hero ── */
     'hero.title1': 'Ein PDF-Konverter,',
     'hero.title2': 'zwei Varianten',
-    'hero.subtitle': 'Eine native macOS-App (SwiftUI) und eine Web-Version für den Browser teilen sich dieselbe Konvertierungs-Engine. 23 Konvertierungstypen decken Bilder, Text, Office, HTML, OCR und KI-Verarbeitung ab.',
+    'hero.subtitle': 'Eine native macOS-App (SwiftUI) und eine Web-Version für den Browser teilen sich dieselbe Konvertierungs-Engine. 23 Konvertierungstypen decken Bilder, Text, Office, HTML, OCR und AI-Verarbeitung ab.',
     'hero.meta': 'Die Desktop-Version läuft komplett offline und lädt keine Datei hoch · Die Web-Version startet mit einem Docker-Befehl, alle Werkzeuge stecken im Image',
     'btn.download': '⬇ Für macOS herunterladen',
     'btn.docker': '🐳 Docker-Deployment mit einem Befehl',
@@ -66,7 +66,7 @@ window.LANG_DE = {
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'Durchsuchbares PDF',
     'table.r11.c3': 'Tesseract',
-    'table.r12.c1': 'KI',
+    'table.r12.c1': 'AI',
     'table.r12.c2': 'Zusammenfassung / Übersetzung / Markdown',
     'table.r12.c3': 'DeepSeek Chat API',
 
@@ -76,7 +76,7 @@ window.LANG_DE = {
     'form.desktop.tag': 'Desktop · SwiftUI',
     'form.desktop.title': 'Native macOS-App',
     'form.desktop.desc': 'Mit SwiftUI und System-Frameworks (PDFKit, AppKit) gebaut, als DMG verteilt statt aus dem App Store installiert.',
-    'form.desktop.b1': 'Läuft vollständig offline, ohne Netzwerkabhängigkeiten (außer KI-Funktionen)',
+    'form.desktop.b1': 'Läuft vollständig offline, ohne Netzwerkabhängigkeiten (außer AI-Funktionen)',
     'form.desktop.b2': 'Poppler / qpdf / Ghostscript / Tesseract sind im App-Bundle enthalten',
     'form.desktop.b3': 'Durchgehend auf Chinesisch kommentiert – ein gutes Lernbeispiel für Swift / SwiftUI',
     'form.web.tag': 'Web · FastAPI + Docker',
@@ -109,8 +109,8 @@ window.LANG_DE = {
     'privacy.subtitle': 'Keine Telemetrie, keine Statistik – deine Dateien verlassen deinen Rechner nicht.',
     'privacy.1.h4': 'Vollständig offline',
     'privacy.1.p': 'PDF / Bild / Text / OCR / Office / Seitenoperationen / Komprimierung / Verschlüsselung laufen komplett lokal; die App nimmt von sich aus nie Kontakt zum Netz auf.',
-    'privacy.2.h4': 'Die KI sieht das Original nicht',
-    'privacy.2.p': 'Für Zusammenfassung, Übersetzung und Markdown wird nur der von pdftotext extrahierte Klartext an die KI geschickt – das Original-PDF wird nie hochgeladen. Der API-Key liegt im Schlüsselbund des Systems.',
+    'privacy.2.h4': 'Die AI sieht das Original nicht',
+    'privacy.2.p': 'Für Zusammenfassung, Übersetzung und Markdown wird nur der von pdftotext extrahierte Klartext an die AI geschickt – das Original-PDF wird nie hochgeladen. Der API-Key liegt im Schlüsselbund des Systems.',
     'privacy.3.h4': 'Keine Telemetrie, keine Statistik',
     'privacy.3.p': 'Es sind keine Analytics-SDKs Dritter eingebaut und es werden keine Nutzungsdaten erhoben. Die Web-Version lässt sich mit Zugriffstoken absichern, was öffentliche Deployments beruhigt.',
 
@@ -128,7 +128,7 @@ window.LANG_DE = {
 
     /* ── Dokumenttitel und Social Cards ── */
     'meta.title': 'PDF Converter — ein PDF-Konverter, zwei Varianten: Desktop + Web',
-    'meta.description': 'Native macOS-App (SwiftUI) plus Web-Version (Docker-Deployment mit einem Befehl). PDF ⇄ Bilder / Text / Office / HTML / OCR / KI, 23 Konvertierungstypen, die Desktop-Version läuft komplett offline, MIT-Lizenz.',
+    'meta.description': 'Native macOS-App (SwiftUI) plus Web-Version (Docker-Deployment mit einem Befehl). PDF ⇄ Bilder / Text / Office / HTML / OCR / AI, 23 Konvertierungstypen, die Desktop-Version läuft komplett offline, MIT-Lizenz.',
     'meta.og_title': 'PDF Converter — ein PDF-Konverter, zwei Varianten: Desktop + Web',
     'meta.og_desc': '23 Konvertierungstypen, die Desktop-Version läuft komplett offline. Native macOS-App plus Web-Version per Docker-Ein-Befehl-Deployment. MIT-Lizenz.',
     'meta.twitter_title': 'PDF Converter — ein PDF-Konverter, zwei Varianten',

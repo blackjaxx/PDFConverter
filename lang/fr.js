@@ -14,7 +14,7 @@ window.LANG_FR = {
     /* ── Hero ── */
     'hero.title1': 'Un convertisseur PDF,',
     'hero.title2': 'deux façons de s’en servir',
-    'hero.subtitle': 'Une application macOS native (SwiftUI) et une version web pour le navigateur partagent le même moteur de conversion. 23 types de conversion couvrent les images, le texte, les documents Office, le HTML, l’OCR et le traitement par IA.',
+    'hero.subtitle': 'Une application macOS native (SwiftUI) et une version web pour le navigateur partagent le même moteur de conversion. 23 types de conversion couvrent les images, le texte, les documents Office, le HTML, l’OCR et le traitement par AI.',
     'hero.meta': 'La version desktop fonctionne entièrement hors ligne et n’envoie aucun fichier · La version web se déploie en une commande Docker, tous les outils sont intégrés à l’image',
     'btn.download': '⬇ Télécharger pour macOS',
     'btn.docker': '🐳 Déploiement Docker en une commande',
@@ -66,7 +66,7 @@ window.LANG_FR = {
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'PDF interrogeable',
     'table.r11.c3': 'Tesseract',
-    'table.r12.c1': 'IA',
+    'table.r12.c1': 'AI',
     'table.r12.c2': 'Résumé / traduction / Markdown',
     'table.r12.c3': 'DeepSeek Chat API',
 
@@ -76,7 +76,7 @@ window.LANG_FR = {
     'form.desktop.tag': 'Desktop · SwiftUI',
     'form.desktop.title': 'Application macOS native',
     'form.desktop.desc': 'Construite avec SwiftUI et les frameworks système (PDFKit, AppKit), distribuée en DMG plutôt qu’installée depuis l’App Store.',
-    'form.desktop.b1': 'Fonctionne entièrement hors ligne, sans aucune dépendance réseau (hors fonctions IA)',
+    'form.desktop.b1': 'Fonctionne entièrement hors ligne, sans aucune dépendance réseau (hors fonctions AI)',
     'form.desktop.b2': 'Poppler / qpdf / Ghostscript / Tesseract sont embarqués dans le bundle de l’application',
     'form.desktop.b3': 'Commenté en chinois de bout en bout — un bon échantillon pour apprendre Swift / SwiftUI',
     'form.web.tag': 'Web · FastAPI + Docker',
@@ -109,8 +109,8 @@ window.LANG_FR = {
     'privacy.subtitle': 'Pas de télémétrie, pas de statistiques : vos fichiers ne quittent pas votre machine.',
     'privacy.1.h4': '100 % hors ligne',
     'privacy.1.p': 'PDF / image / texte / OCR / Office / opérations sur les pages / compression / chiffrement se font en local ; l’application ne contacte jamais le réseau de son propre chef.',
-    'privacy.2.h4': 'L’IA ne voit pas l’original',
-    'privacy.2.p': 'Pour le résumé, la traduction et le Markdown, l’IA ne reçoit que le texte brut extrait par pdftotext ; le PDF d’origine n’est jamais envoyé. La clé d’API est gardée dans le trousseau système.',
+    'privacy.2.h4': 'L’AI ne voit pas l’original',
+    'privacy.2.p': 'Pour le résumé, la traduction et le Markdown, l’AI ne reçoit que le texte brut extrait par pdftotext ; le PDF d’origine n’est jamais envoyé. La clé d’API est gardée dans le trousseau système.',
     'privacy.3.h4': 'Ni télémétrie ni statistiques',
     'privacy.3.p': 'Aucun SDK d’analyse tiers n’est intégré et aucune donnée d’usage n’est collectée. La version web peut être durcie avec des jetons d’accès, ce qui rassure pour un déploiement public.',
 
@@ -128,7 +128,7 @@ window.LANG_FR = {
 
     /* ── Titre du document et cartes sociales ── */
     'meta.title': 'PDF Converter — un convertisseur PDF, deux formes : desktop + web',
-    'meta.description': 'Application macOS native (SwiftUI) et version web (déploiement Docker en une commande). PDF ⇄ images / texte / Office / HTML / OCR / IA, 23 types de conversion, la version desktop fonctionne entièrement hors ligne, licence MIT.',
+    'meta.description': 'Application macOS native (SwiftUI) et version web (déploiement Docker en une commande). PDF ⇄ images / texte / Office / HTML / OCR / AI, 23 types de conversion, la version desktop fonctionne entièrement hors ligne, licence MIT.',
     'meta.og_title': 'PDF Converter — un convertisseur PDF, deux formes : desktop + web',
     'meta.og_desc': '23 types de conversion, la version desktop fonctionne entièrement hors ligne. Application macOS native et version web déployable en une commande Docker. Licence MIT.',
     'meta.twitter_title': 'PDF Converter — un convertisseur PDF, deux formes',

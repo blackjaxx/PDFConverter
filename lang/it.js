@@ -14,7 +14,7 @@ window.LANG_IT = {
     /* ── Hero ── */
     'hero.title1': 'Un convertitore PDF,',
     'hero.title2': 'due forme d’uso',
-    'hero.subtitle': 'Un’app nativa per macOS (SwiftUI) e una versione web per il browser condividono lo stesso motore di conversione. 23 tipi di conversione coprono immagini, testo, Office, HTML, OCR ed elaborazione con IA.',
+    'hero.subtitle': 'Un’app nativa per macOS (SwiftUI) e una versione web per il browser condividono lo stesso motore di conversione. 23 tipi di conversione coprono immagini, testo, Office, HTML, OCR ed elaborazione con AI.',
     'hero.meta': 'La versione desktop funziona completamente offline e non carica alcun file · La versione web si distribuisce con un solo comando Docker, con tutti gli strumenti già dentro l’immagine',
     'btn.download': '⬇ Scarica per macOS',
     'btn.docker': '🐳 Deploy con Docker in un comando',
@@ -66,7 +66,7 @@ window.LANG_IT = {
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'PDF ricercabile',
     'table.r11.c3': 'Tesseract',
-    'table.r12.c1': 'IA',
+    'table.r12.c1': 'AI',
     'table.r12.c2': 'Sintesi / traduzione / Markdown',
     'table.r12.c3': 'DeepSeek Chat API',
 
@@ -76,7 +76,7 @@ window.LANG_IT = {
     'form.desktop.tag': 'Desktop · SwiftUI',
     'form.desktop.title': 'App nativa per macOS',
     'form.desktop.desc': 'Costruita con SwiftUI e i framework di sistema (PDFKit, AppKit), si distribuisce come DMG invece di essere installata dall’App Store.',
-    'form.desktop.b1': 'Funziona completamente offline, senza dipendenze di rete (tranne le funzioni IA)',
+    'form.desktop.b1': 'Funziona completamente offline, senza dipendenze di rete (tranne le funzioni AI)',
     'form.desktop.b2': 'Poppler / qpdf / Ghostscript / Tesseract sono inclusi nel bundle dell’app',
     'form.desktop.b3': 'Commentato in cinese dalla prima all’ultima riga: un buon campione per imparare Swift / SwiftUI',
     'form.web.tag': 'Web · FastAPI + Docker',
@@ -109,8 +109,8 @@ window.LANG_IT = {
     'privacy.subtitle': 'Niente telemetria, niente statistiche: i tuoi file non lasciano mai la tua macchina.',
     'privacy.1.h4': 'Completamente offline',
     'privacy.1.p': 'PDF / immagine / testo / OCR / Office / operazioni sulle pagine / compressione / cifratura avvengono in locale; l’app non si collega mai alla rete di sua spontanea volontà.',
-    'privacy.2.h4': 'L’IA non vede l’originale',
-    'privacy.2.p': 'Sintesi, traduzione e Markdown inviano all’IA solo il testo semplice estratto con pdftotext; il PDF originale non viene caricato. La chiave API resta nel portachiavi di sistema.',
+    'privacy.2.h4': 'L’AI non vede l’originale',
+    'privacy.2.p': 'Sintesi, traduzione e Markdown inviano all’AI solo il testo semplice estratto con pdftotext; il PDF originale non viene caricato. La chiave API resta nel portachiavi di sistema.',
     'privacy.3.h4': 'Niente telemetria, niente statistiche',
     'privacy.3.p': 'Non contiene SDK di analytics di terze parti e non raccoglie dati d’uso. La versione web può essere protetta con token di accesso, più tranquillo per un deployment pubblico.',
 
@@ -128,7 +128,7 @@ window.LANG_IT = {
 
     /* ── Titolo del documento e social card ── */
     'meta.title': 'PDF Converter — un convertitore PDF, due forme: desktop + web',
-    'meta.description': 'App nativa per macOS (SwiftUI) più la versione web (deploy con Docker in un comando). PDF ⇄ immagini / testo / Office / HTML / OCR / IA, 23 tipi di conversione, la versione desktop funziona completamente offline, licenza MIT.',
+    'meta.description': 'App nativa per macOS (SwiftUI) più la versione web (deploy con Docker in un comando). PDF ⇄ immagini / testo / Office / HTML / OCR / AI, 23 tipi di conversione, la versione desktop funziona completamente offline, licenza MIT.',
     'meta.og_title': 'PDF Converter — un convertitore PDF, due forme: desktop + web',
     'meta.og_desc': '23 tipi di conversione, la versione desktop funziona completamente offline. App nativa per macOS più versione web con un comando Docker. Licenza MIT.',
     'meta.twitter_title': 'PDF Converter — un convertitore PDF, due forme',

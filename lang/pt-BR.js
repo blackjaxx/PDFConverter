@@ -14,7 +14,7 @@ window.LANG_PT_BR = {
     /* ── Hero ── */
     'hero.title1': 'Um conversor de PDF,',
     'hero.title2': 'duas formas',
-    'hero.subtitle': 'Um app nativo para macOS (SwiftUI) e uma versão web para o navegador compartilham o mesmo motor de conversão. 23 tipos de conversão cobrem imagens, texto, Office, HTML, OCR e processamento com IA.',
+    'hero.subtitle': 'Um app nativo para macOS (SwiftUI) e uma versão web para o navegador compartilham o mesmo motor de conversão. 23 tipos de conversão cobrem imagens, texto, Office, HTML, OCR e processamento com AI.',
     'hero.meta': 'A versão desktop roda totalmente offline e não envia nenhum arquivo · A versão web sobe com um único comando Docker, com todas as ferramentas embutidas na imagem',
     'btn.download': '⬇ Baixar para macOS',
     'btn.docker': '🐳 Deploy com Docker em um comando',
@@ -66,7 +66,7 @@ window.LANG_PT_BR = {
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'PDF pesquisável',
     'table.r11.c3': 'Tesseract',
-    'table.r12.c1': 'IA',
+    'table.r12.c1': 'AI',
     'table.r12.c2': 'Resumo / tradução / Markdown',
     'table.r12.c3': 'DeepSeek Chat API',
 
@@ -76,7 +76,7 @@ window.LANG_PT_BR = {
     'form.desktop.tag': 'Desktop · SwiftUI',
     'form.desktop.title': 'App nativo de macOS',
     'form.desktop.desc': 'Construído com SwiftUI e frameworks do sistema (PDFKit, AppKit), distribuído como DMG em vez de instalado pela App Store.',
-    'form.desktop.b1': 'Roda totalmente offline, sem nenhuma dependência de rede (exceto os recursos de IA)',
+    'form.desktop.b1': 'Roda totalmente offline, sem nenhuma dependência de rede (exceto os recursos de AI)',
     'form.desktop.b2': 'Poppler / qpdf / Ghostscript / Tesseract já vêm dentro do app bundle',
     'form.desktop.b3': 'Comentado em chinês do começo ao fim — bom exemplo para aprender Swift / SwiftUI',
     'form.web.tag': 'Web · FastAPI + Docker',
@@ -109,8 +109,8 @@ window.LANG_PT_BR = {
     'privacy.subtitle': 'Sem telemetria, sem estatísticas — seus arquivos não saem da sua máquina.',
     'privacy.1.h4': 'Totalmente offline',
     'privacy.1.p': 'PDF / imagem / texto / OCR / Office / operações de página / compressão / criptografia acontecem localmente; o app nunca acessa a rede por conta própria.',
-    'privacy.2.h4': 'A IA não vê o original',
-    'privacy.2.p': 'Resumo, tradução e Markdown enviam para a IA apenas o texto simples extraído pelo pdftotext; o PDF original não é enviado. A chave de API fica no chaveiro do sistema.',
+    'privacy.2.h4': 'A AI não vê o original',
+    'privacy.2.p': 'Resumo, tradução e Markdown enviam para a AI apenas o texto simples extraído pelo pdftotext; o PDF original não é enviado. A chave de API fica no chaveiro do sistema.',
     'privacy.3.h4': 'Sem telemetria nem estatísticas',
     'privacy.3.p': 'Não há SDK de analytics de terceiros nem coleta de dados de uso. A versão web pode ser protegida com tokens de acesso, o que deixa deploys públicos mais tranquilos.',
 
@@ -128,7 +128,7 @@ window.LANG_PT_BR = {
 
     /* ── Título do documento e cartões sociais ── */
     'meta.title': 'PDF Converter — um conversor de PDF, duas formas: desktop + web',
-    'meta.description': 'App nativo para macOS (SwiftUI) mais a versão web (deploy com Docker em um comando). PDF ⇄ imagens / texto / Office / HTML / OCR / IA, 23 tipos de conversão, a versão desktop roda totalmente offline, licença MIT.',
+    'meta.description': 'App nativo para macOS (SwiftUI) mais a versão web (deploy com Docker em um comando). PDF ⇄ imagens / texto / Office / HTML / OCR / AI, 23 tipos de conversão, a versão desktop roda totalmente offline, licença MIT.',
     'meta.og_title': 'PDF Converter — um conversor de PDF, duas formas: desktop + web',
     'meta.og_desc': '23 tipos de conversão, a versão desktop roda totalmente offline. App nativo de macOS mais versão web com um comando Docker. Licença MIT.',
     'meta.twitter_title': 'PDF Converter — um conversor de PDF, duas formas',
