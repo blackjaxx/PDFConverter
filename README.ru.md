@@ -44,7 +44,7 @@ xattr -cr /Applications/PDFConverter.app   # Снять карантинный �
 
 ```bash
 cd web && docker compose up -d --build
-# открыть в браузере
+# открыть http://localhost:8000 в браузере
 ```
 
 В образ Docker уже встроены Poppler / qpdf / Ghostscript / Tesseract / LibreOffice, всё работает «из коробки». Страница проекта: <https://blackjaxx.github.io/PDFConverter/>

@@ -44,7 +44,7 @@ xattr -cr /Applications/PDFConverter.app   # Supprimer le flag de quarantaine su
 
 ```bash
 cd web && docker compose up -d --build
-# ouvrir dans le navigateur
+# ouvrir http://localhost:8000 dans le navigateur
 ```
 
 L'image Docker embarque déjà Poppler / qpdf / Ghostscript / Tesseract / LibreOffice : elle est prête à l'emploi. Page du projet : <https://blackjaxx.github.io/PDFConverter/>

@@ -44,7 +44,7 @@ xattr -cr /Applications/PDFConverter.app   # 未署名のアプリから隔離�
 
 ```bash
 cd web && docker compose up -d --build
-# ブラウザで開く
+# ブラウザで http://localhost:8000 を開く
 ```
 
 Docker イメージには Poppler / qpdf / Ghostscript / Tesseract / LibreOffice が同梱されており、そのまま使えます。プロジェクトページ：<https://blackjaxx.github.io/PDFConverter/>
