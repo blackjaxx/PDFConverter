@@ -79,7 +79,7 @@ window.LANG_JA = {
     'form.desktop.b1': '完全オフラインで動作し、ネットワーク依存はゼロ（AI 機能のみ除く）',
     'form.desktop.b2': 'App Bundle に Poppler / qpdf / Ghostscript / Tesseract を同梱',
     'form.desktop.b3': '中国語コメントを網羅しており、Swift / SwiftUI の学習サンプルにも最適です',
-    'form.web.tag': 'Web 版 · FastAPI + Docker',
+    'form.web.tag': 'Web版 · FastAPI + Docker',
     'form.web.title': 'ブラウザからそのまま使う',
     'form.web.desc': 'サーバーを一度デプロイすれば、どのブラウザ（スマホ含む）からでもそのまま使えます。デスクトップ版の PDFKit と WebKit は、それぞれ PyMuPDF と Chromium が代替します。',
     'form.web.b1': 'Docker イメージにすべての CLI ツールを同梱。コマンド 1 行で起動',

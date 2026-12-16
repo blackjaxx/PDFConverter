@@ -44,6 +44,8 @@
     color: var(--ink); background: var(--bg); line-height: 1.65;
     -webkit-font-smoothing: antialiased;
   }
+  /* 目标语言非中文时，先隐藏正文，避免闪一下简体中文；语言包就绪后整页直接呈现 */
+  html[data-lang-pending] body { visibility: hidden; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
@@ -63,6 +65,24 @@
   nav .links a { color: rgba(255,255,255,.72); }
   nav .links a:hover { color: #fff; text-decoration: none; }
 
+  /* ── Language switcher ── */
+  nav .lang-switch { display: flex; align-items: center; gap: 8px; flex: none; }
+  nav .lang-switch .globe { width: 17px; height: 17px; color: rgba(255,255,255,.72); flex: none; }
+  nav .lang-switch .lang-label { font-size: 12.5px; color: rgba(255,255,255,.55); letter-spacing: .02em; }
+  nav .lang-switch select {
+    -webkit-appearance: none; appearance: none;
+    background-color: rgba(255,255,255,.10);
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ffffff' fill-opacity='.72' d='M2 4.1h8L6 8.4z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 9px center;
+    color: #fff; border: 1px solid rgba(255,255,255,.26);
+    border-radius: 9px; padding: 6px 28px 6px 11px;
+    font-family: inherit; font-size: 13.5px; font-weight: 600; line-height: 1.35;
+    cursor: pointer; transition: background-color .15s ease, border-color .15s ease;
+  }
+  nav .lang-switch select:hover { background-color: rgba(255,255,255,.18); border-color: rgba(255,255,255,.45); }
+  nav .lang-switch select:focus-visible { outline: 2px solid #7aa8ff; outline-offset: 2px; }
+  nav .lang-switch select option { color: #12151c; background: #fff; }
+
   /* ── Hero ── */
   .hero {
     background: radial-gradient(1200px 620px at 78% -12%, rgba(47,111,228,.34), transparent 62%),
@@ -76,7 +96,7 @@
   }
   .hero .wrap { display: grid; grid-template-columns: 1fr 320px; gap: 56px; align-items: center; }
   .hero h1 { font-size: 52px; line-height: 1.12; letter-spacing: -.02em; font-weight: 800; }
-  .hero h1 span { color: #7aa8ff; }
+  .hero h1 .accent { color: #7aa8ff; }
   .hero .sub { margin-top: 18px; font-size: 19px; color: rgba(255,255,255,.82); max-width: 640px; }
   .hero .meta { margin-top: 26px; font-size: 16px; color: rgba(255,255,255,.66); }
   .cta { margin-top: 32px; display: flex; gap: 13px; flex-wrap: wrap; }
@@ -173,19 +193,32 @@
     .hero h1 { font-size: 38px; }
     .grid-2, .grid-3, .privacy { grid-template-columns: 1fr; }
     nav .links { display: none; }
+    nav .lang-switch { margin-left: auto; }
+    /* 视觉上隐藏标签，但保留给读屏软件 */
+    nav .lang-switch .lang-label {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    nav .lang-switch select { font-size: 13px; padding: 6px 26px 6px 10px; }
   }
 </style>
+<script src="lang/index.js"></script>
 </head>
 <body>
 
 <nav>
   <div class="wrap">
-    <a class="brand" href="#top"><img src="docs/app-icon-preview.png" alt="PDF Converter 图标">PDF Converter</a>
+    <a class="brand" href="#top"><img src="docs/app-icon-preview.png" alt="PDF Converter 图标" data-i18n-alt="brand.alt">PDF Converter</a>
     <div class="links">
-      <a href="#features">功能</a>
-      <a href="#forms">两种形态</a>
-      <a href="#screenshots">截图</a>
-      <a href="https://github.com/blackjaxx/PDFConverter">GitHub</a>
+      <a href="#features" data-i18n="nav.features">功能</a>
+      <a href="#forms" data-i18n="nav.forms">两种形态</a>
+      <a href="#screenshots" data-i18n="nav.screenshots">截图</a>
+      <a href="https://github.com/blackjaxx/PDFConverter" data-i18n="nav.github">GitHub</a>
+    </div>
+    <div class="lang-switch">
+      <svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 3.9 5.8 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.8-3.9-9S9.4 5.7 12 3z"/></svg>
+      <label class="lang-label" for="lang-sel" data-i18n="nav.lang">语言</label>
+      <select id="lang-sel"></select>
     </div>
   </div>
 </nav>
@@ -193,45 +226,45 @@
 <header class="hero" id="top">
   <div class="wrap">
     <div>
-      <h1>一个 PDF 转换器<br><span>两种形态</span></h1>
-      <p class="sub">原生 macOS 桌面版（SwiftUI）与浏览器 Web 版，同一套转换引擎。23 种转换类型覆盖图片、文本、Office、HTML、OCR 与 AI 处理。</p>
-      <p class="meta">桌面版全程离线运行，不上传任何文件 · Web 版 Docker 一条命令部署，工具全部内置镜像</p>
+      <h1><span data-i18n="hero.title1">一个 PDF 转换器</span><br><span class="accent" data-i18n="hero.title2">两种形态</span></h1>
+      <p class="sub" data-i18n="hero.subtitle">原生 macOS 桌面版（SwiftUI）与浏览器 Web 版，同一套转换引擎。23 种转换类型覆盖图片、文本、Office、HTML、OCR 与 AI 处理。</p>
+      <p class="meta" data-i18n="hero.meta">桌面版全程离线运行，不上传任何文件 · Web 版 Docker 一条命令部署，工具全部内置镜像</p>
       <div class="cta">
-        <a class="btn btn-primary" href="https://github.com/blackjaxx/PDFConverter/releases">⬇ 下载 macOS 版</a>
-        <a class="btn btn-ghost" href="#quickstart">🐳 Docker 一键部署</a>
-        <a class="btn btn-ghost" href="https://github.com/blackjaxx/PDFConverter">⭐ Star on GitHub</a>
+        <a class="btn btn-primary" href="https://github.com/blackjaxx/PDFConverter/releases" data-i18n="btn.download">⬇ 下载 macOS 版</a>
+        <a class="btn btn-ghost" href="#quickstart" data-i18n="btn.docker">🐳 Docker 一键部署</a>
+        <a class="btn btn-ghost" href="https://github.com/blackjaxx/PDFConverter" data-i18n="btn.star">⭐ Star on GitHub</a>
       </div>
       <div class="badges">
-        <span>MIT 开源</span><span>macOS 13+</span><span>23 种转换类型</span><span>完全离线</span>
-        <span>Swift / SwiftUI</span><span>可作二次开发参考</span>
+        <span data-i18n="badge.mit">MIT 开源</span><span data-i18n="badge.macos">macOS 13+</span><span data-i18n="badge.types">23 种转换类型</span><span data-i18n="badge.offline">完全离线</span>
+        <span data-i18n="badge.swift">Swift / SwiftUI</span><span data-i18n="badge.reference">可作二次开发参考</span>
       </div>
     </div>
-    <img class="icon" src="docs/app-icon-preview.png" alt="PDF Converter 应用图标">
+    <img class="icon" src="docs/app-icon-preview.png" alt="PDF Converter 应用图标" data-i18n-alt="hero.icon.alt">
   </div>
 </header>
 
 <section id="features">
   <div class="wrap">
     <div class="sec-head">
-      <h2>能做什么</h2>
-      <p class="sec-sub">所有转换通过可插拔引擎实现，新增一种类型只需写一个引擎并注册，无需改动现有代码。</p>
+      <h2 data-i18n="features.title">能做什么</h2>
+      <p class="sec-sub" data-i18n="features.subtitle">所有转换通过可插拔引擎实现，新增一种类型只需写一个引擎并注册，无需改动现有代码。</p>
     </div>
     <div class="table-scroll">
       <table class="matrix">
-        <thead><tr><th>分类</th><th>支持的类型</th><th>使用的引擎</th></tr></thead>
+        <thead><tr><th data-i18n="table.th1">分类</th><th data-i18n="table.th2">支持的类型</th><th data-i18n="table.th3">使用的引擎</th></tr></thead>
         <tbody>
-          <tr><td>PDF → 图片</td><td>PNG / JPEG / TIFF</td><td>Poppler（pdftoppm）</td></tr>
-          <tr><td>图片 → PDF</td><td>PNG / JPEG → PDF</td><td>PDFKit（系统原生）</td></tr>
-          <tr><td>PDF → 文本</td><td>纯文本提取</td><td>Poppler（pdftotext）</td></tr>
-          <tr><td>Office → PDF</td><td>Word / Excel / PPT</td><td>Microsoft Office → Apple iWork → LibreOffice</td></tr>
-          <tr><td>PDF → Office</td><td>Word / Excel</td><td>Microsoft Office → Apple iWork → LibreOffice</td></tr>
-          <tr><td>HTML → PDF</td><td>网页转 PDF</td><td>WebKit（WKWebView）</td></tr>
-          <tr><td>页面操作</td><td>合并 / 拆分 / 旋转</td><td>PDFKit + qpdf</td></tr>
-          <tr><td>优化</td><td>PDF 压缩</td><td>Ghostscript</td></tr>
-          <tr><td>编辑</td><td>添加水印</td><td>PDFKit</td></tr>
-          <tr><td>安全</td><td>加密 / 解密</td><td>qpdf（256-bit AES）</td></tr>
-          <tr><td>OCR</td><td>可搜索 PDF</td><td>Tesseract</td></tr>
-          <tr><td>AI</td><td>摘要 / 翻译 / Markdown</td><td>DeepSeek Chat API</td></tr>
+          <tr><td data-i18n="table.r1.c1">PDF → 图片</td><td data-i18n="table.r1.c2">PNG / JPEG / TIFF</td><td data-i18n="table.r1.c3">Poppler（pdftoppm）</td></tr>
+          <tr><td data-i18n="table.r2.c1">图片 → PDF</td><td data-i18n="table.r2.c2">PNG / JPEG → PDF</td><td data-i18n="table.r2.c3">PDFKit（系统原生）</td></tr>
+          <tr><td data-i18n="table.r3.c1">PDF → 文本</td><td data-i18n="table.r3.c2">纯文本提取</td><td data-i18n="table.r3.c3">Poppler（pdftotext）</td></tr>
+          <tr><td data-i18n="table.r4.c1">Office → PDF</td><td data-i18n="table.r4.c2">Word / Excel / PPT</td><td data-i18n="table.r4.c3">Microsoft Office → Apple iWork → LibreOffice</td></tr>
+          <tr><td data-i18n="table.r5.c1">PDF → Office</td><td data-i18n="table.r5.c2">Word / Excel</td><td data-i18n="table.r5.c3">Microsoft Office → Apple iWork → LibreOffice</td></tr>
+          <tr><td data-i18n="table.r6.c1">HTML → PDF</td><td data-i18n="table.r6.c2">网页转 PDF</td><td data-i18n="table.r6.c3">WebKit（WKWebView）</td></tr>
+          <tr><td data-i18n="table.r7.c1">页面操作</td><td data-i18n="table.r7.c2">合并 / 拆分 / 旋转</td><td data-i18n="table.r7.c3">PDFKit + qpdf</td></tr>
+          <tr><td data-i18n="table.r8.c1">优化</td><td data-i18n="table.r8.c2">PDF 压缩</td><td data-i18n="table.r8.c3">Ghostscript</td></tr>
+          <tr><td data-i18n="table.r9.c1">编辑</td><td data-i18n="table.r9.c2">添加水印</td><td data-i18n="table.r9.c3">PDFKit</td></tr>
+          <tr><td data-i18n="table.r10.c1">安全</td><td data-i18n="table.r10.c2">加密 / 解密</td><td data-i18n="table.r10.c3">qpdf（256-bit AES）</td></tr>
+          <tr><td data-i18n="table.r11.c1">OCR</td><td data-i18n="table.r11.c2">可搜索 PDF</td><td data-i18n="table.r11.c3">Tesseract</td></tr>
+          <tr><td data-i18n="table.r12.c1">AI</td><td data-i18n="table.r12.c2">摘要 / 翻译 / Markdown</td><td data-i18n="table.r12.c3">DeepSeek Chat API</td></tr>
         </tbody>
       </table>
     </div>
@@ -241,28 +274,28 @@
 <section class="alt" id="forms">
   <div class="wrap">
     <div class="sec-head">
-      <h2>两种形态，同一套引擎</h2>
-      <p class="sec-sub">桌面版给个人日常使用，Web 版给团队或多人共享。转换能力一一对应。</p>
+      <h2 data-i18n="forms.title">两种形态，同一套引擎</h2>
+      <p class="sec-sub" data-i18n="forms.subtitle">桌面版给个人日常使用，Web 版给团队或多人共享。转换能力一一对应。</p>
     </div>
     <div class="grid-2">
       <div class="card">
-        <span class="tag">桌面版 · SwiftUI</span>
-        <h3>原生 macOS 应用</h3>
-        <p>基于 SwiftUI 与系统框架（PDFKit、AppKit）构建，以 DMG 形态分发，非 App Store 安装。</p>
+        <span class="tag" data-i18n="form.desktop.tag">桌面版 · SwiftUI</span>
+        <h3 data-i18n="form.desktop.title">原生 macOS 应用</h3>
+        <p data-i18n="form.desktop.desc">基于 SwiftUI 与系统框架（PDFKit、AppKit）构建，以 DMG 形态分发，非 App Store 安装。</p>
         <ul>
-          <li>完全离线运行，零网络依赖（AI 功能除外）</li>
-          <li>App Bundle 内置 Poppler / qpdf / Ghostscript / Tesseract</li>
-          <li>完整中文注释，适合作为 Swift / SwiftUI 学习样本</li>
+          <li data-i18n="form.desktop.b1">完全离线运行，零网络依赖（AI 功能除外）</li>
+          <li data-i18n="form.desktop.b2">App Bundle 内置 Poppler / qpdf / Ghostscript / Tesseract</li>
+          <li data-i18n="form.desktop.b3">完整中文注释，适合作为 Swift / SwiftUI 学习样本</li>
         </ul>
       </div>
       <div class="card">
-        <span class="tag">Web 版 · FastAPI + Docker</span>
-        <h3>浏览器直接用</h3>
-        <p>服务器部署一次，任何浏览器（含手机）直接使用；桌面版 PDFKit 与 WebKit 分别由 PyMuPDF 与 Chromium 替代。</p>
+        <span class="tag" data-i18n="form.web.tag">Web 版 · FastAPI + Docker</span>
+        <h3 data-i18n="form.web.title">浏览器直接用</h3>
+        <p data-i18n="form.web.desc">服务器部署一次，任何浏览器（含手机）直接使用；桌面版 PDFKit 与 WebKit 分别由 PyMuPDF 与 Chromium 替代。</p>
         <ul>
-          <li>Docker 镜像内置全部 CLI 工具，一条命令起服务</li>
-          <li>任务队列：并发上限、SSE 实时进度、失败重试</li>
-          <li>同时是 PWA，可安装到手机桌面</li>
+          <li data-i18n="form.web.b1">Docker 镜像内置全部 CLI 工具，一条命令起服务</li>
+          <li data-i18n="form.web.b2">任务队列：并发上限、SSE 实时进度、失败重试</li>
+          <li data-i18n="form.web.b3">同时是 PWA，可安装到手机桌面</li>
         </ul>
       </div>
     </div>
@@ -272,17 +305,17 @@
 <section id="screenshots">
   <div class="wrap">
     <div class="sec-head">
-      <h2>界面一览</h2>
-      <p class="sec-sub">Web 版左侧为转换类型目录，中间为参数面板与拖拽区，右侧为任务队列。</p>
+      <h2 data-i18n="screenshots.title">界面一览</h2>
+      <p class="sec-sub" data-i18n="screenshots.subtitle">Web 版左侧为转换类型目录，中间为参数面板与拖拽区，右侧为任务队列。</p>
     </div>
     <div class="grid-2">
       <figure class="shot">
-        <img src="docs/web-ui.png" alt="Web 版主界面">
-        <figcaption>Web 版：拖拽上传、逐类型参数、实时任务队列</figcaption>
+        <img src="docs/web-ui.png" alt="Web 版主界面" data-i18n-alt="shot1.alt">
+        <figcaption data-i18n="shot1.cap">Web 版：拖拽上传、逐类型参数、实时任务队列</figcaption>
       </figure>
       <figure class="shot">
-        <img src="docs/web-toolbox.png" alt="工具箱面板">
-        <figcaption>工具箱：缺哪个工具就直接给出可复制的安装命令</figcaption>
+        <img src="docs/web-toolbox.png" alt="工具箱面板" data-i18n-alt="shot2.alt">
+        <figcaption data-i18n="shot2.cap">工具箱：缺哪个工具就直接给出可复制的安装命令</figcaption>
       </figure>
     </div>
   </div>
@@ -291,21 +324,21 @@
 <section class="alt" id="quickstart">
   <div class="wrap">
     <div class="sec-head">
-      <h2>快速开始</h2>
-      <p class="sec-sub">桌面版下载 DMG 即可用；Web 版一条命令起服务。</p>
+      <h2 data-i18n="quickstart.title">快速开始</h2>
+      <p class="sec-sub" data-i18n="quickstart.subtitle">桌面版下载 DMG 即可用；Web 版一条命令起服务。</p>
     </div>
     <div class="grid-2">
       <div>
-        <h3 style="font-size:18px;margin-bottom:12px;">桌面版（macOS 13+）</h3>
-<pre><code><span class="cm"># 1. 从 Releases 下载 .dmg，拖入 Applications</span>
-<span class="cm"># 2. 清除未签名应用的隔离标记</span>
+        <h3 style="font-size:18px;margin-bottom:12px;" data-i18n="quickstart.desktop.h3">桌面版（macOS 13+）</h3>
+<pre><code><span class="cm"># <span data-i18n="quickstart.desktop.cm1">1. 从 Releases 下载 .dmg，拖入 Applications</span></span>
+<span class="cm"># <span data-i18n="quickstart.desktop.cm2">2. 清除未签名应用的隔离标记</span></span>
 xattr -cr /Applications/PDFConverter.app</code></pre>
       </div>
       <div>
-        <h3 style="font-size:18px;margin-bottom:12px;">Web 版（任意系统）</h3>
-<pre><code><span class="cm"># 全部转换工具已内置镜像</span>
+        <h3 style="font-size:18px;margin-bottom:12px;" data-i18n="quickstart.web.h3">Web 版（任意系统）</h3>
+<pre><code><span class="cm"># <span data-i18n="quickstart.web.cm1">全部转换工具已内置镜像</span></span>
 cd web &amp;&amp; docker compose up -d --build
-<span class="cm"># 浏览器打开</span>
+<span class="cm"># <span data-i18n="quickstart.web.cm2">浏览器打开</span></span>
 http://localhost:8000</code></pre>
       </div>
     </div>
@@ -315,21 +348,21 @@ http://localhost:8000</code></pre>
 <section>
   <div class="wrap">
     <div class="sec-head">
-      <h2>隐私</h2>
-      <p class="sec-sub">没有遥测，没有统计，文件不出你的机器。</p>
+      <h2 data-i18n="privacy.title">隐私</h2>
+      <p class="sec-sub" data-i18n="privacy.subtitle">没有遥测，没有统计，文件不出你的机器。</p>
     </div>
     <div class="privacy">
       <div>
-        <h4>完全离线</h4>
-        <p>PDF / 图片 / 文本 / OCR / Office / 页面操作 / 压缩 / 加密全部本地完成，应用不会主动联网。</p>
+        <h4 data-i18n="privacy.1.h4">完全离线</h4>
+        <p data-i18n="privacy.1.p">PDF / 图片 / 文本 / OCR / Office / 页面操作 / 压缩 / 加密全部本地完成，应用不会主动联网。</p>
       </div>
       <div>
-        <h4>AI 不传原文</h4>
-        <p>AI 摘要 / 翻译 / Markdown 只发送 pdftotext 提取的纯文本，不上传原始 PDF。API Key 存于系统钥匙串。</p>
+        <h4 data-i18n="privacy.2.h4">AI 不传原文</h4>
+        <p data-i18n="privacy.2.p">AI 摘要 / 翻译 / Markdown 只发送 pdftotext 提取的纯文本，不上传原始 PDF。API Key 存于系统钥匙串。</p>
       </div>
       <div>
-        <h4>无遥测无统计</h4>
-        <p>不含任何第三方分析 SDK，也不收集使用数据。Web 版可通过访问令牌加固，公网部署更安心。</p>
+        <h4 data-i18n="privacy.3.h4">无遥测无统计</h4>
+        <p data-i18n="privacy.3.p">不含任何第三方分析 SDK，也不收集使用数据。Web 版可通过访问令牌加固，公网部署更安心。</p>
       </div>
     </div>
   </div>
@@ -337,24 +370,24 @@ http://localhost:8000</code></pre>
 
 <section class="alt final-cta">
   <div class="wrap">
-    <h2>拿去用，或者拿来读</h2>
-    <p>既是能直接用的转换工具，也是一份注释详实的 Swift / SwiftUI macOS 应用架构样本。</p>
+    <h2 data-i18n="cta.title">拿去用，或者拿来读</h2>
+    <p data-i18n="cta.desc">既是能直接用的转换工具，也是一份注释详实的 Swift / SwiftUI macOS 应用架构样本。</p>
     <div class="cta" style="justify-content:center;">
-      <a class="btn btn-primary" href="https://github.com/blackjaxx/PDFConverter/releases">⬇ 下载 macOS 版</a>
-      <a class="btn btn-ghost" href="https://github.com/blackjaxx/PDFConverter" style="border-color:var(--line);color:var(--ink);">查看源码</a>
+      <a class="btn btn-primary" href="https://github.com/blackjaxx/PDFConverter/releases" data-i18n="cta.download">⬇ 下载 macOS 版</a>
+      <a class="btn btn-ghost" href="https://github.com/blackjaxx/PDFConverter" style="border-color:var(--line);color:var(--ink);" data-i18n="cta.source">查看源码</a>
     </div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>PDF Converter · MIT License</span>
+    <span data-i18n="footer.license">PDF Converter · MIT License</span>
     <span class="sep">|</span>
-    <a href="https://github.com/blackjaxx/PDFConverter">GitHub</a>
+    <a href="https://github.com/blackjaxx/PDFConverter" data-i18n="footer.github">GitHub</a>
     <span class="sep">|</span>
-    <a href="https://github.com/blackjaxx/PDFConverter/issues">反馈问题</a>
+    <a href="https://github.com/blackjaxx/PDFConverter/issues" data-i18n="footer.issues">反馈问题</a>
     <span class="sep">|</span>
-    <span>第三方工具遵循各自的开源协议</span>
+    <span data-i18n="footer.thirdparty">第三方工具遵循各自的开源协议</span>
   </div>
 </footer>
 
