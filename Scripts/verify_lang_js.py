@@ -30,11 +30,15 @@ lang/index.js 是加载器与语言清单，**不是**语言包，必须排除�
      · 少数 token 用变体集（见 TOKEN_VARIANTS）
   f. URL 一致性：各语言包里出现的 https://... URL 集合与基准一致（防止翻译时改坏链接）
   g. 占位符：值里的 {0} {1} 之类花括号占位符集合，与基准对应行一致
-  h. 箭头 "→" 数量：基准含箭头的行，译文箭头数必须一致
+  h. 箭头 "→" 数量：译文与基准完全一致（双向，基准 0 则译文也必须 0）
   i. 关键数字：基准里 ≥10 的数字（23 / 13 / 256 等）译文必须保留，
      另抽查 quickstart 的 1. / 2. 序号
   j. 中文残留：非 zh 简体/繁体包不得残留 zh-CN 源串
      （判定依据是"命中 zh-CN 源串"，而不是"出现汉字"——日语合法含汉字）
+  k. README 术语与镜像检查（仓库根目录 12 个 README*.md）：
+     · 正文（不含反引号代码片段与围栏代码块）出现独立词 "KI" / "IA" → FAIL
+     · 每个 README 都必须写明校验命令与 docs/TERMINOLOGY.md 术语基线链接 → 缺则 FAIL
+     （README 的多语言版本同样受术语基线约束：AI 不得写成 KI / IA）
 
 用法： python3 Scripts/verify_lang_js.py
 退出码 0 表示全部通过，非 0 表示失败。
@@ -308,6 +312,45 @@ def uniform_term_sections(base_map, term):
     return out
 
 
+# ── README 检查 ────────────────────────────────────────────────────────────
+README_REQUIRED = (
+    "python3 Scripts/verify_lang_js.py",   # 校验命令（多语言版本不得漏写）
+    "docs/TERMINOLOGY.md",                  # 术语基线链接
+)
+
+
+def strip_code_spans(text):
+    """去掉围栏代码块与行内代码，只留正文（保留换行，行号不漂移）。
+
+    README 里"禁止 `KI` / `IA` 异写"这类**反例引用**在反引号内，不能算违规。
+    """
+    def blank(m):
+        return re.sub(r"[^\n]", " ", m.group(0))
+
+    text = re.sub(r"```.*?```", blank, text, flags=re.S)   # 围栏代码块
+    text = re.sub(r"`[^`]*`", blank, text)                  # 行内代码
+    return text
+
+
+def check_readme(path):
+    """校验单个 README：术语异写 + 多语言镜像完整性。"""
+    problems = []
+    text = open(path, "rb").read().decode("utf-8")
+    body = strip_code_spans(text)
+
+    for m in FORBIDDEN_RE.finditer(body):
+        line_no = body[:m.start()].count("\n") + 1
+        problems.append(
+            f"术语违规（应为 AI，实际出现 {m.group(1)!r}）: 第 {line_no} 行"
+        )
+
+    for need in README_REQUIRED:
+        if need not in text:
+            problems.append(f"缺少必需内容: {need!r}")
+
+    return problems
+
+
 # ── 校验 ────────────────────────────────────────────────────────────────────
 def check_pack(code, entries, declared, base_map, base_urls, ai_keys,
               ai_sections, cjk_blacklist):
@@ -515,6 +558,22 @@ def main():
         print("\n[FAIL] lang/ 目录")
         for p in global_problems:
             print("   -", p)
+
+    # k) README 术语与多语言镜像检查
+    readmes = sorted(f for f in os.listdir(REPO_ROOT)
+                     if f.startswith("README") and f.endswith(".md"))
+    if readmes:
+        print(f"\nREADME 术语与镜像检查（{len(readmes)} 个 README）")
+    for name in readmes:
+        path = os.path.join(REPO_ROOT, name)
+        problems = check_readme(path)
+        if problems:
+            ok_all = False
+            print(f"[FAIL] {name}")
+            for p in problems:
+                print("   -", p)
+        else:
+            print(f"[PASS] {name}")
 
     print("\n===== ALL PASS =====" if ok_all else "\n===== SOME FAILED =====")
     return 0 if ok_all else 1
