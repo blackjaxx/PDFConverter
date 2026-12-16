@@ -265,6 +265,7 @@ git push origin v0.6.0
 ## 文档
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 完整架构、数据流与设计思想
+- [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) — 跨版本术语基线（桌面版与 Web 版共用对照表）
 - [web/README.md](web/README.md) — Web 版完整 API 一览与安全加固建议
 - [CHANGELOG.md](CHANGELOG.md) — 版本更新日志
 
