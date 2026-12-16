@@ -162,6 +162,26 @@ for c in LANGS:
         if not str(v).strip():
             fail(f"[{c}] {k} 为空值")
 
+cat = io.open(os.path.join(APP, "catalog.py"), encoding="utf-8").read()
+loader = io.open(os.path.join(LANG_DIR, "index.js"), encoding="utf-8").read()
+for key in re.findall(r'"((?:type|cat|param)\.[\w.]+)"', cat):
+    if key not in base_set:
+        fail(f"catalog.py 的 {key} 在语言包中不存在")
+
+# type.* / cat.* 由后端在运行时拼出（name_key = f"type.{t.key}"），
+# 前端用 tr(nameKey, display) 取值 —— 因此「是否被引用」必须按 catalog 的
+# 实际 key 集合来判定，不能只按字面量 grep 前端源码。
+catalog_type_keys = set(re.findall(r'ConversionType\("([^"]+)"', cat))
+catalog_cat_keys = set(re.findall(r'^\s{4}\("([^"]+)",', cat, re.M))
+dynamic_used = set()
+for k in base_set:
+    if k.startswith("type.") and k[5:] in catalog_type_keys:
+        dynamic_used.add(k)
+    elif k.startswith("cat.") and k[4:] in catalog_cat_keys:
+        dynamic_used.add(k)
+    elif k in loader:
+        dynamic_used.add(k)          # 加载器自身引用（如 meta.title → document.title）
+
 # 3. index.html / catalog.py 引用的 key 必须存在
 html = io.open(os.path.join(WEB, "index.html"), encoding="utf-8").read()
 used = set()
@@ -171,19 +191,19 @@ for m in re.finditer(r"""data-i18n(?:-content|-title)?=['"]([\w.]+)['"]""", html
     used.add(m.group(1))
 for m in re.finditer(r"""tr\(\s*['"]([\w.]*)\s*['"]\s*\+""", html):
     used.add(m.group(1) + "*")
+referenced = set()
 for k in sorted(used):
     if k.endswith("*"):
         prefix = k[:-1]
         if not any(bk.startswith(prefix) for bk in base_set):
             fail(f"index.html 使用的动态 key 前缀「{prefix}」在语言包中无匹配条目")
+        referenced |= {bk for bk in base_set if bk.startswith(prefix)}
         continue
     if k not in base_set:
         fail(f"index.html 引用了语言包中不存在的 key：{k}")
-
-cat = io.open(os.path.join(APP, "catalog.py"), encoding="utf-8").read()
-for key in re.findall(r'"((?:type|cat|param)\.[\w.]+)"', cat):
-    if key not in base_set:
-        fail(f"catalog.py 的 {key} 在语言包中不存在")
+    referenced.add(k)
+referenced |= dynamic_used
+referenced |= {k for k in base_set if k in cat}
 
 # 4. index.html 残留中文
 LANE_NAMES = ["简体中文", "繁體中文", "English", "日本語", "한국어",
@@ -222,6 +242,14 @@ for c in LANGS:
             if (v == packs[BASE].get(k) and re.search(r"[\u4e00-\u9fff]", v)
                     and v not in ALLOWED_SHARED):
                 fail(f"[{c}] {k} 整串照抄源语言原文，疑似漏翻译：{v[:60]}")
+
+# 7. 反向报告：语言包里未被引用的 key（死 key）
+#    只报告不判失败 —— 键集是「基线先行」的资产，预留未接线是允许的
+orphan = sorted(base_set - referenced)
+if orphan:
+    print(f"[WARN] 语言包中有 {len(orphan)} 个 key 暂未被引用（预留，不判失败）：")
+    for k in orphan:
+        print("       - " + k)
 
 # ── 输出 ──────────────────────────────────────────────────────────
 print("=" * 62)
