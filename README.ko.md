@@ -133,6 +133,18 @@ python3 Scripts/verify_strings.py
 python3 Scripts/verify_lang_js.py
 ```
 
+Web 버전 (`web/static/lang/*.js`, 11개 언어팩 × 139개 항목)은 세 번째 스크립트로 검증합니다:
+
+```bash
+python3 Scripts/verify_web_lang.py
+```
+
+세 가지 자산(데스크톱 버전 / 랜딩 페이지 / Web 버전)과 Xcode 산출물 레이아웃을 한 번에 검증합니다:
+
+```bash
+Scripts/verify_all.sh
+```
+
 두 스크립트 모두 성공 시 종료 코드 `0`을 반환하며, 용어 기준은 [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md)를 참고하세요.
 
 데스크톱 앱은 **11개 인터페이스 언어**를 지원합니다. *설정 → 인터페이스 언어*에서 언제든지 전환할 수 있으며, 전환하면 즉시 화면이 갱신되어 재시작이 필요 없습니다.

@@ -133,6 +133,18 @@ The landing page (`lang/*.js` — 11 language packs × 111 entries) is a separat
 python3 Scripts/verify_lang_js.py
 ```
 
+The web edition (`web/static/lang/*.js` — 11 language packs × 139 entries) is checked by a third script:
+
+```bash
+python3 Scripts/verify_web_lang.py
+```
+
+Verify all three asset sets (desktop app / landing page / web edition) and the Xcode product layout in one go:
+
+```bash
+Scripts/verify_all.sh
+```
+
 Both scripts exit with code `0` on success; see [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) for the shared terminology baseline.
 
 The desktop app supports **11 interface languages**. Switch at any time under *Settings → Interface Language* — the UI updates instantly, no restart needed.

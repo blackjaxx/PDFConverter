@@ -133,6 +133,18 @@ python3 Scripts/verify_strings.py
 python3 Scripts/verify_lang_js.py
 ```
 
+Web 版（`web/static/lang/*.js`，11 個語言包 × 139 條）用第三個腳本：
+
+```bash
+python3 Scripts/verify_web_lang.py
+```
+
+一次校驗全部三套資產（桌面版 / 說明頁 / Web 版）與 Xcode 產物版面配置：
+
+```bash
+Scripts/verify_all.sh
+```
+
 兩個腳本都以退出碼 `0` 表示通過；術語口徑見 [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md)。
 
 桌面版支援 **11 種介面語言**，在「設定 → 介面語言」中可隨時切換，切換後介面文案即時更新，無需重新啟動：

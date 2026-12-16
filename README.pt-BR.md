@@ -133,6 +133,18 @@ A landing page (`lang/*.js` — 11 pacotes de idioma × 111 entradas) é um recu
 python3 Scripts/verify_lang_js.py
 ```
 
+A versão web (`web/static/lang/*.js` — 11 pacotes de idioma × 139 entradas) é verificada por um terceiro script:
+
+```bash
+python3 Scripts/verify_web_lang.py
+```
+
+Verifique de uma só vez os três conjuntos de recursos (versão desktop / landing page / versão web) e o layout dos produtos do Xcode:
+
+```bash
+Scripts/verify_all.sh
+```
+
 Ambos os scripts terminam com o código de saída `0` em caso de sucesso; consulte [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) para a base terminológica compartilhada.
 
 O aplicativo de desktop oferece **11 idiomas de interface**. Troque a qualquer momento em *Configurações → Idioma da interface* — a interface é atualizada na hora, sem reiniciar.
