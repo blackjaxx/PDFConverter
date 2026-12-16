@@ -145,7 +145,7 @@ Verify all three asset sets (desktop app / landing page / web edition) and the X
 Scripts/verify_all.sh
 ```
 
-Both scripts exit with code `0` on success; see [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) for the shared terminology baseline.
+All of these scripts exit with code `0` on success; see [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) for the shared terminology baseline.
 
 The desktop app supports **11 interface languages**. Switch at any time under *Settings → Interface Language* — the UI updates instantly, no restart needed.
 

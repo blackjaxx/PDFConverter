@@ -151,7 +151,7 @@ python3 Scripts/verify_strings.py
 python3 Scripts/verify_lang_js.py
 ```
 
-Web 版（`web/static/lang/*.js`，11 个语言包 × 139 条）用第三个脚本：
+Web 版（`web/static/lang/*.js`，11 个语言包 × 139 条）用另一个脚本校验：
 
 ```bash
 python3 Scripts/verify_web_lang.py
@@ -163,7 +163,7 @@ python3 Scripts/verify_web_lang.py
 Scripts/verify_all.sh
 ```
 
-两个脚本都以退出码 `0` 表示通过；术语口径见 [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md)。
+以上脚本都以退出码 `0` 表示通过；术语口径见 [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md)。
 
 ## 隐私与权限
 

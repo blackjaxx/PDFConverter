@@ -133,7 +133,7 @@ Die Landingpage (`lang/*.js` — 11 Sprachpakete × 111 Einträge) ist ein eigen
 python3 Scripts/verify_lang_js.py
 ```
 
-Die Web-Version (`web/static/lang/*.js` — 11 Sprachpakete × 139 Einträge) wird mit einem dritten Skript geprüft:
+Die Web-Version (`web/static/lang/*.js` — 11 Sprachpakete × 139 Einträge) wird mit einem weiteren Skript geprüft:
 
 ```bash
 python3 Scripts/verify_web_lang.py
@@ -145,7 +145,7 @@ Prüfen Sie alle drei Asset-Sätze (Desktop-App / Landingpage / Web-Version) und
 Scripts/verify_all.sh
 ```
 
-Beide Skripte beenden sich bei Erfolg mit dem Exitcode `0`; die gemeinsame Terminologiebasis steht in [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md).
+Alle diese Skripte beenden sich bei Erfolg mit dem Exitcode `0`; die gemeinsame Terminologiebasis steht in [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md).
 
 Die Desktop-App unterstützt **11 Oberflächensprachen**. Wechseln Sie jederzeit unter *Einstellungen → Oberflächensprache* — die Oberfläche aktualisiert sich sofort, ohne Neustart.
 

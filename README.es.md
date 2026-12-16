@@ -133,7 +133,7 @@ La página de aterrizaje (`lang/*.js`: 11 paquetes de idioma × 111 entradas) es
 python3 Scripts/verify_lang_js.py
 ```
 
-La versión web (`web/static/lang/*.js`: 11 paquetes de idioma × 139 entradas) se verifica con un tercer script:
+La versión web (`web/static/lang/*.js`: 11 paquetes de idioma × 139 entradas) se verifica con otro script:
 
 ```bash
 python3 Scripts/verify_web_lang.py
@@ -145,7 +145,7 @@ Verifica de una vez los tres conjuntos de recursos (aplicación de escritorio / 
 Scripts/verify_all.sh
 ```
 
-Ambos scripts terminan con el código de salida `0` cuando la comprobación es correcta; consulta [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) para la base terminológica compartida.
+Todos estos scripts terminan con el código de salida `0` cuando la comprobación es correcta; consulta [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) para la base terminológica compartida.
 
 La aplicación de escritorio admite **11 idiomas de interfaz**. Cambíelo en *Ajustes → Idioma de la interfaz* — la interfaz se actualiza al instante, sin reiniciar.
 

@@ -133,7 +133,7 @@ python3 Scripts/verify_strings.py
 python3 Scripts/verify_lang_js.py
 ```
 
-Web 版（`web/static/lang/*.js`、11 言語パック × 139 項目）は 3 つ目のスクリプトで検証します：
+Web 版（`web/static/lang/*.js`、11 言語パック × 139 項目）は別のスクリプトで検証します：
 
 ```bash
 python3 Scripts/verify_web_lang.py
@@ -145,7 +145,7 @@ python3 Scripts/verify_web_lang.py
 Scripts/verify_all.sh
 ```
 
-どちらのスクリプトも成功時は終了コード `0` を返します。用語の基準は [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) を参照してください。
+これらのスクリプトはいずれも成功時は終了コード `0` を返します。用語の基準は [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) を参照してください。
 
 デスクトップ版は **11 言語**に対応しています。「設定 → インターフェース言語」でいつでも切り替えられ、切り替えると即座に画面が更新され、再起動は不要です。
 

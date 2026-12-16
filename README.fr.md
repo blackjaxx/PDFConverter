@@ -133,7 +133,7 @@ La page de destination (`lang/*.js` — 11 packs de langue × 111 entrées) est 
 python3 Scripts/verify_lang_js.py
 ```
 
-La version web (`web/static/lang/*.js` — 11 packs de langue × 139 entrées) est vérifiée par un troisième script :
+La version web (`web/static/lang/*.js` — 11 packs de langue × 139 entrées) est vérifiée par un autre script :
 
 ```bash
 python3 Scripts/verify_web_lang.py
@@ -145,7 +145,7 @@ Vérifiez en une seule fois les trois ensembles de ressources (application de bu
 Scripts/verify_all.sh
 ```
 
-Les deux scripts se terminent avec le code de sortie `0` en cas de succès ; la terminologie de référence est documentée dans [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md).
+Tous ces scripts se terminent avec le code de sortie `0` en cas de succès ; la terminologie de référence est documentée dans [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md).
 
 L'application de bureau prend en charge **11 langues d'interface**. Changez-la à tout moment dans *Réglages → Langue de l'interface* — l'interface se met à jour instantanément, sans redémarrage.
 

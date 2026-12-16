@@ -145,7 +145,7 @@ python3 Scripts/verify_web_lang.py
 Scripts/verify_all.sh
 ```
 
-兩個腳本都以退出碼 `0` 表示通過；術語口徑見 [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md)。
+以上腳本都以退出碼 `0` 表示通過；術語口徑見 [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md)。
 
 桌面版支援 **11 種介面語言**，在「設定 → 介面語言」中可隨時切換，切換後介面文案即時更新，無需重新啟動：
 
