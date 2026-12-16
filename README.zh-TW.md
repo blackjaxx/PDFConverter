@@ -37,17 +37,17 @@
 **桌面版（macOS 13+）**：從 [Releases](https://github.com/blackjaxx/PDFConverter/releases) 下載 `.dmg`，拖曳到 `Applications`，然後：
 
 ```bash
-xattr -cr /Applications/PDFConverter.app   # 清除未簽署應用程式的隔離標記
+xattr -cr /Applications/PDFConverter.app   # 清除未签名应用的隔离标记
 ```
 
 **Web 版（任意系統，一行命令）**：
 
 ```bash
 cd web && docker compose up -d --build
-# 瀏覽器開啟 http://localhost:8000
+# 浏览器打开 http://localhost:8000
 ```
 
-Docker 映像檔已內建 Poppler / qpdf / Ghostscript / Tesseract / LibreOffice，開箱即用。也可以直接前往 [線上示範](https://blackjaxx.github.io/PDFConverter/)。
+Docker 映像檔已內建 Poppler / qpdf / Ghostscript / Tesseract / LibreOffice，開箱即用。專案頁面：<https://blackjaxx.github.io/PDFConverter/>
 
 ## 兩種形態
 
@@ -178,20 +178,20 @@ A: 開啟「設定 → 偵錯日誌 → 檢視日誌」查看最近的錯誤，�
 > 「找不到本機工具」錯誤。這是預期行為，不是 Bug。
 
 ```bash
-# 1. 安裝開發相依套件（從原始碼執行時必需）
+# 1. 安装开发依赖（从源码运行时必需）
 brew install poppler qpdf ghostscript tesseract
-# （選用）Office 文件轉換需要 LibreOffice，但 OfficeAutomationEngine
-# 會優先嘗試系統既有的 Microsoft Office 或 Apple iWork
+# （可选）Office 文档转换需要 LibreOffice，但 OfficeAutomationEngine
+# 会优先尝试系统已有的 Microsoft Office 或 Apple iWork
 brew install --cask libreoffice
 
-# 2. 開啟專案
+# 2. 打开项目
 open PDFConverter.xcodeproj
 # Xcode → Product → Run (Cmd+R)
 
-# 3. 執行 Core 套件的單元測試
+# 3. 运行 Core 包单元测试
 cd Packages/PDFConverterCore && swift test
 
-# 4. 封裝 DMG（本機）
+# 4. 打包 DMG（本地）
 ./Scripts/bundle-tools.sh && ./Scripts/package-dmg.sh
 ```
 
@@ -200,27 +200,27 @@ cd Packages/PDFConverterCore && swift test
 這是一個面向 **學習與二次開發** 的開源專案，設計清晰、註解詳盡，適合 Swift / SwiftUI 初學者閱讀並理解 macOS 應用程式的完整架構。
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│   PDFConverter（SwiftUI App 層）                            │
-│   ├── App/PDFConverterApp.swift      → 程式進入點           │
-│   ├── Views/                         → UI 檢視              │
-│   ├── ViewModels/AppViewModel.swift  → 核心 ViewModel       │
-│   ├── Services/AppWebKitEngine.swift → HTML→PDF             │
-│   └── Services/AI/                   → DeepSeek 整合        │
-└────────────────────┬────────────────────────────────────────┘
+┌──────────────────────────────────────────────────┐
+│   PDFConverter（SwiftUI App 层）                   │
+│   ├── App/PDFConverterApp.swift    → 应用入口       │
+│   ├── Views/                      → UI 视图        │
+│   ├── ViewModels/AppViewModel.swift → 核心 ViewModel │
+│   ├── Services/AppWebKitEngine.swift → HTML→PDF    │
+│   └── Services/AI/                → DeepSeek 集成   │
+└────────────────────┬─────────────────────────────┘
                      │ import PDFConverterCore
-┌────────────────────▼────────────────────────────────────────┐
-│   PDFConverterCore（Swift Package 核心層）                  │
-│   ├── Protocols/ConversionEngine.swift → 引擎協定           │
-│   ├── Models/                        → 資料模型（類型/任務）│
-│   ├── Services/                      → 註冊表/協調/工具/行程│
-│   └── Engines/                       → 各 CLI 引擎實作      │
-└────────────────────┬────────────────────────────────────────┘
+┌────────────────────▼─────────────────────────────┐
+│   PDFConverterCore（Swift Package 核心层）          │
+│   ├── Protocols/ConversionEngine.swift → 引擎协议  │
+│   ├── Models/      → 数据模型（类型/任务/参数）      │
+│   ├── Services/    → 注册表/编排器/工具定位/进程执行  │
+│   └── Engines/     → 各 CLI 引擎实现               │
+└────────────────────┬─────────────────────────────┘
                      │ Process / PDFKit
-┌────────────────────▼────────────────────────────────────────┐
-│   系統工具層                                                │
-│   PDFKit（macOS 原生）+ CLI 工具（Poppler 等）              │
-└─────────────────────────────────────────────────────────────┘
+┌────────────────────▼─────────────────────────────┐
+│   系统工具层                                       │
+│   PDFKit（macOS 原生）+ CLI 工具（Poppler 等）       │
+└──────────────────────────────────────────────────┘
 ```
 
 **核心抽象是可插拔引擎**：新增一種轉換功能，只需實作一個 `ConversionEngine` 並註冊到 `EngineRegistry`，無需變動現有程式碼。

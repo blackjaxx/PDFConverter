@@ -37,17 +37,17 @@ Arraste um PDF e exporte imagens, texto, Word, Excel, PDF pesquisável, Markdown
 **Versão desktop (macOS 13+)**: baixe o `.dmg` em [Releases](https://github.com/blackjaxx/PDFConverter/releases), arraste para `Applications` e então:
 
 ```bash
-xattr -cr /Applications/PDFConverter.app   # 清除未签名应用的隔离标记
+xattr -cr /Applications/PDFConverter.app   # Remover a flag de quarentena do app não assinado
 ```
 
 **Versão web (qualquer sistema, um único comando)**:
 
 ```bash
 cd web && docker compose up -d --build
-# 浏览器打开 http://localhost:8000
+# abrir no navegador
 ```
 
-A imagem Docker já inclui Poppler / qpdf / Ghostscript / Tesseract / LibreOffice, pronta para uso. Você também pode acessar a [demonstração online](https://blackjaxx.github.io/PDFConverter/).
+A imagem Docker já inclui Poppler / qpdf / Ghostscript / Tesseract / LibreOffice, pronta para uso. Página do projeto: <https://blackjaxx.github.io/PDFConverter/>
 
 ## Duas formas
 
@@ -178,20 +178,20 @@ R: Abra "Ajustes → Logs de depuração → Ver logs" para ver os erros recente
 > relatar o erro "ferramenta local não encontrada". Esse é o comportamento esperado, não é um Bug.
 
 ```bash
-# 1. 安装开发依赖（从源码运行时必需）
+# 1. Instalar as dependências de desenvolvimento (necessário ao executar a partir do código)
 brew install poppler qpdf ghostscript tesseract
-# （可选）Office 文档转换需要 LibreOffice，但 OfficeAutomationEngine
-# 会优先尝试系统已有的 Microsoft Office 或 Apple iWork
+# (opcional) a conversão de Office precisa do LibreOffice, mas o OfficeAutomationEngine
+# tentará primeiro uma instalação existente do Microsoft Office ou Apple iWork
 brew install --cask libreoffice
 
-# 2. 打开项目
+# 2. Abrir o projeto
 open PDFConverter.xcodeproj
 # Xcode → Product → Run (Cmd+R)
 
-# 3. 运行 Core 包单元测试
+# 3. Executar os testes unitários do pacote Core
 cd Packages/PDFConverterCore && swift test
 
-# 4. 打包 DMG（本地）
+# 4. Empacotar o DMG (local)
 ./Scripts/bundle-tools.sh && ./Scripts/package-dmg.sh
 ```
 
@@ -200,27 +200,7 @@ cd Packages/PDFConverterCore && swift test
 Este é um projeto de código aberto voltado para **estudo e desenvolvimento adicional**, com design claro e comentários detalhados, adequado para quem está começando com Swift / SwiftUI e quer entender a arquitetura completa de um aplicativo macOS.
 
 ```
-┌──────────────────────────────────────────────────┐
-│   PDFConverter（SwiftUI App 层）                   │
-│   ├── App/PDFConverterApp.swift    → 应用入口       │
-│   ├── Views/                      → UI 视图        │
-│   ├── ViewModels/AppViewModel.swift → 核心 ViewModel │
-│   ├── Services/AppWebKitEngine.swift → HTML→PDF    │
-│   └── Services/AI/                → DeepSeek 集成   │
-└────────────────────┬─────────────────────────────┘
-                     │ import PDFConverterCore
-┌────────────────────▼─────────────────────────────┐
-│   PDFConverterCore（Swift Package 核心层）          │
-│   ├── Protocols/ConversionEngine.swift → 引擎协议  │
-│   ├── Models/      → 数据模型（类型/任务/参数）      │
-│   ├── Services/    → 注册表/编排器/工具定位/进程执行  │
-│   └── Engines/     → 各 CLI 引擎实现               │
-└────────────────────┬─────────────────────────────┘
-                     │ Process / PDFKit
-┌────────────────────▼─────────────────────────────┐
-│   系统工具层                                       │
-│   PDFKit（macOS 原生）+ CLI 工具（Poppler 等）       │
-└──────────────────────────────────────────────────┘
+**Arquitetura em camadas**: uma camada de app SwiftUI (`PDFConverter`) sobre um núcleo Swift Package (`PDFConverterCore`), que aciona as ferramentas CLI e o framework PDFKit do sistema. O diagrama completo está em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ```
 
 **A abstração central é o motor plugável**: para adicionar um novo tipo de conversão, basta implementar um `ConversionEngine` e registrá-lo no `EngineRegistry`, sem alterar o código existente.

@@ -1,0 +1,251 @@
+<div align="right">
+<details>
+<summary><b>Idioma</b></summary>
+
+- [English](README.en.md)
+- [简体中文](README.md)
+- [繁體中文](README.zh-TW.md)
+- [日本語](README.ja.md)
+- [한국어](README.ko.md)
+- [Русский](README.ru.md)
+- [Français](README.fr.md)
+- **Español**
+- [Deutsch](README.de.md)
+- [Português](README.pt-BR.md)
+- [Italiano](README.it.md)
+
+</details>
+</div>
+
+# PDF Converter
+
+**Convertidor PDF de doble forma: aplicación de escritorio nativa para macOS + versión web, 23 tipos de conversión, totalmente sin conexión.**
+
+Arrastra un PDF y exporta imágenes, texto, Word, Excel, PDF con búsqueda, Markdown: la aplicación de escritorio nunca accede a la red.
+
+![Icono de la aplicación](docs/app-icon-preview.png)
+
+![Interfaz de la versión web](docs/web-ui.png)
+
+[![macOS](https://img.shields.io/badge/macOS-13%2B-0071e3?style=flat)](https://www.apple.com/macos/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/blackjaxx/PDFConverter?style=flat)](https://github.com/blackjaxx/PDFConverter/stargazers)
+[![Release](https://img.shields.io/github/v/release/blackjaxx/PDFConverter?label=Release&color=blue)](https://github.com/blackjaxx/PDFConverter/releases)
+
+## Inicio rápido
+
+**Aplicación de escritorio (macOS 13+)**: descarga el `.dmg` desde [Releases](https://github.com/blackjaxx/PDFConverter/releases), arrástralo a `Applications` y luego:
+
+```bash
+xattr -cr /Applications/PDFConverter.app   # Quitar la marca de cuarentena de la app sin firmar
+```
+
+**Versión web (cualquier sistema, un solo comando)**:
+
+```bash
+cd web && docker compose up -d --build
+# abrir en el navegador
+```
+
+La imagen de Docker ya incluye Poppler / qpdf / Ghostscript / Tesseract / LibreOffice, por lo que está lista para usar sin más. Página del proyecto: <https://blackjaxx.github.io/PDFConverter/>
+
+## Las dos formas
+
+|  | Aplicación de escritorio (SwiftUI) | Versión web (FastAPI + Docker) |
+|---|---|---|
+| Ejecución | En el equipo local | Servidor / NAS / host en la nube |
+| Interfaz | Aplicación nativa de macOS | Navegador (también en el móvil) |
+| Instalación | Descargar el DMG | `docker compose up` |
+| Sin conexión | ✅ Totalmente sin conexión | Requiere un servidor accesible |
+| Ideal para | Uso diario personal | Equipos / uso compartido por varias personas |
+
+La versión web es una portabilidad B/S: sus motores de conversión se corresponden uno a uno con los de la aplicación de escritorio; PDFKit y WebKit, exclusivos de macOS, se sustituyen por PyMuPDF y Chromium (Playwright) respectivamente. La versión web es además una PWA y puede instalarse en la pantalla de inicio del móvil.
+
+La versión web ofrece además: una cola de tareas (límite de concurrencia, progreso en tiempo real mediante SSE, reintento tras un fallo), paneles de parámetros por tipo (DPI / rango de páginas / nivel de compresión / tamaño de la marca de agua / preajustes de idioma OCR), comandos de instalación copiables cuando falta una herramienta y autenticación mediante token de acceso.
+
+![Caja de herramientas](docs/web-toolbox.png)
+
+### Variables de entorno habituales de la versión web
+
+| Variable | Predeterminado | Descripción |
+|------|------|------|
+| `DEEPSEEK_API_KEY` | Vacía | Clave de servidor para las funciones de IA (si no se define, se introduce localmente en el frontend) |
+| `PDFCONV_ACCESS_TOKEN` | Vacía | Una vez definida, todas las peticiones a la API deben incluir el token (recomendado en despliegues públicos) |
+| `PDFCONV_UPLOAD_LIMIT_MB` | 100 | Tamaño máximo de subida por operación |
+| `PDFCONV_MAX_CONCURRENT` | 2 | Número de tareas de conversión ejecutadas a la vez |
+
+La referencia completa de la API y las recomendaciones de endurecimiento se encuentran en **[web/README.md](web/README.md)**.
+
+## Matriz de funcionalidades
+
+| Categoría | Tipos admitidos | Motor utilizado |
+|------|-----------|-----------|
+| PDF → imágenes | PNG / JPEG / TIFF | Poppler (pdftoppm) |
+| Imágenes → PDF | PNG / JPEG → PDF | PDFKit (nativo del sistema) |
+| PDF → texto | Extracción de texto sin formato | Poppler (pdftotext) |
+| Office → PDF | Word / Excel / PPT | Degradación inteligente: Microsoft Office → Apple iWork → LibreOffice |
+| PDF → Office | Word / Excel | Degradación inteligente: Microsoft Office → Apple iWork → LibreOffice |
+| HTML → PDF | Página web a PDF | WebKit (WKWebView) |
+| Operaciones de página | Combinar / dividir / rotar | PDFKit + qpdf |
+| Optimización | Compresión de PDF | Ghostscript |
+| Edición | Añadir marca de agua | PDFKit |
+| Seguridad | Cifrar / descifrar | qpdf (AES de 256 bits) |
+| OCR | PDF con búsqueda | Tesseract |
+| IA | Resumen / traducción / Markdown | DeepSeek Chat API |
+
+> 💡 Ante cualquier error se muestra un mensaje claro junto con el detalle completo de stderr. Ajustes → Ver registros permite consultar los 500 registros más recientes dentro de la app.
+
+> 🌐 **Diferencias de motor en la versión web**: las funcionalidades coinciden con la tabla anterior; imagen→PDF / combinar / rotar / marca de agua los implementa PyMuPDF
+> (en lugar de PDFKit, exclusivo de macOS), las conversiones entre formatos de Office pasan uniformemente por LibreOffice headless (sin AppleScript en el servidor),
+> y HTML→PDF usa Chromium (Playwright).
+
+## Herramientas integradas (listas para usar)
+
+El app bundle y la imagen de Docker incluyen las siguientes herramientas de CLI, **sin instalación adicional**:
+
+| Herramienta | Origen | Uso |
+|------|------|------|
+| `pdftoppm` / `pdftotext` | Poppler | PDF → imágenes / texto |
+| `qpdf` | Qpdf | Dividir / cifrar / descifrar PDF |
+| `gs` | Ghostscript | Compresión de PDF |
+| `tesseract` | Tesseract OCR | PDF de imagen → PDF con búsqueda |
+| `tessdata/*` | Paquetes de idioma de Tesseract | chi_sim / eng, etc. |
+
+Las siguientes funciones **solo hacen falta cuando las utilizas**; la app las detecta automáticamente y ofrece instalarlas:
+
+| Dependencia | Cuándo hace falta | Cómo instalarla |
+|------|---------|-----------|
+| **Microsoft Office 365** | Conversión Office → PDF | Se usa automáticamente si ya la tienes |
+| **Apple iWork** (Pages/Numbers/Keynote) | Conversión Office → PDF | Incluido en el sistema o descarga gratuita en la App Store |
+| **LibreOffice** | Cuando no está instalado ninguno de los dos anteriores | `brew install --cask libreoffice` |
+| **Clave de API de DeepSeek** | Resumen / traducción / Markdown con IA | Se introduce en «Ajustes → DeepSeek» |
+
+> 💡 **La conversión de documentos de Office utiliza una degradación inteligente**: primero se intenta Microsoft Office, luego Apple iWork y por último LibreOffice. La gran mayoría de los usuarios no necesita instalar LibreOffice.
+
+## Requisitos del sistema
+
+| Elemento | Versión mínima | Versión recomendada |
+|------|---------|-----------|
+| Sistema operativo | macOS 13.0 Ventura | macOS 14 Sonoma o posterior |
+| Arquitectura | Apple Silicon (M1/M2/M3/M4) | Igual |
+| Memoria | 2 GB de RAM | 4 GB+ |
+| Espacio en disco | 500 MB | 1 GB (incluidos los paquetes de idioma OCR) |
+| Red | Solo para las funciones de IA (API de DeepSeek) | — |
+
+> ⚠️ **La Release actual solo admite Apple Silicon (arm64)**. Los usuarios de un Mac Intel deben compilar localmente (consulta «Compilar desde el código fuente» más abajo).
+
+## Privacidad y permisos
+
+| Función | ¿Necesita red? |
+|------|------------|
+| PDF / imágenes / texto / OCR / Office / operaciones de página / compresión / cifrado | ❌ Totalmente sin conexión |
+| Resumen / traducción / Markdown con IA | ✅ Necesita red (llama a la API de DeepSeek) |
+
+La propia app **no accede a la red por iniciativa propia** (salvo las funciones de IA) y no recopila ninguna telemetría ni datos. Las funciones de IA **no suben el PDF original**: solo envían el texto sin formato extraído.
+
+| Permiso | Uso |
+|------|------|
+| **Lectura/escritura de archivos** (autorizado por el usuario) | Elegir el PDF o las imágenes de entrada, elegir la carpeta de salida |
+| **Acceso de red saliente** | Solo las funciones de IA, para llegar a la API de DeepSeek |
+| **Acceso al Keychain** | Almacenar la clave de API de DeepSeek |
+| **Ejecución de herramientas auxiliares** | Invocar las CLI incluidas en el bundle (pdftoppm / qpdf, etc.) |
+
+La app **no usa sandbox** (el sandbox está desactivado para poder ejecutar las herramientas de CLI incluidas). Si te preocupa la seguridad, descarga el DMG solo desde la Release oficial y no ejecutes versiones de origen desconocido.
+
+## Preguntas frecuentes
+
+**P: Al abrir la app descargada aparece «no se puede verificar el desarrollador»**
+R: porque la app no está firmada por Apple. Ejecuta el comando `xattr -cr` de arriba para eliminar el atributo de cuarentena.
+
+**P: La conversión de documentos de Office falla con «no se encontró LibreOffice»**
+R: significa que en tu sistema no está instalado ninguno de los tres: Microsoft Office, iWork o LibreOffice. Instalar cualquiera de ellos es suficiente.
+
+**P: El resultado del OCR sale ilegible**
+R: revisa el parámetro de idioma OCR en los ajustes. Usa `chi_sim` para chino simplificado, `chi_tra` para chino tradicional, `eng` para inglés y une varios idiomas con `+` (por ejemplo `chi_sim+eng`).
+
+**P: Las funciones de IA no funcionan**
+R: tienes que configurar una clave de API en «Ajustes → DeepSeek». Se solicita en: https://platform.deepseek.com/api_keys
+
+**P: La app se cierra al arrancar o da error**
+R: abre «Ajustes → Registros de depuración → Ver registros» para ver los últimos errores, o filtra por el subsistema `com.local.pdfconverter` en la Console.app de macOS.
+
+## Compilar desde el código fuente
+
+> ⚠️ **Antes de ejecutar desde el código fuente debes instalar las herramientas de CLI**. `Resources/tools/` solo contiene en el repositorio un archivo
+> README de marcador de posición: los binarios reales de las herramientas los empaqueta `Scripts/bundle-tools.sh` en el app bundle cuando la CI publica el DMG.
+> Si clonas y ejecutas directamente, la app no incluye herramientas; y si tampoco las tienes instaladas mediante Homebrew en tu equipo,
+> avisará al arrancar de que «faltan algunas herramientas», y funciones como PDF → imágenes / texto, compresión, cifrado, OCR, etc.
+> fallarán con el error «no se encontró la herramienta local». Es el comportamiento esperado, no es un error.
+
+```bash
+# 1. Instalar las dependencias de desarrollo (necesario al ejecutar desde el código)
+brew install poppler qpdf ghostscript tesseract
+# (opcional) La conversión de Office necesita LibreOffice, pero OfficeAutomationEngine
+# probará primero una instalación existente de Microsoft Office o Apple iWork
+brew install --cask libreoffice
+
+# 2. Abrir el proyecto
+open PDFConverter.xcodeproj
+# Xcode → Product → Run (Cmd+R)
+
+# 3. Ejecutar las pruebas unitarias del paquete Core
+cd Packages/PDFConverterCore && swift test
+
+# 4. Empaquetar el DMG (local)
+./Scripts/bundle-tools.sh && ./Scripts/package-dmg.sh
+```
+
+## Arquitectura del proyecto
+
+Este es un proyecto de código abierto pensado para **el aprendizaje y el desarrollo secundario**: el diseño es claro y está bien comentado, por lo que resulta adecuado para que los principiantes de Swift / SwiftUI lean y entiendan la arquitectura completa de una app de macOS.
+
+```
+**Arquitectura por capas**: una capa de app SwiftUI (`PDFConverter`) sobre un núcleo Swift Package (`PDFConverterCore`), que controla las herramientas CLI y el framework PDFKit del sistema. El diagrama completo está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+```
+
+**La abstracción central es un motor intercambiable**: para añadir una nueva función de conversión basta con implementar un `ConversionEngine` y registrarlo en `EngineRegistry`, sin tocar el código existente.
+
+### Navegación por el código (guía para principiantes)
+
+| Paso | Archivo | Objetivo de aprendizaje |
+|------|------|---------|
+| 1 | `Packages/PDFConverterCore/.../ConversionType.swift` | Entender el diseño del enum de tipos y categorías de conversión |
+| 2 | `Packages/PDFConverterCore/.../ConversionEngine.swift` | Entender el protocolo central: Context, Result, Error |
+| 3 | `Packages/PDFConverterCore/.../EngineRegistry.swift` | Entender la inyección de dependencias y el registro de motores |
+| 4 | `Packages/PDFConverterCore/.../JobOrchestrator.swift` | Entender el modelo de planificación de tareas con Actors |
+| 5 | Cualquier motor (por ejemplo `PDFKitEngine.swift`) | Entender la implementación concreta de un motor |
+| 6 | `PDFConverter/ViewModels/AppViewModel.swift` | Entender el patrón MVVM y la gestión del estado de la interfaz |
+| 7 | `PDFConverter/Views/ContentView.swift` | Entender la estructura de navegación de SwiftUI |
+| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | Entender el flujo de integración de la IA (extracción de texto → API → salida) |
+
+Todos los archivos fuente incluyen comentarios detallados en chino. El diagrama completo del flujo de datos, la explicación de las rutas clave y las 6 ideas centrales de diseño están en **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+### Distribución
+
+Basta con subir una etiqueta de Git con el formato `v*` para que GitHub Actions construya y suba el DMG automáticamente:
+
+```bash
+git tag v0.6.0
+git push origin v0.6.0
+```
+
+Flujo de compilación: instalación de dependencias de Homebrew → empaquetado de las herramientas de CLI → `xcodebuild build` → extracción del `.app` → generación del `.dmg` → subida a la Release. El workflow está definido en [.github/workflows/release.yml](.github/workflows/release.yml).
+
+## Documentación
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Arquitectura completa, flujo de datos e ideas de diseño
+- [web/README.md](web/README.md) — Referencia completa de la API de la versión web y recomendaciones de endurecimiento
+- [CHANGELOG.md](CHANGELOG.md) — Registro de cambios de las versiones
+
+## Comentarios
+
+Si una conversión falla, quieres proponer una nueva función o quieres informar de un error, abre un issue sin ninguna duda:
+
+- [Informe de error](https://github.com/blackjaxx/PDFConverter/issues/new?template=bug-report.md)
+- [Propuesta de función](https://github.com/blackjaxx/PDFConverter/issues/new?template=feature-request.md)
+
+## Licencia
+
+Este proyecto se publica bajo la [MIT License](LICENSE), para fines de aprendizaje, investigación y desarrollo secundario.
+
+Las herramientas de terceros incluidas — Poppler, qpdf, Ghostscript, Tesseract, etc. — se rigen por sus respectivas licencias de código abierto. LibreOffice no está incluido en el DMG; el motor de conversión de Office intenta primero Microsoft Office o Apple iWork si ya están instalados en el sistema, y solo propone instalar LibreOffice cuando ninguno de los dos está disponible.

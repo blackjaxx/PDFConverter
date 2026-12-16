@@ -1,0 +1,251 @@
+<div align="right">
+<details>
+<summary><b>언어</b></summary>
+
+- [English](README.en.md)
+- [简体中文](README.md)
+- [繁體中文](README.zh-TW.md)
+- [日本語](README.ja.md)
+- **한국어**
+- [Русский](README.ru.md)
+- [Français](README.fr.md)
+- [Español](README.es.md)
+- [Deutsch](README.de.md)
+- [Português](README.pt-BR.md)
+- [Italiano](README.it.md)
+
+</details>
+</div>
+
+# PDF Converter
+
+**두 가지 형태를 제공하는 PDF 변환기: 네이티브 macOS 데스크톱 버전 + Web 버전, 23가지 변환 유형, 오프라인 사용 가능.**
+
+PDF를 끌어다 놓기만 하면 이미지, 텍스트, Word, Excel, 검색 가능한 PDF, Markdown로 내보낼 수 있습니다. 데스크톱 버전은 내내 네트워크에 연결하지 않습니다.
+
+![앱 아이콘](docs/app-icon-preview.png)
+
+![Web 버전 화면](docs/web-ui.png)
+
+[![macOS](https://img.shields.io/badge/macOS-13%2B-0071e3?style=flat)](https://www.apple.com/macos/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/blackjaxx/PDFConverter?style=flat)](https://github.com/blackjaxx/PDFConverter/stargazers)
+[![Release](https://img.shields.io/github/v/release/blackjaxx/PDFConverter?label=Release&color=blue)](https://github.com/blackjaxx/PDFConverter/releases)
+
+## 빠른 시작
+
+**데스크톱 버전(macOS 13+)**: [Releases](https://github.com/blackjaxx/PDFConverter/releases)에서 `.dmg`를 내려받고 `Applications` 폴더로 끌어다 놓은 다음:
+
+```bash
+xattr -cr /Applications/PDFConverter.app   # 서명되지 않은 앱의 격리 속성 제거
+```
+
+**Web 버전(어떤 OS에서도, 명령 한 줄)**:
+
+```bash
+cd web && docker compose up -d --build
+# 브라우저에서 열기
+```
+
+Docker 이미지에는 Poppler / qpdf / Ghostscript / Tesseract / LibreOffice가 이미 들어 있어 바로 사용할 수 있습니다. 프로젝트 페이지: <https://blackjaxx.github.io/PDFConverter/>
+
+## 두 가지 형태
+
+|  | 데스크톱 버전(SwiftUI) | Web 버전(FastAPI + Docker) |
+|---|---|---|
+| 실행 위치 | 내 컴퓨터 | 서버 / NAS / 클라우드 호스트 |
+| 인터페이스 | 네이티브 macOS 앱 | 브라우저(스마트폰 포함) |
+| 설치 | DMG 내려받기 | `docker compose up` |
+| 오프라인 | ✅ 완전 오프라인 | 서버가 온라인이어야 함 |
+| 적합한 대상 | 개인의 일상 사용 | 팀 / 여러 명이 함께 사용 |
+
+Web 버전은 B/S 아키텍처를 옮겨 만든 버전으로, 변환 엔진은 데스크톱 버전과 1:1로 대응합니다. macOS 전용인 PDFKit과 WebKit은 각각 PyMuPDF과 Chromium (Playwright)으로 대체됩니다. Web 버전은 PWA이기도 하며 휴대폰 홈 화면에 설치할 수 있습니다.
+
+Web 버전은 다음 기능도 추가로 제공합니다. 작업 큐(동시 실행 수 제한, SSE 실시간 진행 상황, 실패 시 재시도), 유형별 매개변수 패널(DPI / 페이지 범위 / 압축 수준 / 워터마크 글자 크기 / OCR 언어 프리셋), 도구가 없을 때 그대로 복사해 실행할 수 있는 설치 명령, 액세스 토큰 인증.
+
+![도구 상자](docs/web-toolbox.png)
+
+### Web 버전에서 자주 쓰는 환경 변수
+
+| 변수 | 기본값 | 설명 |
+|------|------|------|
+| `DEEPSEEK_API_KEY` | 비어 있음 | AI 기능용 서버 측 키(설정하지 않으면 프런트엔드에서 로컬로 입력) |
+| `PDFCONV_ACCESS_TOKEN` | 비어 있음 | 설정하면 모든 API 요청에 토큰을 포함해야 함(공인 환경에 배포할 때 권장) |
+| `PDFCONV_UPLOAD_LIMIT_MB` | 100 | 한 번에 올릴 수 있는 최대 크기 |
+| `PDFCONV_MAX_CONCURRENT` | 2 | 동시에 실행되는 변환 작업 수 |
+
+전체 API 목록과 보안 강화 권장 사항은 **[web/README.md](web/README.md)**를 참고하세요.
+
+## 기능 매트릭스
+
+| 분류 | 지원 유형 | 사용하는 엔진 |
+|------|-----------|-----------|
+| PDF → 이미지 | PNG / JPEG / TIFF | Poppler (pdftoppm) |
+| 이미지 → PDF | PNG / JPEG → PDF | PDFKit (시스템 기본 제공) |
+| PDF → 텍스트 | 일반 텍스트 추출 | Poppler (pdftotext) |
+| Office → PDF | Word / Excel / PPT | 스마트 폴백: Microsoft Office → Apple iWork → LibreOffice |
+| PDF → Office | Word / Excel | 스마트 폴백: Microsoft Office → Apple iWork → LibreOffice |
+| HTML → PDF | 웹 페이지를 PDF로 변환 | WebKit (WKWebView) |
+| 페이지 작업 | 병합 / 분할 / 회전 | PDFKit + qpdf |
+| 최적화 | PDF 압축 | Ghostscript |
+| 편집 | 워터마크 추가 | PDFKit |
+| 보안 | 암호화 / 복호화 | qpdf (256-bit AES) |
+| OCR | 검색 가능한 PDF | Tesseract |
+| AI | 요약 / 번역 / Markdown | DeepSeek Chat API |
+
+> 💡 어떤 기능에서든 오류가 나면 분명한 오류 메시지와 stderr 전체 내용을 함께 보여 줍니다. 설정 → 로그 보기에서 앱 안의 최근 500개 로그를 확인할 수 있습니다.
+
+> 🌐 **Web 버전 엔진 차이**: 기능은 위 표와 같습니다. 다만 이미지→PDF / 병합 / 회전 / 워터마크는 PyMuPDF로 구현했습니다
+> (macOS 전용 PDFKit를 대체), Office 상호 변환은 모두 LibreOffice headless를 사용합니다(서버 쪽에는 AppleScript이 없음),
+> HTML→PDF에는 Chromium (Playwright)을 사용합니다.
+
+## 내장 도구(바로 사용 가능)
+
+App Bundle과 Docker 이미지에는 다음 CLI 도구가 함께 들어 있어 **추가 설치가 필요 없습니다**:
+
+| 도구 | 출처 | 용도 |
+|------|------|------|
+| `pdftoppm` / `pdftotext` | Poppler | PDF → 이미지 / 텍스트 |
+| `qpdf` | Qpdf | PDF 분할 / 암호화 / 복호화 |
+| `gs` | Ghostscript | PDF 압축 |
+| `tesseract` | Tesseract OCR | 이미지 PDF → 검색 가능한 PDF |
+| `tessdata/*` | Tesseract 언어 팩 | chi_sim / eng 등 |
+
+다음 기능은 **사용자가 실제로 사용할 때만 필요**하며, 앱이 자동으로 확인하고 설치를 안내합니다.
+
+| 의존성 | 필요한 경우 | 설치 방법 |
+|------|---------|-----------|
+| **Microsoft Office 365** | Office → PDF 변환 | 이미 구매했다면 그대로 사용됩니다 |
+| **Apple iWork**(Pages/Numbers/Keynote) | Office → PDF 변환 | 기본 제공되거나 App Store에서 무료로 내려받기 |
+| **LibreOffice** | 위 두 가지가 모두 없을 때 | `brew install --cask libreoffice` |
+| **DeepSeek API Key** | AI 요약 / 번역 / Markdown | “설정 → DeepSeek”에서 입력합니다 |
+
+> 💡 **Office 문서 변환은 스마트 폴백을 사용합니다**: Microsoft Office → Apple iWork → LibreOffice 순으로 우선 사용합니다. 대부분의 사용자는 LibreOffice를 설치할 필요가 없습니다.
+
+## 시스템 요구 사항
+
+| 항목 | 최소 버전 | 권장 버전 |
+|------|---------|-----------|
+| 운영 체제 | macOS 13.0 Ventura | macOS 14 Sonoma 이상 |
+| 아키텍처 | Apple Silicon (M1/M2/M3/M4) | 동일 |
+| 메모리 | 2 GB RAM | 4 GB+ |
+| 디스크 공간 | 500 MB | 1 GB (OCR 언어 팩 포함) |
+| 네트워크 | AI 기능에서만 필요(DeepSeek API) | — |
+
+> ⚠️ **현재 Release는 Apple Silicon (arm64)만 지원합니다.** Intel Mac 사용자는 로컬에서 빌드해야 합니다(아래 “소스에서 빌드” 참고).
+
+## 개인정보 보호와 권한
+
+| 기능 | 인터넷 연결 필요 여부 |
+|------|------------|
+| PDF / 이미지 / 텍스트 / OCR / Office / 페이지 작업 / 압축 / 암호화 | ❌ 완전 오프라인 |
+| AI 요약 / 번역 / Markdown | ✅ 인터넷 연결 필요(DeepSeek API 호출) |
+
+앱은 스스로 인터넷에 연결하지 않으며**(AI 기능 제외)**, 텔레메트리와 데이터 수집도 전혀 없습니다. AI 기능은 **원본 PDF를 올리지 않고** 추출한 일반 텍스트만 보냅니다.
+
+| 권한 | 용도 |
+|------|------|
+| **파일 읽기/쓰기**(사용자 승인) | 입력할 PDF / 이미지 선택, 출력 폴더 선택 |
+| **외부 네트워크 연결** | AI 기능이 DeepSeek API에 접근할 때만 |
+| **Keychain 접근** | DeepSeek API Key 저장 |
+| **Helper 도구 실행** | 번들 안의 CLI 호출(pdftoppm / qpdf 등) |
+
+앱은 **샌드박스를 사용하지 않습니다**(번들에 들어 있는 CLI 도구를 실행할 수 있도록 하기 위해서입니다). 보안이 걱정된다면 공식 Release에서만 DMG를 내려받고, 출처가 분명하지 않은 버전은 실행하지 마세요.
+
+## 자주 묻는 질문
+
+**Q: 내려받은 뒤 열면 "개발자를 확인할 수 없습니다"라는 메시지가 뜨나요?**
+A: 앱이 Apple 코드 서명을 받지 않았기 때문입니다. 위의 `xattr -cr` 명령으로 격리 속성을 해제하면 됩니다.
+
+**Q: Office 문서 변환 중 "LibreOffice를 찾을 수 없습니다" 오류가 발생하나요?**
+A: 시스템에 Microsoft Office / iWork / LibreOffice 중 어느 것도 설치되어 있지 않다는 뜻입니다. 셋 중 하나만 설치하면 됩니다.
+
+**Q: OCR 변환 결과가 깨져서 나오나요?**
+A: 설정의 OCR 언어 매개변수를 확인하세요. 중국어는 `chi_sim`, 번체 중국어는 `chi_tra`, 영어는 `eng`, 여러 언어는 `+`로 연결합니다(예: `chi_sim+eng`).
+
+**Q: AI 기능이 동작하지 않나요?**
+A: “설정 → DeepSeek”에서 API Key를 설정해야 합니다. 신청 주소: https://platform.deepseek.com/api_keys
+
+**Q: 앱이 시작할 때 오류가 나거나 바로 종료되나요?**
+A: “설정 → 디버그 로그 → 로그 보기”에서 최근 오류를 확인하거나, macOS Console.app에서 subsystem `com.local.pdfconverter`로 걸러 보세요.
+
+## 소스에서 빌드하기
+
+> ⚠️ **소스에서 실행하기 전에 CLI 도구를 설치해야 합니다.** `Resources/tools/`에는 저장소에 README 자리 표시자
+> 파일만 들어 있습니다. 실제 도구 바이너리는 CI가 DMG를 배포할 때 `Scripts/bundle-tools.sh`가 App 번들에 넣습니다.
+> 바로 복제해 실행하면 App에 도구가 들어 있지 않고, 컴퓨터에도 Homebrew로 설치하지 않았다면
+> 시작하자마자 "일부 도구가 설치되지 않았습니다"라는 안내가 뜨고, PDF → 이미지 / 텍스트, 압축, 암호화, OCR 등의 기능이 모두
+> "로컬 도구를 찾을 수 없습니다" 오류를 냅니다. 이는 의도된 동작이며 버그가 아닙니다.
+
+```bash
+# 1. 개발 의존성 설치 (소스에서 실행할 때 필수)
+brew install poppler qpdf ghostscript tesseract
+# (선택) Office 변환에는 LibreOffice가 필요하지만 OfficeAutomationEngine은
+# 기존 Microsoft Office 또는 Apple iWork를 먼저 시도합니다
+brew install --cask libreoffice
+
+# 2. 프로젝트 열기
+open PDFConverter.xcodeproj
+# Xcode → Product → Run (Cmd+R)
+
+# 3. Core 패키지 단위 테스트 실행
+cd Packages/PDFConverterCore && swift test
+
+# 4. DMG 패키징 (로컬)
+./Scripts/bundle-tools.sh && ./Scripts/package-dmg.sh
+```
+
+## 프로젝트 구조
+
+이 프로젝트는 **학습과 2차 개발**을 위한 오픈소스 프로젝트로, 설계가 명확하고 주석이 꼼꼼해서 Swift / SwiftUI 입문자가 macOS 앱의 전체 구조를 읽고 이해하기 좋습니다.
+
+```
+**계층형 아키텍처**: SwiftUI 앱 계층(`PDFConverter`) 위에 Swift Package 코어(`PDFConverterCore`)가 있고, CLI 도구와 시스템 PDFKit 프레임워크를 구동합니다. 전체 다이어그램은 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에 있습니다.
+```
+
+**핵심 추상화는 교체 가능한 엔진입니다**: 새로운 변환 기능을 추가하려면 `ConversionEngine` 하나를 구현해 `EngineRegistry`에 등록하면 되고, 기존 코드를 바꿀 필요가 없습니다.
+
+### 코드 탐색(입문자 가이드)
+
+| 단계 | 파일 | 학습 목표 |
+|------|------|---------|
+| 1 | `Packages/PDFConverterCore/.../ConversionType.swift` | 변환 유형과 분류의 enum 설계 이해 |
+| 2 | `Packages/PDFConverterCore/.../ConversionEngine.swift` | 핵심 프로토콜(Context, Result, Error) 이해 |
+| 3 | `Packages/PDFConverterCore/.../EngineRegistry.swift` | 의존성 주입과 엔진 등록 이해 |
+| 4 | `Packages/PDFConverterCore/.../JobOrchestrator.swift` | Actor 기반 작업 스케줄링 패턴 이해 |
+| 5 | 원하는 엔진 하나(예: `PDFKitEngine.swift`) | 엔진의 구체적인 구현 이해 |
+| 6 | `PDFConverter/ViewModels/AppViewModel.swift` | MVVM 패턴과 UI 상태 관리 이해 |
+| 7 | `PDFConverter/Views/ContentView.swift` | SwiftUI 내비게이션 레이아웃 이해 |
+| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | AI 통합 흐름(텍스트 추출→API→출력) 이해 |
+
+모든 소스 코드에는 자세한 한국어 주석이 들어 있습니다. 전체 데이터 흐름 다이어그램, 주요 경로 설명, 핵심 설계 철학 6가지는 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**를 참고하세요.
+
+### 배포
+
+`v*` 형식의 Git 태그를 push하면 GitHub Actions가 자동으로 빌드해 DMG를 올립니다.
+
+```bash
+git tag v0.6.0
+git push origin v0.6.0
+```
+
+빌드 순서: Homebrew 의존성 설치 → CLI 도구 패키징 → `xcodebuild build` → `.app` 추출 → `.dmg` 생성 → Release 업로드. 워크플로 정의는 [.github/workflows/release.yml](.github/workflows/release.yml)에 있습니다.
+
+## 문서
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 전체 구조, 데이터 흐름, 설계 철학
+- [web/README.md](web/README.md) — Web 버전의 전체 API 목록과 보안 강화 권장 사항
+- [CHANGELOG.md](CHANGELOG.md) — 버전 변경 이력
+
+## 피드백
+
+변환이 실패했을 때, 새 기능을 제안하고 싶을 때, 버그를 알려주고 싶을 때 Issue로 편하게 남겨 주세요.
+
+- [버그 제보](https://github.com/blackjaxx/PDFConverter/issues/new?template=bug-report.md)
+- [기능 요청](https://github.com/blackjaxx/PDFConverter/issues/new?template=feature-request.md)
+
+## 라이선스
+
+이 프로젝트는 [MIT License](LICENSE)로 배포되며 학습, 연구, 2차 개발 목적으로 사용할 수 있습니다.
+
+함께 들어 있는 Poppler, qpdf, Ghostscript, Tesseract 같은 서드파티 도구는 각자의 오픈소스 라이선스를 따라야 합니다. LibreOffice는 DMG에 포함되지 않으며, Office 변환 엔진은 먼저 시스템에 있는 Microsoft Office나 Apple iWork를 시도하고, 둘 다 쓸 수 없을 때만 LibreOffice 설치를 안내합니다.
