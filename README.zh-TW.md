@@ -1,0 +1,271 @@
+<div align="right">
+<details>
+<summary><b>語言</b></summary>
+
+- [English](README.en.md)
+- [简体中文](README.md)
+- **繁體中文**
+- [日本語](README.ja.md)
+- [한국어](README.ko.md)
+- [Русский](README.ru.md)
+- [Français](README.fr.md)
+- [Español](README.es.md)
+- [Deutsch](README.de.md)
+- [Português](README.pt-BR.md)
+- [Italiano](README.it.md)
+
+</details>
+</div>
+
+# PDF Converter
+
+**雙形態 PDF 轉換器：原生 macOS 桌面版 + Web 版，23 種轉換類型，可離線使用。**
+
+把 PDF 拖曳進來，即可匯出圖片、文字、Word、Excel、可搜尋的 PDF、Markdown——桌面版全程不需連網。
+
+![應用程式圖示](docs/app-icon-preview.png)
+
+![Web 版介面](docs/web-ui.png)
+
+[![macOS](https://img.shields.io/badge/macOS-13%2B-0071e3?style=flat)](https://www.apple.com/macos/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/blackjaxx/PDFConverter?style=flat)](https://github.com/blackjaxx/PDFConverter/stargazers)
+[![Release](https://img.shields.io/github/v/release/blackjaxx/PDFConverter?label=Release&color=blue)](https://github.com/blackjaxx/PDFConverter/releases)
+
+## 快速開始
+
+**桌面版（macOS 13+）**：從 [Releases](https://github.com/blackjaxx/PDFConverter/releases) 下載 `.dmg`，拖曳到 `Applications`，然後：
+
+```bash
+xattr -cr /Applications/PDFConverter.app   # 清除未簽署應用程式的隔離標記
+```
+
+**Web 版（任意系統，一行命令）**：
+
+```bash
+cd web && docker compose up -d --build
+# 瀏覽器開啟 http://localhost:8000
+```
+
+Docker 映像檔已內建 Poppler / qpdf / Ghostscript / Tesseract / LibreOffice，開箱即用。也可以直接前往 [線上示範](https://blackjaxx.github.io/PDFConverter/)。
+
+## 兩種形態
+
+|  | 桌面版（SwiftUI） | Web 版（FastAPI + Docker） |
+|---|---|---|
+| 執行位置 | 本機 | 伺服器 / NAS / 雲端主機 |
+| 介面 | 原生 macOS 應用程式 | 瀏覽器（含手機） |
+| 安裝 | 下載 DMG | `docker compose up` |
+| 離線 | ✅ 完全離線 | 需要伺服器在線 |
+| 適合 | 個人日常使用 | 團隊 / 多人共用 |
+
+Web 版是 B/S 架構的移植版本，轉換引擎與桌面版一一對應；macOS 專屬的 PDFKit 與 WebKit 則分別由 PyMuPDF 與 Chromium (Playwright) 取代。Web 版同時也是 PWA，可安裝到手機桌面。
+
+Web 版額外提供：任務佇列（並行上限、SSE 即時進度、失敗重試）、各類型參數面板（DPI / 頁碼範圍 / 壓縮等級 / 浮水印字級 / OCR 語言預設）、缺少工具時提供可複製的安裝指令、存取權杖驗證。
+
+![工具箱](docs/web-toolbox.png)
+
+### Web 版常用環境變數
+
+| 變數 | 預設 | 說明 |
+|------|------|------|
+| `DEEPSEEK_API_KEY` | 空 | AI 功能的伺服器端 Key（未設定則在前端本機填寫） |
+| `PDFCONV_ACCESS_TOKEN` | 空 | 設定後所有 API 都必須攜帶權杖（部署於公網時建議啟用） |
+| `PDFCONV_UPLOAD_LIMIT_MB` | 100 | 單次上傳大小上限 |
+| `PDFCONV_MAX_CONCURRENT` | 2 | 同時執行的轉換工作數量 |
+
+完整 API 一覽與安全強化建議請見 **[web/README.md](web/README.md)**。
+
+## 功能矩陣
+
+| 分類 | 支援的類型 | 使用的引擎 |
+|------|-----------|-----------|
+| PDF → 圖片 | PNG / JPEG / TIFF | Poppler（pdftoppm） |
+| 圖片 → PDF | PNG / JPEG → PDF | PDFKit（系統原生） |
+| PDF → 文字 | 純文字擷取 | Poppler（pdftotext） |
+| Office → PDF | Word / Excel / PPT | 智慧型降級：Microsoft Office → Apple iWork → LibreOffice |
+| PDF → Office | Word / Excel | 智慧型降級：Microsoft Office → Apple iWork → LibreOffice |
+| HTML → PDF | 網頁轉 PDF | WebKit（WKWebView） |
+| 頁面操作 | 合併 / 拆分 / 旋轉 | PDFKit + qpdf |
+| 最佳化 | PDF 壓縮 | Ghostscript |
+| 編輯 | 加入浮水印 | PDFKit |
+| 安全 | 加密 / 解密 | qpdf（256-bit AES） |
+| OCR | 可搜尋的 PDF | Tesseract |
+| AI | 摘要 / 翻譯 / Markdown | DeepSeek Chat API |
+
+> 💡 所有功能發生錯誤時都會顯示清楚錯誤訊息 + 完整 stderr 詳情。設定 → 檢視日誌可在 App 內查看最近 500 筆日誌。
+
+> 🌐 **Web 版引擎差異**：功能與上表相同；其中 圖片→PDF / 合併 / 旋轉 / 浮水印 由 PyMuPDF 實作
+> （取代 macOS 專屬的 PDFKit），Office 互轉一律使用 LibreOffice headless（伺服器端沒有 AppleScript），
+> HTML→PDF 使用 Chromium (Playwright)。
+
+## 內建工具（開箱即用）
+
+App Bundle 與 Docker 映像檔已隨附下列 CLI 工具，**無需額外安裝**：
+
+| 工具 | 來源 | 用途 |
+|------|------|------|
+| `pdftoppm` / `pdftotext` | Poppler | PDF → 圖片 / 文字 |
+| `qpdf` | Qpdf | PDF 拆分 / 加密 / 解密 |
+| `gs` | Ghostscript | PDF 壓縮 |
+| `tesseract` | Tesseract OCR | 圖片 PDF → 可搜尋的 PDF |
+| `tessdata/*` | Tesseract 語言套件 | chi_sim / eng 等 |
+
+下列功能**僅在使用者使用時才需要**，應用程式會自動偵測並提示安裝：
+
+| 相依性 | 何時需要 | 安裝方式 |
+|------|---------|-----------|
+| **Microsoft Office 365** | Office → PDF 轉換 | 已購買則自動使用 |
+| **Apple iWork**（Pages/Numbers/Keynote） | Office → PDF 轉換 | 系統內建或從 App Store 免費下載 |
+| **LibreOffice** | 上述兩者都未安裝時 | `brew install --cask libreoffice` |
+| **DeepSeek API Key** | AI 摘要 / 翻譯 / Markdown | 於「設定 → DeepSeek」中填寫 |
+
+> 💡 **Office 文件轉換採用智慧型降級**：優先呼叫 Microsoft Office → 其次 Apple iWork → 最後 LibreOffice。絕大多數使用者無需安裝 LibreOffice。
+
+## 系統需求
+
+| 項目 | 最低版本 | 建議版本 |
+|------|---------|-----------|
+| 作業系統 | macOS 13.0 Ventura | macOS 14 Sonoma 或更新版本 |
+| 架構 | Apple Silicon (M1/M2/M3/M4) | 同左 |
+| 記憶體 | 2 GB RAM | 4 GB+ |
+| 磁碟空間 | 500 MB | 1 GB（包含 OCR 語言套件） |
+| 網路 | 僅 AI 功能需要（DeepSeek API） | — |
+
+> ⚠️ **目前的 Release 僅支援 Apple Silicon (arm64)**。Intel Mac 使用者需要在本機建置（見下方「從原始碼建置」）。
+
+## 隱私權與權限
+
+| 功能 | 是否需要網路 |
+|------|------------|
+| PDF / 圖片 / 文字 / OCR / Office / 頁面操作 / 壓縮 / 加密 | ❌ 完全離線 |
+| AI 摘要 / 翻譯 / Markdown | ✅ 需要連網（呼叫 DeepSeek API） |
+
+應用程式本身**不會主動連網**（AI 功能除外），也完全沒有遙測或資料收集。AI 功能**不會上傳原始 PDF**，僅會傳送擷取到的純文字。
+
+| 權限 | 用途 |
+|------|------|
+| **檔案讀寫**（使用者授權） | 選擇輸入的 PDF / 圖片、選擇輸出資料夾 |
+| **對外網路連線** | 僅 AI 功能存取 DeepSeek API |
+| **Keychain 存取** | 儲存 DeepSeek API Key |
+| **Helper 工具執行** | 呼叫 Bundle 內的 CLI（pdftoppm / qpdf 等） |
+
+應用程式**未啟用沙盒**（關閉沙盒是為了允許執行隨附的 CLI 工具）。如果你對安全有所顧慮，建議只從官方 Release 下載 DMG，不要執行來源不明的版本。
+
+## 常見問題
+
+**Q: 下載後開啟時顯示「無法驗證開發者」？**
+A: 因為應用程式未經 Apple 程式碼簽署。執行上方的 `xattr -cr` 指令清除隔離標記即可。
+
+**Q: Office 文件轉換出現「找不到 LibreOffice」錯誤？**
+A: 表示你的系統沒有安裝 Microsoft Office / iWork / LibreOffice 之中的任何一個。安裝其中之一即可。
+
+**Q: OCR 轉換結果出現亂碼？**
+A: 檢查設定中的 OCR 語言參數。中文用 `chi_sim`，繁體用 `chi_tra`，英文用 `eng`，多語言以 `+` 連接（例如 `chi_sim+eng`）。
+
+**Q: AI 功能無法使用？**
+A: 需要在「設定 → DeepSeek」設定 API Key。申請網址：https://platform.deepseek.com/api_keys
+
+**Q: 應用程式啟動時報錯或閃退？**
+A: 開啟「設定 → 偵錯日誌 → 檢視日誌」查看最近的錯誤，或在 macOS Console.app 中以 subsystem `com.local.pdfconverter` 篩選。
+
+## 從原始碼建置
+
+> ⚠️ **從原始碼執行前必須先安裝 CLI 工具**。`Resources/tools/` 在儲存庫中只有一個 README
+> 佔位檔——真正的工具執行檔是 CI 發布 DMG 時由 `Scripts/bundle-tools.sh` 放進 App 套件的。
+> 直接複製後執行，App 內並未隨附工具；若本機也沒有透過 Homebrew 安裝，
+> 啟動時就會提示「部分工具未安裝」，PDF → 圖片 / 文字、壓縮、加密、OCR 等功能全部都會出現
+> 「找不到本機工具」錯誤。這是預期行為，不是 Bug。
+
+```bash
+# 1. 安裝開發相依套件（從原始碼執行時必需）
+brew install poppler qpdf ghostscript tesseract
+# （選用）Office 文件轉換需要 LibreOffice，但 OfficeAutomationEngine
+# 會優先嘗試系統既有的 Microsoft Office 或 Apple iWork
+brew install --cask libreoffice
+
+# 2. 開啟專案
+open PDFConverter.xcodeproj
+# Xcode → Product → Run (Cmd+R)
+
+# 3. 執行 Core 套件的單元測試
+cd Packages/PDFConverterCore && swift test
+
+# 4. 封裝 DMG（本機）
+./Scripts/bundle-tools.sh && ./Scripts/package-dmg.sh
+```
+
+## 專案架構
+
+這是一個面向 **學習與二次開發** 的開源專案，設計清晰、註解詳盡，適合 Swift / SwiftUI 初學者閱讀並理解 macOS 應用程式的完整架構。
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│   PDFConverter（SwiftUI App 層）                            │
+│   ├── App/PDFConverterApp.swift      → 程式進入點           │
+│   ├── Views/                         → UI 檢視              │
+│   ├── ViewModels/AppViewModel.swift  → 核心 ViewModel       │
+│   ├── Services/AppWebKitEngine.swift → HTML→PDF             │
+│   └── Services/AI/                   → DeepSeek 整合        │
+└────────────────────┬────────────────────────────────────────┘
+                     │ import PDFConverterCore
+┌────────────────────▼────────────────────────────────────────┐
+│   PDFConverterCore（Swift Package 核心層）                  │
+│   ├── Protocols/ConversionEngine.swift → 引擎協定           │
+│   ├── Models/                        → 資料模型（類型/任務）│
+│   ├── Services/                      → 註冊表/協調/工具/行程│
+│   └── Engines/                       → 各 CLI 引擎實作      │
+└────────────────────┬────────────────────────────────────────┘
+                     │ Process / PDFKit
+┌────────────────────▼────────────────────────────────────────┐
+│   系統工具層                                                │
+│   PDFKit（macOS 原生）+ CLI 工具（Poppler 等）              │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**核心抽象是可插拔引擎**：新增一種轉換功能，只需實作一個 `ConversionEngine` 並註冊到 `EngineRegistry`，無需變動現有程式碼。
+
+### 程式碼導覽（初學者指南）
+
+| 步驟 | 檔案 | 學習目標 |
+|------|------|---------|
+| 1 | `Packages/PDFConverterCore/.../ConversionType.swift` | 理解轉換類型與分類的列舉設計 |
+| 2 | `Packages/PDFConverterCore/.../ConversionEngine.swift` | 理解核心協定：Context、Result、Error |
+| 3 | `Packages/PDFConverterCore/.../EngineRegistry.swift` | 理解相依性注入與引擎註冊 |
+| 4 | `Packages/PDFConverterCore/.../JobOrchestrator.swift` | 理解 Actor 工作排程模式 |
+| 5 | 任選一個 Engine（例如 `PDFKitEngine.swift`） | 理解引擎的具體實作 |
+| 6 | `PDFConverter/ViewModels/AppViewModel.swift` | 理解 MVVM 模式與 UI 狀態管理 |
+| 7 | `PDFConverter/Views/ContentView.swift` | 理解 SwiftUI 導覽版面配置 |
+| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | 理解 AI 整合流程（文字擷取→API→輸出） |
+
+所有原始碼都包含詳盡的中文註解。完整的資料流程圖、關鍵路徑詳解與 6 項核心設計理念，請見 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**。
+
+### 散布
+
+推送 `v*` 格式的 Git 標籤即可觸發 GitHub Actions 自動建置並上傳 DMG：
+
+```bash
+git tag v0.6.0
+git push origin v0.6.0
+```
+
+建置流程：安裝 Homebrew 相依套件 → 封裝 CLI 工具 → `xcodebuild build` → 擷取 `.app` → 產生 `.dmg` → 上傳到 Release。工作流程定義於 [.github/workflows/release.yml](.github/workflows/release.yml)。
+
+## 文件
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 完整架構、資料流程與設計理念
+- [web/README.md](web/README.md) — Web 版完整 API 一覽與安全強化建議
+- [CHANGELOG.md](CHANGELOG.md) — 版本變更記錄
+
+## 回饋
+
+遇到轉換失敗、想提出新功能或回報 Bug，歡迎開 Issue：
+
+- [Bug 回報](https://github.com/blackjaxx/PDFConverter/issues/new?template=bug-report.md)
+- [功能建議](https://github.com/blackjaxx/PDFConverter/issues/new?template=feature-request.md)
+
+## 授權條款
+
+本專案以 [MIT License](LICENSE) 發布，供學習、研究與二次開發使用。
+
+隨附的 Poppler、qpdf、Ghostscript、Tesseract 等第三方工具請遵守各自的開源授權。LibreOffice 不包含在 DMG 中；Office 轉換引擎會優先嘗試系統既有的 Microsoft Office 或 Apple iWork，僅在兩者都無法使用時才提示安裝 LibreOffice。

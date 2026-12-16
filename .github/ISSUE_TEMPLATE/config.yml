@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Web 版部署与 API 问题
+    url: https://github.com/blackjaxx/PDFConverter/blob/master/web/README.md
+    about: 环境变量、API 一览与安全加固建议见 Web 版文档
