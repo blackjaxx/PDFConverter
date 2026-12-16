@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+#
+# PDFConverter —— 本地化资产一致性总校验
+#
+# 依次串行运行四个独立校验脚本。四个脚本各自的判定口径不同
+# （门面页无占位符但有结构符号与硬 token，Web 版有 {n} 插值且 token 集合不同），
+# 因此**不合并规则**，只做统一入口。
+#
+# 用法：
+#   Scripts/verify_all.sh              # 校验全部
+#   Scripts/verify_all.sh --quiet      # 只输出汇总
+#
+# 退出码 0 表示全部通过，非 0 表示有失败项。
+
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT" || exit 2
+
+QUIET=0
+[[ "${1:-}" == "--quiet" ]] && QUIET=1
+
+# 名称 → 脚本路径 → 它覆盖的资产
+CHECKS=(
+  "桌面端语言包|Scripts/verify_strings.py|PDFConverter/Resources/*.lproj（11 语种 × 125 key）"
+  "门面页语言包|Scripts/verify_lang_js.py|lang/*.js + 11 个 README（11 语种 × 111 key）"
+  "Web 版语言包|Scripts/verify_web_lang.py|web/static/lang/*.js（11 语种 × 139 key）"
+  "产物布局|Scripts/verify_lproj_layout.py|project.pbxproj 的 .lproj 拷贝布局"
+)
+
+failed=0
+declare -a RESULTS
+
+for entry in "${CHECKS[@]}"; do
+  IFS='|' read -r name script scope <<< "$entry"
+
+  if [[ ! -f "$script" ]]; then
+    RESULTS+=("SKIP  $name（$script 不存在）")
+    failed=1
+    continue
+  fi
+
+  output="$(python3 "$script" 2>&1)"
+  code=$?
+
+  if [[ $code -eq 0 ]]; then
+    RESULTS+=("PASS  $name")
+    [[ $QUIET -eq 0 ]] && echo "$output"
+  else
+    failed=1
+    RESULTS+=("FAIL  $name")
+    echo "$output"
+  fi
+done
+
+echo
+echo "═══════ 本地化资产校验汇总 ═══════"
+for r in "${RESULTS[@]}"; do
+  echo "  $r"
+done
+echo
+if [[ $failed -eq 0 ]]; then
+  echo "全部通过 ✓"
+  exit 0
+else
+  echo "存在失败项 ✗"
+  exit 1
+fi
