@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""全语言本地化文案一致性校验（11 语种）。
+"""全语言本地化文案一致性校验（11 语种）—— 桌面端 App 专用。
 
-与 verify_strings.py（仅覆盖 zh-Hant/ja/ko/ru）的区别：
+本脚本只校验桌面端的 .strings 资源（PDFConverter/Resources/*.lproj/），
+网页端门面页的静态语言包（仓库根目录 lang/*.js）是另一套资产，
+请改用 Scripts/verify_lang_js.py 校验（它会排除 lang/index.js 这个加载器文件）。
+两套资产各用各的脚本，互不替代。
+
+与早期 verify_strings.py（仅覆盖 zh-Hant/ja/ko/ru）的区别：
 1. 解析用 macOS 官方 plutil（与应用运行时同一套 .strings 解析器），
    不做手工切片，规避 `v[2:-2]` 这类首字符截断的解析 bug；
 2. 覆盖全部 11 个 .lproj，而非固定 4 个。
 
-用法： python3 verify_strings_all.py
+用法： python3 Scripts/verify_strings.py
 退出码 0 表示全部通过。
 """
 import json

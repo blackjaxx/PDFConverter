@@ -110,7 +110,7 @@ window.LANG_DE = {
     'privacy.1.h4': 'Vollständig offline',
     'privacy.1.p': 'PDF / Bild / Text / OCR / Office / Seitenoperationen / Komprimierung / Verschlüsselung laufen komplett lokal; die App nimmt von sich aus nie Kontakt zum Netz auf.',
     'privacy.2.h4': 'Die AI sieht das Original nicht',
-    'privacy.2.p': 'Für Zusammenfassung, Übersetzung und Markdown wird nur der von pdftotext extrahierte Klartext an die AI geschickt – das Original-PDF wird nie hochgeladen. Der API-Key liegt im Schlüsselbund des Systems.',
+    'privacy.2.p': 'Für die Zusammenfassung mit AI, Übersetzung und Markdown wird nur der von pdftotext extrahierte Klartext an die AI geschickt – das Original-PDF wird nie hochgeladen. Der API-Key liegt im Schlüsselbund des Systems.',
     'privacy.3.h4': 'Keine Telemetrie, keine Statistik',
     'privacy.3.p': 'Es sind keine Analytics-SDKs Dritter eingebaut und es werden keine Nutzungsdaten erhoben. Die Web-Version lässt sich mit Zugriffstoken absichern, was öffentliche Deployments beruhigt.',
 
