@@ -86,7 +86,7 @@
 "type.ocr" = "OCR";
 "type.ai" = "AI (DeepSeek)";
 "type.compressPDF" = "Compress PDF";
-"type.mergePDF" = "Merge PDFs";
+"type.mergePDF" = "Merge PDF";
 "type.splitPDF" = "Split PDF";
 "type.rotatePDF" = "Rotate Pages";
 "type.watermarkPDF" = "Add Watermark";

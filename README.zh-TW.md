@@ -119,6 +119,14 @@ App Bundle 與 Docker 映像檔已隨附下列 CLI 工具，**無需額外安裝
 
 > 💡 **Office 文件轉換採用智慧型降級**：優先呼叫 Microsoft Office → 其次 Apple iWork → 最後 LibreOffice。絕大多數使用者無需安裝 LibreOffice。
 
+## 介面語言
+
+桌面版支援 **11 種介面語言**，在「設定 → 介面語言」中可隨時切換，切換後介面文案即時更新，無需重新啟動：
+
+简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano
+
+語言偏好會儲存在本機，下次啟動時自動沿用；未手動選擇時跟隨系統語言（自動區分簡繁中文）。所有文案存放於 `PDFConverter/Resources/*.lproj/Localizable.strings`，每份 125 條，歡迎提 PR 補充或修正翻譯。
+
 ## 系統需求
 
 | 項目 | 最低版本 | 建議版本 |

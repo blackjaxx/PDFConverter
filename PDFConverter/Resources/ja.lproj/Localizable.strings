@@ -17,7 +17,7 @@
 "action.viewLogs" = "ログを表示";
 "action.openConsole" = "Console.app を開く";
 "settings.debugLogs" = "デバッグログ";
-"settings.about" = "このアプリについて";
+"settings.about" = "情報";
 "settings.appLogTitle" = "App ログ（最近 {0} 件）";
 "filter.all" = "すべて";
 "settings.searchLogsPlaceholder" = "メッセージまたはメタデータを検索...";

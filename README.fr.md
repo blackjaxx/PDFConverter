@@ -119,6 +119,14 @@ Les fonctionnalités suivantes **ne sont nécessaires que lorsque vous les utili
 
 > 💡 **La conversion de documents Office utilise un repli intelligent** : Microsoft Office est appelée en premier, puis Apple iWork, et enfin LibreOffice. La très grande majorité des utilisateurs n'a pas besoin d'installer LibreOffice.
 
+## Langue de l'interface
+
+L'application de bureau prend en charge **11 langues d'interface**. Changez-la à tout moment dans *Réglages → Langue de l'interface* — l'interface se met à jour instantanément, sans redémarrage.
+
+简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano
+
+Votre choix est enregistré localement et restauré au prochain lancement. Sans choix explicite, l'application suit la langue du système (chinois simplifié et traditionnel sont distingués automatiquement). Tous les textes se trouvent dans `PDFConverter/Resources/*.lproj/Localizable.strings` — 125 entrées par langue. Les PR ajoutant ou corrigeant une traduction sont bienvenues.
+
 ## Configuration requise
 
 | Élément | Version minimale | Version recommandée |

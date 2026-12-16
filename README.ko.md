@@ -119,6 +119,14 @@ App Bundle과 Docker 이미지에는 다음 CLI 도구가 함께 들어 있어 *
 
 > 💡 **Office 문서 변환은 스마트 폴백을 사용합니다**: Microsoft Office → Apple iWork → LibreOffice 순으로 우선 사용합니다. 대부분의 사용자는 LibreOffice를 설치할 필요가 없습니다.
 
+## 인터페이스 언어
+
+데스크톱 앱은 **11개 인터페이스 언어**를 지원합니다. *설정 → 인터페이스 언어*에서 언제든지 전환할 수 있으며, 전환하면 즉시 화면이 갱신되어 재시작이 필요 없습니다.
+
+简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano
+
+선택한 언어는 로컬에 저장되어 다음 실행 시 자동으로 복원됩니다. 명시적으로 선택하지 않으면 시스템 언어를 따르며, 중국어 간체·번체를 자동으로 구분합니다. 모든 문구는 `PDFConverter/Resources/*.lproj/Localizable.strings`에 각 125개 항목으로 저장되어 있으며, 번역 추가·수정 PR을 환영합니다.
+
 ## 시스템 요구 사항
 
 | 항목 | 최소 버전 | 권장 버전 |

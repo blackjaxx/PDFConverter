@@ -23,7 +23,7 @@ def parse(path):
             continue
         k, v = line.split(" = ", 1)
         k = k[1:-1]
-        v = v[2:-2]  # strip leading '"' and trailing '";'
+        v = v[1:-2]  # strip leading '"' and trailing '";'
         entries.append((k, v))
     return raw, entries, bad_lines
 

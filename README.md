@@ -131,6 +131,14 @@ App Bundle 与 Docker 镜像已捆绑以下 CLI 工具，**无需额外安装**�
 
 > ⚠️ **当前 Release 仅支持 Apple Silicon (arm64)**。Intel Mac 用户需要本地构建（见下方「从源码构建」）。
 
+## 界面语言
+
+桌面版支持 **11 种界面语言**，在「设置 → 界面语言」中可随时切换，切换后界面文案即时刷新，无需重启：
+
+简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano
+
+语言偏好会保存在本地，下次启动时自动沿用；未手动选择时跟随系统语言（自动区分简繁中文）。所有文案存放于 `PDFConverter/Resources/*.lproj/Localizable.strings`，每份 125 条，欢迎提 PR 补充或修正翻译。
+
 ## 隐私与权限
 
 | 功能 | 是否需要网络 |
