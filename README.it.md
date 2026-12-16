@@ -127,6 +127,14 @@ Dopo aver modificato o aggiunto una traduzione, verifica la coerenza delle chiav
 python3 Scripts/verify_strings.py
 ```
 
+La landing page (`lang/*.js` — 11 pacchetti linguistici × 111 voci) è una risorsa separata e ha il proprio verificatore. Controlla l'insieme e l'ordine delle chiavi, le chiavi duplicate, i valori vuoti, la coerenza tra URL e segnaposto, oltre alla terminologia `AI` (le grafie isolate `KI` / `IA` vengono rifiutate):
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+Entrambi gli script terminano con il codice di uscita `0` in caso di successo; la base terminologica condivisa è in [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md).
+
 L'app desktop supporta **11 lingue dell'interfaccia**. Cambiala in qualsiasi momento in *Impostazioni → Lingua dell'interfaccia* — l'interfaccia si aggiorna all'istante, senza riavvio.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

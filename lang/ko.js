@@ -49,7 +49,7 @@ window.LANG_KO = {
     'table.r5.c2': 'Word / Excel',
     'table.r5.c3': 'Microsoft Office → Apple iWork → LibreOffice',
     'table.r6.c1': 'HTML → PDF',
-    'table.r6.c2': '웹 페이지 → PDF',
+    'table.r6.c2': '웹 페이지에서 PDF로 변환',
     'table.r6.c3': 'WebKit(WKWebView)',
     'table.r7.c1': '페이지 작업',
     'table.r7.c2': '병합 / 분할 / 회전',

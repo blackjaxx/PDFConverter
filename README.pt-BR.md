@@ -127,6 +127,14 @@ Depois de alterar ou adicionar uma tradução, verifique a consistência das cha
 python3 Scripts/verify_strings.py
 ```
 
+A landing page (`lang/*.js` — 11 pacotes de idioma × 111 entradas) é um recurso separado e tem seu próprio verificador. Ele verifica o conjunto e a ordem das chaves, chaves duplicadas, valores vazios, a consistência de URLs e marcadores, além da terminologia `AI` (as grafias isoladas `KI` / `IA` são rejeitadas):
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+Ambos os scripts terminam com o código de saída `0` em caso de sucesso; consulte [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) para a base terminológica compartilhada.
+
 O aplicativo de desktop oferece **11 idiomas de interface**. Troque a qualquer momento em *Configurações → Idioma da interface* — a interface é atualizada na hora, sem reiniciar.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

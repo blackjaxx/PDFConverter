@@ -127,6 +127,14 @@ Nach Änderungen oder Ergänzungen einer Übersetzung lassen Sie sich die Konsis
 python3 Scripts/verify_strings.py
 ```
 
+Die Landingpage (`lang/*.js` — 11 Sprachpakete × 111 Einträge) ist ein eigenständiges Asset und hat ein eigenes Prüfskript. Es prüft die Schlüsselmenge **und ihre Reihenfolge**, doppelte Schlüssel, leere Werte, die Konsistenz von URLs und Platzhaltern sowie die `AI`-Terminologie (eigenständige Schreibweisen `KI` / `IA` werden abgelehnt):
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+Beide Skripte beenden sich bei Erfolg mit dem Exitcode `0`; die gemeinsame Terminologiebasis steht in [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md).
+
 Die Desktop-App unterstützt **11 Oberflächensprachen**. Wechseln Sie jederzeit unter *Einstellungen → Oberflächensprache* — die Oberfläche aktualisiert sich sofort, ohne Neustart.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

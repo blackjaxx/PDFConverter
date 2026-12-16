@@ -58,9 +58,6 @@ FORBIDDEN_RE = re.compile(
     r"(?<![A-Za-z])(%s)(?![A-Za-z])" % "|".join(FORBIDDEN_TERMS)
 )
 
-# 独立词 "AI"（前后不能紧邻英文字母）
-AI_TOKEN_RE = re.compile(r"(?<![A-Za-z])AI(?![A-Za-z])")
-
 # "AI" 术语（子串匹配，大小写敏感）：基准含 AI → 译文必须含 AI
 AI_TERM = "AI"
 

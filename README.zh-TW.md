@@ -127,6 +127,14 @@ App Bundle 與 Docker 映像檔已隨附下列 CLI 工具，**無需額外安裝
 python3 Scripts/verify_strings.py
 ```
 
+說明頁（`lang/*.js`，11 個語言包 × 111 條）是另一套獨立資產，用另一個腳本校驗——它會檢查 key 集合與順序、重複 key、空值、URL 與佔位符一致性，以及 `AI` 術語（禁止 `KI` / `IA` 異寫）：
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+兩個腳本都以退出碼 `0` 表示通過；術語口徑見 [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md)。
+
 桌面版支援 **11 種介面語言**，在「設定 → 介面語言」中可隨時切換，切換後介面文案即時更新，無需重新啟動：
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

@@ -127,6 +127,14 @@ Tras modificar o añadir una traducción, verifica la coherencia de las claves y
 python3 Scripts/verify_strings.py
 ```
 
+La página de aterrizaje (`lang/*.js`: 11 paquetes de idioma × 111 entradas) es un recurso independiente y tiene su propio verificador. Comprueba el conjunto y el orden de las claves, las claves duplicadas, los valores vacíos, la coherencia de las URL y los marcadores de posición, además de la terminología `AI` (se rechazan las grafías sueltas `KI` / `IA`):
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+Ambos scripts terminan con el código de salida `0` cuando la comprobación es correcta; consulta [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) para la base terminológica compartida.
+
 La aplicación de escritorio admite **11 idiomas de interfaz**. Cambíelo en *Ajustes → Idioma de la interfaz* — la interfaz se actualiza al instante, sin reiniciar.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

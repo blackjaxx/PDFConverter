@@ -127,6 +127,14 @@ Après modification ou ajout d'une traduction, vérifiez la cohérence des clés
 python3 Scripts/verify_strings.py
 ```
 
+La page de destination (`lang/*.js` — 11 packs de langue × 111 entrées) est une ressource distincte, avec son propre vérificateur. Il contrôle l'ensemble et l'ordre des clés, les clés en double, les valeurs vides, la cohérence des URL et des espaces réservés, ainsi que la terminologie `AI` (les écritures isolées `KI` / `IA` sont rejetées) :
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+Les deux scripts se terminent avec le code de sortie `0` en cas de succès ; la terminologie de référence est documentée dans [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md).
+
 L'application de bureau prend en charge **11 langues d'interface**. Changez-la à tout moment dans *Réglages → Langue de l'interface* — l'interface se met à jour instantanément, sans redémarrage.
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

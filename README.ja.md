@@ -127,6 +127,14 @@ App Bundle と Docker イメージには次の CLI ツールが同梱されて�
 python3 Scripts/verify_strings.py
 ```
 
+ランディングページ（`lang/*.js`、11 言語パック × 111 項目）は別のアセットであり、専用のチェッカーで検証します。キーの集合と順序、重複キー、空の値、URL とプレースホルダーの整合性、そして `AI` 用語（単独表記の `KI` / `IA` は拒否）を確認します：
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+どちらのスクリプトも成功時は終了コード `0` を返します。用語の基準は [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) を参照してください。
+
 デスクトップ版は **11 言語**に対応しています。「設定 → インターフェース言語」でいつでも切り替えられ、切り替えると即座に画面が更新され、再起動は不要です。
 
 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano
