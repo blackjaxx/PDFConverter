@@ -406,15 +406,15 @@ def check_pack(code, entries, declared, base_map, base_urls, ai_keys,
                 f"实际 {placeholders_of(own_map[k])}）"
             )
 
-    # 8) 箭头数量（基准含箭头的行）
+    # 8) 箭头数量（双向：译文箭头数必须与基准完全一致；基准 0 则译文也必须 0，
+    #    否则 "A / B"（并列）会被悄悄改成 "A → B"（流水线先后），语义就变了）
     for k, base_v in base_map.items():
         if k not in own_map:
             continue
         n = base_v.count(ARROW)
-        if n and own_map[k].count(ARROW) != n:
-            problems.append(
-                f"箭头数量不一致: {k}（基准 {n}，实际 {own_map[k].count(ARROW)}）"
-            )
+        m = own_map[k].count(ARROW)
+        if m != n:
+            problems.append(f"箭头数量不一致: {k}（基准 {n}，实际 {m}）")
 
     # 9) 关键数字
     for k, base_v in base_map.items():
