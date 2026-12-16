@@ -110,7 +110,7 @@ window.LANG_ES = {
     'privacy.1.h4': 'Totalmente sin conexión',
     'privacy.1.p': 'PDF / imagen / texto / OCR / Office / operaciones de página / compresión / cifrado se hacen en local; la app nunca se conecta a la red por su cuenta.',
     'privacy.2.h4': 'La AI no ve el original',
-    'privacy.2.p': 'El resumen, la traducción y el Markdown solo envían el texto plano que extrae pdftotext; el PDF original nunca se sube. La clave de API se guarda en el llavero del sistema.',
+    'privacy.2.p': 'La resumenización con AI, la traducción y el Markdown solo envían el texto plano que extrae pdftotext; el PDF original nunca se sube. La clave de API se guarda en el llavero del sistema.',
     'privacy.3.h4': 'Sin telemetría ni estadísticas',
     'privacy.3.p': 'No incluye SDK de analítica de terceros ni recopila datos de uso. La versión web se puede proteger con tokens de acceso, lo que hace más tranquilo un despliegue público.',
 
