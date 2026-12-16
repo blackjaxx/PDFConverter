@@ -275,11 +275,18 @@ for _p in reference_files():
     REF_SOURCES.append((os.path.relpath(_p, ROOT), _s))
 
 # (a) 字面量引用：'status.pending' / "param.pageRange" / data-i18n="meta.appTitle" 等
+#     对照 docs/TERMINOLOGY.md §4.7：必须做「全量带引号字面量」匹配，
+#     只认 t()/tr() 直接调用形态会把 status.* / drop.hintTypes* 误判成孤儿。
 referenced = set()
+src_hits = {}
 for _path, _src in REF_SOURCES:
+    _hits = set()
     for _lit in re.findall(r"""['"]([A-Za-z][\w]*(?:\.[\w]+)+)['"]""", _src):
         if _lit in base_set:
-            referenced.add(_lit)
+            _hits.add(_lit)
+    if _hits:
+        src_hits[_path] = len(_hits)
+        referenced |= _hits
 
 # (b) 动态命名空间引用：源码里没有字面量、运行时才拼出来的 key
 #       · catalog.py:  name_key = f"type.{self.key}"
@@ -312,10 +319,14 @@ DYNAMIC_NS = {ns.rstrip(".") for ns in DYNAMIC_NS}
 unresolved_ns = set()
 for _ns in sorted(DYNAMIC_NS):
     if _ns in NS_RESOLVE:
+        _hit = 0
         for _suffix in NS_RESOLVE[_ns]:
             _k = "%s.%s" % (_ns, _suffix)
             if _k in base_set:
                 referenced.add(_k)
+                _hit += 1
+        if _hit:
+            src_hits["动态拼接 %s.*（catalog.py）" % _ns] = _hit
     else:
         # 该命名空间的运行时取值无法静态枚举 —— 保守起见不误报，
         # 整命名空间视为已引用（并在输出里提示）
@@ -343,6 +354,11 @@ if dead:
     print(f"       web/static/lang/{BASE}.js 有 {len(dead)} 个未被引用的 key：")
     print("       " + ", ".join(dead))
     print("       这些可能是待接线的预留 key，不影响功能")
+    _ns_count = {}
+    for _k in dead:
+        _ns_count[_k.split(".")[0]] = _ns_count.get(_k.split(".")[0], 0) + 1
+    print("       分布：" + " · ".join("%s×%d" % (n, c)
+                                     for n, c in sorted(_ns_count.items())))
 else:
     print(f"       {len(base_set)} 个 key 全部被引用，无死 key")
 if len(_pack_dead_sets) == 1:
@@ -353,6 +369,10 @@ else:
 if len(dead) > KNOWN_UNUSED:
     print(f"[NOTE] 未引用 key 数（{len(dead)}）超过基线（{KNOWN_UNUSED}），"
           f"可能有新 key 未接线")
+if src_hits:
+    print("       引用来源：" + " · ".join(
+        "%s %d" % (os.path.basename(p), n)
+        for p, n in sorted(src_hits.items(), key=lambda kv: -kv[1])[:6]))
 if unresolved_ns:
     print(f"[INFO] 动态命名空间 {', '.join(sorted(unresolved_ns))} "
           f"的运行时取值无法静态枚举，已保守视为已引用")
