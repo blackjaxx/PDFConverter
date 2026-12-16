@@ -202,6 +202,15 @@ Web 版独有的界面文案。**en/fr/de/es 已给出基线译文**，其他语
 ```bash
 # 桌面版 11 语种一致性（key/占位符/结构/保留词/AI 术语）
 python3 Scripts/verify_strings.py
+
+# 门面页 lang/*.js 11 语种一致性（含 AI 术语与 URL 校验）
+python3 Scripts/verify_lang_js.py
+
+# Xcode 工程 lproj 布局与磁盘一致
+python3 Scripts/verify_lproj_layout.py
 ```
 
-Web 版暂无自动校验脚本；若后续新增，建议沿用同一套校验思路（key 集合一致性 + 保留词 + 占位符）。
+三个脚本均以退出码 0 表示通过。
+
+> `verify_lang_js.py` 已内置 AI 术语检查：任何语言包出现独立词 `KI` / `IA` 即 FAIL，
+> 且基准语言含 `AI` 的 key，所有语言包都必须保留 `AI` 原文 —— 与 §0 的约定一致。
