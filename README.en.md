@@ -127,6 +127,14 @@ Modify or add translations, then verify that the key set and placeholders are co
 python3 Scripts/verify_strings.py
 ```
 
+The landing page (`lang/*.js` — 11 language packs × 111 entries) is a separate asset and has its own checker. It verifies the key set **and order**, duplicate keys, empty values, URL and placeholder consistency, plus the `AI` terminology (standalone `KI` / `IA` spellings are rejected):
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+Both scripts exit with code `0` on success; see [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) for the shared terminology baseline.
+
 The desktop app supports **11 interface languages**. Switch at any time under *Settings → Interface Language* — the UI updates instantly, no restart needed.
 
 Simplified Chinese · Traditional Chinese · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano

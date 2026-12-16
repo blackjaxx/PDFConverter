@@ -145,6 +145,14 @@ App Bundle 与 Docker 镜像已捆绑以下 CLI 工具，**无需额外安装**�
 python3 Scripts/verify_strings.py
 ```
 
+门面页（`lang/*.js`，11 个语言包 × 111 条）是另一套独立资产，用另一个脚本校验——它会检查 key 集合与顺序、重复 key、空值、URL 与占位符一致性，以及 AI 术语（禁止 `KI` / `IA` 异写）：
+
+```bash
+python3 Scripts/verify_lang_js.py
+```
+
+两个脚本都以退出码 `0` 表示通过；术语口径见 [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md)。
+
 ## 隐私与权限
 
 | 功能 | 是否需要网络 |

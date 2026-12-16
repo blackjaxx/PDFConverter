@@ -43,3 +43,7 @@ Resources/tools/tesseract/
 
 # Local dev tools (downloaded gh CLI, etc.)
 .tools/
+
+# Python 字节码缓存
+__pycache__/
+*.pyc

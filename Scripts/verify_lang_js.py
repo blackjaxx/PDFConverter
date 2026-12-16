@@ -1,27 +1,40 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""网页端（门面页）语言包一致性校验 —— lang/*.js，11 语种。
+"""网页端（门面页）语言包一致性校验 —— 仓库根目录 lang/*.js，11 语种。
 
 与桌面端脚本 verify_strings.py 的分工：
-  · 桌面端 App  → Scripts/verify_strings.py
+  · 桌面端 App   → Scripts/verify_strings.py
     （校验 PDFConverter/Resources/*.lproj/Localizable.strings，用 macOS 官方 plutil 解析）
   · 网页端门面页 → Scripts/verify_lang_js.py（本脚本）
     （校验仓库根目录 lang/*.js 静态语言包，用正则解析 window.LANG_XXX = { map: {...} }）
 
 两套资产互不替代，请勿混用。
+lang/index.js 是加载器与语言清单，**不是**语言包，必须排除在校验之外。
 
 校验项：
   a. 11 个语言包文件齐全，且与 lang/index.js 里 LANGS 清单的 code 一一对应
-     （lang/index.js 是加载器/语言清单，**不是**语言包，必须排除在校验之外）
   b. 各语言包的 key 集合与顺序完全一致（以 lang/zh-CN.js 为基准）
   c. 每个语言包内无重复 key
   d. 无空值（strip 后非空）
   e. 术语检查：
      · 任何语言包里出现独立词 "KI" / "IA" 一律 FAIL（词边界匹配，不误伤单词内部）
-     · 基准语言中出现独立词 "AI" 的 key，所有语言包都必须保留 "AI" 原文
-       （项目约定：AI 一词在任何语言里都保持英文原文，不本地化成 KI / IA 等）
+     · 规则 A（AI 主语一致性）：基准 value 里含 "AI" 的 key，译文 value 必须也含 "AI"
+       （子串匹配，大小写敏感；项目约定：AI 一词在任何语言里都保持英文原文）
+     · 规则 B（同 section 术语一致性）：section 按 key 前两段划分（privacy.2 / table.r12 /
+       form.desktop …）。若某个 section 的**基准整组**都含该术语，则该 section 所有 key
+       的译文都必须含它——抓 es 那种「同段自相矛盾」（privacy.2.h4 有 AI 主语、
+       privacy.2.p 整句却没有）。
+       注意：基准里混用术语的 section（table.r12 只有 c1='AI'、form.desktop 只有 b1 含 AI）
+       退化为规则 A 逐 key 判定，否则会把「摘要 / 翻译 / Markdown」这类合法文案误判成缺 AI。
+     · 技术/品牌 token 逐字保留（见 TOKENS）
+     · 少数 token 用变体集（见 TOKEN_VARIANTS）
   f. URL 一致性：各语言包里出现的 https://... URL 集合与基准一致（防止翻译时改坏链接）
   g. 占位符：值里的 {0} {1} 之类花括号占位符集合，与基准对应行一致
+  h. 箭头 "→" 数量：基准含箭头的行，译文箭头数必须一致
+  i. 关键数字：基准里 ≥10 的数字（23 / 13 / 256 等）译文必须保留，
+     另抽查 quickstart 的 1. / 2. 序号
+  j. 中文残留：非 zh 简体/繁体包不得残留 zh-CN 源串
+     （判定依据是"命中 zh-CN 源串"，而不是"出现汉字"——日语合法含汉字）
 
 用法： python3 Scripts/verify_lang_js.py
 退出码 0 表示全部通过，非 0 表示失败。
@@ -45,17 +58,48 @@ FORBIDDEN_RE = re.compile(
     r"(?<![A-Za-z])(%s)(?![A-Za-z])" % "|".join(FORBIDDEN_TERMS)
 )
 
-# 独立词 "AI"（前后不能紧邻英文字母，避免 "AIGLE" 之类误判）
+# 独立词 "AI"（前后不能紧邻英文字母）
 AI_TOKEN_RE = re.compile(r"(?<![A-Za-z])AI(?![A-Za-z])")
 
-# 基准语言中出现独立词 "AI"、因此译文必须保留 "AI" 的 key 的豁免名单。
-# privacy.2.p：西语以动词短语起句（"El resumen, la traducción y el Markdown solo envían…"），
-# 主语省略后语义仍完整，属正常本地化表达。
-AI_EXEMPT_KEYS = frozenset({"privacy.2.p"})
+# "AI" 术语（子串匹配，大小写敏感）：基准含 AI → 译文必须含 AI
+AI_TERM = "AI"
+
+# 技术/品牌 token：基准里出现，译文必须逐字出现（大小写敏感）。
+TOKENS = [
+    "Poppler", "pdftoppm", "pdftotext", "qpdf", "Ghostscript", "Tesseract",
+    "PDFKit", "WebKit", "WKWebView", "DeepSeek Chat API", "Microsoft Office",
+    "Apple iWork", "LibreOffice", "SwiftUI", "Swift", "FastAPI", "Docker",
+    "macOS", "MIT", "PNG", "JPEG", "TIFF", "PDF", "Word", "Excel", "PPT",
+    "Markdown", "HTML", "OCR", "PWA", "SSE", "CLI", "DMG", "AES", "256-bit",
+    "App Store",
+]
+
+# 少数 token 各语言写法不同，硬性逐字会误报 → 用变体集（大小写不敏感，命中其一即可）。
+# "Web" 的俄语用 "веб-" 前缀（веб-версия），因此单列。
+TOKEN_VARIANTS = {
+    "API Key": ["API Key", "API-Key", "API-ключ", "clave de API", "clé d’API",
+                "clé d'API", "API"],
+    "App Bundle": ["App Bundle", "App-Bundle", "bundle de l’application",
+                   "bundle dell’app", "bundle de l'application", "bundle dell'app"],
+    "Web": ["web", "веб"],
+}
 
 # ── 语法元素 ────────────────────────────────────────────────────────────────
 PLACEHOLDER_RE = re.compile(r"\{\d+\}")
 URL_RE = re.compile(r"https://[^\s'\"<>()\[\]{}，。；、！？]+")
+ARROW = "→"
+NUM_RE = re.compile(r"\d+")
+HAN_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
+
+# 基准里 ≥ 该值的数字必须原样保留（23 / 13 / 256 之类）
+NUM_KEEP_MIN = 10
+# 列表序号抽查：key → 必须出现的数字
+NUMBER_KEYS = {
+    "quickstart.desktop.cm1": ["1"],
+    "quickstart.desktop.cm2": ["2"],
+}
+# 不做中文残留检查的语言包（简繁中文本就同源）
+CJK_EXEMPT_CODES = {"zh-CN", "zh-TW"}
 
 # lang/index.js 里 LANGS 清单的一行：{ code: 'zh-CN', name: '简体中文', file: 'lang/zh-CN.js', global: 'LANG_ZH_CN' }
 INDEX_ENTRY_RE = re.compile(
@@ -184,7 +228,7 @@ def parse_pack(path):
     """
     raw = open(path, "rb").read()
     if raw[:3] == b"\xef\xbb\xbf":
-        return [], None, "含 BOM"
+        return None, None, "含 BOM"
     text = raw.decode("utf-8")
     clean = strip_comments(text)
 
@@ -237,8 +281,39 @@ def placeholders_of(value):
     return sorted(PLACEHOLDER_RE.findall(value))
 
 
+def numbers_of(value):
+    return sorted(NUM_RE.findall(value))
+
+
+def has_variant(value, variants):
+    """变体集命中（大小写不敏感）。"""
+    low = value.lower()
+    return any(v.lower() in low for v in variants)
+
+
+def section_of(key):
+    """section 划分：按 key 的 "." 前两段（privacy.2 / table.r12 / form.desktop …）。"""
+    return ".".join(key.split(".")[:2])
+
+
+def uniform_term_sections(base_map, term):
+    """找出「基准整组都含该术语」的 section → {section: [key, ...]}。
+
+    基准混用术语的 section 不在其中（那种组退化为逐 key 判定，避免误报）。
+    """
+    groups = {}
+    for k in base_map:
+        groups.setdefault(section_of(k), []).append(k)
+    out = {}
+    for sec, ks in groups.items():
+        if all(term in base_map[k] for k in ks):
+            out[sec] = ks
+    return out
+
+
 # ── 校验 ────────────────────────────────────────────────────────────────────
-def check_pack(code, entries, declared, base_map, base_urls, ai_keys):
+def check_pack(code, entries, declared, base_map, base_urls, ai_keys,
+              ai_sections, cjk_blacklist):
     """校验单个语言包，返回问题列表。"""
     problems = []
 
@@ -269,26 +344,52 @@ def check_pack(code, entries, declared, base_map, base_urls, ai_keys):
         if not missing and not extra:
             problems.append("key 顺序与基准不一致")
 
+    own_map = dict(entries)
+
     # 3) 空值
     for k, v in entries:
         if not v.strip():
             problems.append(f"空值: {k}")
 
-    # 4) 术语：禁止 KI / IA；AI 相关 key 必须保留 "AI"
+    # 4) 术语：禁止 KI / IA；规则 A（AI 主语）+ 规则 B（同 section 术语一致）
     for k, v in entries:
         m = FORBIDDEN_RE.search(v)
         if m:
             problems.append(
                 f"术语违规（应为 AI，实际出现 {m.group(1)!r}）: {k} = {v!r}"
             )
+    # 规则 B 覆盖 section 内所有 key；规则 A 覆盖其余基准含 AI 的 key
+    term_required = {}
+    for sec, ks in ai_sections.items():
+        for k in ks:
+            term_required[k] = f"同 section 术语不一致（{sec}）"
     for k in ai_keys:
-        if k in AI_EXEMPT_KEYS or k not in seen:
+        term_required.setdefault(k, "AI 术语缺失")
+    for k, label in term_required.items():
+        if k not in own_map:
             continue
-        v = dict(entries).get(k, "")
-        if not AI_TOKEN_RE.search(v):
-            problems.append(f"AI 术语缺失: {k} = {v!r}")
+        if AI_TERM not in own_map[k]:
+            problems.append(f"{label}: {k} = {own_map[k]!r}")
 
-    # 5) URL 集合与基准一致
+    # 5) 技术/品牌 token 逐字保留 + 变体集
+    for k, base_v in base_map.items():
+        if k not in own_map:
+            continue
+        tgt = own_map[k]
+        for tok in TOKENS:
+            if tok not in base_v:
+                continue
+            if tok not in tgt:
+                problems.append(f"缺 token {tok!r}: {k} = {tgt!r}")
+        for tok, variants in TOKEN_VARIANTS.items():
+            if tok not in base_v:
+                continue
+            if not has_variant(tgt, variants):
+                problems.append(
+                    f"token {tok!r} 表述不一致: {k} = {tgt!r}（允许: {variants}）"
+                )
+
+    # 6) URL 集合与基准一致
     own_urls = set()
     for _, v in entries:
         own_urls |= urls_of(v)
@@ -298,8 +399,7 @@ def check_pack(code, entries, declared, base_map, base_urls, ai_keys):
         for u in sorted(own_urls - base_urls):
             problems.append(f"多 URL: {u}")
 
-    # 6) 占位符与基准对应行一致
-    own_map = dict(entries)
+    # 7) 占位符与基准对应行一致
     for k, base_v in base_map.items():
         if k not in own_map:
             continue
@@ -308,6 +408,38 @@ def check_pack(code, entries, declared, base_map, base_urls, ai_keys):
                 f"占位符不一致: {k}（基准 {placeholders_of(base_v)}，"
                 f"实际 {placeholders_of(own_map[k])}）"
             )
+
+    # 8) 箭头数量（基准含箭头的行）
+    for k, base_v in base_map.items():
+        if k not in own_map:
+            continue
+        n = base_v.count(ARROW)
+        if n and own_map[k].count(ARROW) != n:
+            problems.append(
+                f"箭头数量不一致: {k}（基准 {n}，实际 {own_map[k].count(ARROW)}）"
+            )
+
+    # 9) 关键数字
+    for k, base_v in base_map.items():
+        if k not in own_map:
+            continue
+        tgt = own_map[k]
+        for num in NUM_RE.findall(base_v):
+            if len(num) >= 2 and int(num) >= NUM_KEEP_MIN and num not in tgt:
+                problems.append(f"缺数字 {num!r}: {k} = {tgt!r}")
+    for k, nums in NUMBER_KEYS.items():
+        if k not in own_map:
+            continue
+        for num in nums:
+            if num not in own_map[k]:
+                problems.append(f"缺序号 {num!r}: {k} = {own_map[k]!r}")
+
+    # 10) 中文残留（命中 zh-CN 源串才算残留；日语合法含汉字）
+    if code not in CJK_EXEMPT_CODES:
+        for k, v in entries:
+            hit = next((b for b in cjk_blacklist if b in v), None)
+            if hit is not None:
+                problems.append(f"中文残留（命中 zh-CN 源串 {hit!r}）: {k} = {v!r}")
 
     return problems
 
@@ -340,7 +472,8 @@ def main():
         if not name.endswith(".js") or name == "index.js":
             continue
         if name not in expected:
-            global_problems.append(f"多余语言包文件: lang/{name}（不在 index.js 的 LANGS 清单里）")
+            global_problems.append(
+                f"多余语言包文件: lang/{name}（不在 index.js 的 LANGS 清单里）")
 
     # 基准语言包
     base_code = BASE_CODE if BASE_CODE in codes else codes[0]
@@ -349,14 +482,15 @@ def main():
         print(f"基准语言包缺失或无法解析: lang/{base_code}.js", file=sys.stderr)
         return 2
 
-    base_entries = base_pack[2]
     base_map = {}
-    for k, v in base_entries:
+    for k, v in base_pack[2]:
         base_map.setdefault(k, v)
     base_urls = set()
     for v in base_map.values():
         base_urls |= urls_of(v)
-    ai_keys = [k for k, v in base_map.items() if AI_TOKEN_RE.search(v)]
+    ai_keys = [k for k, v in base_map.items() if AI_TERM in v]
+    ai_sections = uniform_term_sections(base_map, AI_TERM)
+    cjk_blacklist = [v for v in base_map.values() if HAN_RE.search(v)]
 
     print(f"语言清单 {INDEX_JS}（{len(codes)} 个语言包）")
     print(f"基准语言包 lang/{base_code}.js  keys={len(base_map)}\n")
@@ -369,7 +503,8 @@ def main():
             print(f"[FAIL] {rel}")
             print("   -", err)
             continue
-        problems = check_pack(code, entries, declared, base_map, base_urls, ai_keys)
+        problems = check_pack(code, entries, declared, base_map, base_urls,
+                              ai_keys, ai_sections, cjk_blacklist)
         if problems:
             ok_all = False
             print(f"[FAIL] {rel}")

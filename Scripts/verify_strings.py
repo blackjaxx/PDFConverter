@@ -75,6 +75,23 @@ AI_FORMS = {"AI"}
 PH_RE = re.compile(r"\{(\d+)\}")
 
 
+def section_of(key):
+    """术语 section：按 key 的 "." 前两段划分（type.ai / privacy.2 / settings.aiKeyHint …）。"""
+    return ".".join(key.split(".")[:2])
+
+
+def uniform_term_sections(mapping, term):
+    """找出「源文整组都含该术语」的 section → {section: [key, ...]}。
+
+    源文混用术语的 section 不在其中（那种组退化为逐 key 判定，避免误报）。
+    """
+    groups = {}
+    for k in mapping:
+        groups.setdefault(section_of(k), []).append(k)
+    return {sec: ks for sec, ks in groups.items()
+            if all(term in mapping[k] for k in ks)}
+
+
 def plist(path):
     """用 plutil 解析 .strings，返回 {key: value}（保持文件内顺序）。"""
     proc = subprocess.run(
@@ -133,12 +150,21 @@ def check(loc):
             if tok in src[k] and not any(v in tgt[k] for v in variants):
                 problems.append(f"缺 token {tok!r}: {k} = {tgt[k]!r}")
 
-    # 6) "AI" 表述一致性：源文含 "AI" 时，译文必须使用该语言认可的写法之一
+    # 6) "AI" 表述一致性（规则 A）：源文含 "AI" 时，译文必须使用该语言认可的写法之一
     for k in src_keys:
         if k not in tgt or "AI" not in src[k]:
             continue
         if not any(f in tgt[k] for f in AI_FORMS):
             problems.append(f"未使用本语言的 AI 表述: {k} = {tgt[k]!r}")
+
+    # 6b) 同 section 术语一致性（规则 B）：源文整组含 "AI" 的 section，译文组内必须都含，
+    #     抓「同段自相矛盾」（同 section 里有的文案有 AI 主语、有的整句没有）
+    for sec, ks in AI_SECTIONS.items():
+        for k in ks:
+            if k not in tgt:
+                continue
+            if not any(f in tgt[k] for f in AI_FORMS):
+                problems.append(f"同 section 术语不一致（{sec}）: {k} = {tgt[k]!r}")
 
     # 7) 编码：无 BOM
     if raw[:3] == b"\xef\xbb\xbf":
@@ -149,6 +175,7 @@ def check(loc):
 
 src = plist(SRC)
 src_keys = list(src.keys())
+AI_SECTIONS = uniform_term_sections(src, "AI")
 print(f"源文件 {SRC}\n  keys={len(src_keys)}\n")
 
 ok_all = True
