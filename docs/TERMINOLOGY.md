@@ -74,22 +74,7 @@
 | `type.pdfAITranslate` | AI 翻译 (DeepSeek) | AI Translation (DeepSeek) | Traduction AI (DeepSeek) | AI-Übersetzung (DeepSeek) | Traducción con AI (DeepSeek) |
 | `type.pdfAIToMarkdown` | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) |
 
-### 1.1 `type.*` 命名空间在两端语义不同（对照时勿按 key 名硬套）
-
-桌面版的 `type.*` 是**分类与具体类型混在同一命名空间**；Web 版把分类拆到了 `cat.*`，`type.*` 专指具体类型：
-
-| | 分类（类别名） | 具体类型（类型名） |
-|---|---|---|
-| 桌面版 `.strings` | `type.pdfToImage` / `type.htmlToPDF` / `type.ai` / `type.ocr` 等 12 个 | `type.compressPDF` / `type.mergePDF` / `type.pdfAISummary` 等 11 个 |
-| Web 版 `lang/*.js` | `cat.pdfToImage` / `cat.htmlToPDF` / `cat.ai` / `cat.ocr` 等 15 个 | `type.pdfToPNG` / `type.compressPDF` / `type.pdfAISummary` 等 23 个 |
-
-因此：
-
-- 桌面版 `type.htmlToPDF` =「网页」是**分类**语义 → 对应 Web 版 `cat.htmlToPDF`；
-- Web 版 `type.htmlToPDF` =「HTML → PDF」是**具体类型**语义，桌面版没有同名 key（该类型在桌面版归入 `type.htmlToPDF` 这个分类）。
-- **对应关系以 Web 版为准**：桌面版分类 key → Web 版 `cat.*`；桌面版具体类型 key → Web 版同名 `type.*`。
-- Web 版的 `type.*` / `cat.*` 全部由后端 `web/app/catalog.py` **运行时拼出**（`name_key = f"type.{t.key}"`，`labelKey` / `optionKeys` 同理），前端用 `tr(nameKey, …)` 取值。静态 grep 前端源码**找不到**这些 key，做「孤儿 key」检查时必须按 catalog 的实际 key 集合判定，否则会大面积误报。
-- 同理，JS 对象字面量映射（如 `pending: 'status.pending'`）与三元分支里的 key（如 `tr(t.multiple ? 'drop.hintTypesMulti' : 'drop.hintTypes')`）也不是 `t()` 直接调用，只按 `\bt\(|\tr\(` 抓引用同样会漏。
+> `type.*` 在桌面端与 Web 版语义不同（桌面端混合了分类与具体类型，Web 版拆成 `cat.*` + `type.*`），对照说明见 **§3.5**。
 
 ---
 
@@ -303,4 +288,17 @@ s = s.replace(old, new)
 
 桌面版 `.strings`、门面页 `lang/*.js`、Web 版 `web/static/lang/*.js` 是同一个产品的三个界面。
 任一处改了术语，另外两处要同步 —— 这也是本文档存在的原因。
+
+### 4.7 「未引用 key」检查必须认得动态拼接，否则大面积误报
+
+静态 grep 前端源码找不到这些 key：
+
+- **后端拼出来的**：`web/app/catalog.py` 的 `name_key = f"type.{t.key}"`、`labelKey`/`optionKeys` → 前端用 `tr(nameKey, …)` 取值；
+- **JS 对象字面量映射**：`pending: 'status.pending'`；
+- **三元分支里的 key**：`tr(t.multiple ? 'drop.hintTypesMulti' : 'drop.hintTypes')`。
+
+只按 `\bt\(|\tr\(` 抓引用，会把这些误判成「未引用的孤儿 key」。
+正确做法：把后端 catalog 的实际 key 集合纳入判定，再对前端源码做**全量带引号字面量**匹配
+（`'([a-z][a-zA-Z]*\.[\w.]+)'` / `"([a-z][a-zA-Z]*\.[\w.]+)"`），而不是只认直接调用形态。
+参考实现：`Scripts/verify_web_lang.py` 的 `referenced` 收集段。
 
