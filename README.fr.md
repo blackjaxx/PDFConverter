@@ -66,7 +66,7 @@ La version web fournit en plus : une file de tâches (limite de concurrence, pro
 
 | Variable | Défaut | Description |
 |------|------|------|
-| `DEEPSEEK_API_KEY` | Vide | Clé côté serveur pour les fonctions IA (si elle n'est pas définie, elle est saisie localement dans le front-end) |
+| `DEEPSEEK_API_KEY` | Vide | Clé côté serveur pour les fonctions AI (si elle n'est pas définie, elle est saisie localement dans le front-end) |
 | `PDFCONV_ACCESS_TOKEN` | Vide | Une fois définie, toutes les requêtes API doivent porter le jeton (recommandé pour un déploiement public) |
 | `PDFCONV_UPLOAD_LIMIT_MB` | 100 | Taille maximale d'un envoi |
 | `PDFCONV_MAX_CONCURRENT` | 2 | Nombre de conversions exécutées simultanément |
@@ -88,7 +88,7 @@ La liste complète des API et les recommandations de durcissement figurent dans 
 | Édition | Ajout d'un filigrane | PDFKit |
 | Sécurité | Chiffrement / déchiffrement | qpdf (AES 256 bits) |
 | OCR | PDF cherchable | Tesseract |
-| IA | Résumé / traduction / Markdown | DeepSeek Chat API |
+| AI | Résumé / traduction / Markdown | DeepSeek Chat API |
 
 > 💡 En cas d'erreur, chaque fonction affiche un message clair accompagné du contenu complet de stderr. Réglages → Voir les journaux permet de consulter les 500 dernières entrées de journal dans l'application.
 
@@ -115,7 +115,7 @@ Les fonctionnalités suivantes **ne sont nécessaires que lorsque vous les utili
 | **Microsoft Office 365** | Conversion Office → PDF | Utilisée automatiquement si vous la possédez déjà |
 | **Apple iWork** (Pages/Numbers/Keynote) | Conversion Office → PDF | Livré avec le système ou téléchargement gratuit sur l'App Store |
 | **LibreOffice** | Quand aucune des deux applications ci-dessus n'est installée | `brew install --cask libreoffice` |
-| **Clé API DeepSeek** | Résumé / traduction / Markdown par IA | À saisir dans « Réglages → DeepSeek » |
+| **Clé API DeepSeek** | Résumé / traduction / Markdown par AI | À saisir dans « Réglages → DeepSeek » |
 
 > 💡 **La conversion de documents Office utilise un repli intelligent** : Microsoft Office est appelée en premier, puis Apple iWork, et enfin LibreOffice. La très grande majorité des utilisateurs n'a pas besoin d'installer LibreOffice.
 
@@ -149,7 +149,7 @@ Votre choix est enregistré localement et restauré au prochain lancement. Sans 
 | Architecture | Apple Silicon (M1/M2/M3/M4) | Idem |
 | Mémoire | 2 Go de RAM | 4 Go+ |
 | Espace disque | 500 Mo | 1 Go (y compris les paquets de langue OCR) |
-| Réseau | Uniquement pour les fonctions IA (API DeepSeek) | — |
+| Réseau | Uniquement pour les fonctions AI (API DeepSeek) | — |
 
 > ⚠️ **La Release actuelle ne prend en charge que Apple Silicon (arm64)**. Les utilisateurs d'un Mac Intel doivent compiler localement (voir « Compiler depuis les sources » ci-dessous).
 
@@ -158,14 +158,14 @@ Votre choix est enregistré localement et restauré au prochain lancement. Sans 
 | Fonctionnalité | Nécessite le réseau |
 |------|------------|
 | PDF / images / texte / OCR / Office / opérations sur les pages / compression / chiffrement | ❌ Entièrement hors ligne |
-| Résumé / traduction / Markdown par IA | ✅ Nécessite le réseau (appel à l'API DeepSeek) |
+| Résumé / traduction / Markdown par AI | ✅ Nécessite le réseau (appel à l'API DeepSeek) |
 
-L'application **ne se connecte pas d'elle-même au réseau** (hors fonctions IA) et ne collecte aucune donnée ni télémétrie. Les fonctions IA **n'envoyent pas le PDF d'origine** : seul le texte brut extrait est transmis.
+L'application **ne se connecte pas d'elle-même au réseau** (hors fonctions AI) et ne collecte aucune donnée ni télémétrie. Les fonctions AI **n'envoyent pas le PDF d'origine** : seul le texte brut extrait est transmis.
 
 | Autorisation | Usage |
 |------|------|
 | **Lecture/écriture de fichiers** (autorisée par l'utilisateur) | Choisir le PDF ou les images en entrée, choisir le dossier de sortie |
-| **Accès réseau sortant** | Uniquement les fonctions IA, pour joindre l'API DeepSeek |
+| **Accès réseau sortant** | Uniquement les fonctions AI, pour joindre l'API DeepSeek |
 | **Accès au Keychain** | Stockage de la clé API DeepSeek |
 | **Exécution des outils auxiliaires** | Lancement des CLI du bundle (pdftoppm / qpdf, etc.) |
 
@@ -182,7 +182,7 @@ R : Cela signifie qu'aucun des trois logiciels Microsoft Office / iWork / LibreO
 **Q : Le résultat de l'OCR est-il illisible ?**
 R : Vérifiez le paramètre de langue OCR dans les réglages. Utilisez `chi_sim` pour le chinois simplifié, `chi_tra` pour le chinois traditionnel, `eng` pour l'anglais, et reliez plusieurs langues avec `+` (par exemple `chi_sim+eng`).
 
-**Q : Les fonctions IA ne fonctionnent-elles pas ?**
+**Q : Les fonctions AI ne fonctionnent-elles pas ?**
 R : Vous devez configurer une clé API dans « Réglages → DeepSeek ». Demande de clé : https://platform.deepseek.com/api_keys
 
 **Q : L'application plante au démarrage ou signale-t-elle une erreur ?**
@@ -235,7 +235,7 @@ Il s'agit d'un projet open source destiné à **l'apprentissage et au développe
 | 5 | Un moteur au choix (par exemple `PDFKitEngine.swift`) | Comprendre l'implémentation concrète d'un moteur |
 | 6 | `PDFConverter/ViewModels/AppViewModel.swift` | Comprendre le modèle MVVM et la gestion de l'état de l'interface |
 | 7 | `PDFConverter/Views/ContentView.swift` | Comprendre la structure de navigation SwiftUI |
-| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | Comprendre le flux d'intégration de l'IA (extraction du texte → API → sortie) |
+| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | Comprendre le flux d'intégration de l'AI (extraction du texte → API → sortie) |
 
 Tous les fichiers source contiennent des commentaires détaillés en chinois. Le diagramme complet des flux de données, l'explication des chemins clés et les 6 idées de conception centrale figurent dans **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 

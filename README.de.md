@@ -66,7 +66,7 @@ Die Web-Version bietet zusätzlich: eine Aufgabenwarteschlange (Grenze der Paral
 
 | Variable | Standard | Beschreibung |
 |------|------|------|
-| `DEEPSEEK_API_KEY` | Leer | Serverseitiger Schlüssel für die KI-Funktionen (ohne ihn wird er lokal im Frontend eingetragen) |
+| `DEEPSEEK_API_KEY` | Leer | Serverseitiger Schlüssel für die AI-Funktionen (ohne ihn wird er lokal im Frontend eingetragen) |
 | `PDFCONV_ACCESS_TOKEN` | Leer | Wenn gesetzt, muss jede API-Anfrage das Token mitführen (für öffentliche Deployments empfohlen) |
 | `PDFCONV_UPLOAD_LIMIT_MB` | 100 | Maximale Upload-Größe pro Vorgang |
 | `PDFCONV_MAX_CONCURRENT` | 2 | Anzahl der gleichzeitig ausgeführten Konvertierungsaufgaben |
@@ -88,7 +88,7 @@ Die vollständige API-Übersicht und Empfehlungen zur Härtung finden Sie in **[
 | Bearbeitung | Wasserzeichen hinzufügen | PDFKit |
 | Sicherheit | Verschlüsseln / Entschlüsseln | qpdf (256-Bit-AES) |
 | OCR | Durchsuchbares PDF | Tesseract |
-| KI | Zusammenfassung / Übersetzung / Markdown | DeepSeek Chat API |
+| AI | Zusammenfassung / Übersetzung / Markdown | DeepSeek Chat API |
 
 > 💡 Bei jedem Fehler gibt es eine klare Fehlermeldung samt vollständiger stderr-Details. Einstellungen → Protokolle anzeigen zeigt die letzten 500 Protokollzeilen in der App an.
 
@@ -115,7 +115,7 @@ Die folgenden Funktionen werden **erst dann benötigt, wenn Sie sie tatsächlich
 | **Microsoft Office 365** | Office → PDF-Konvertierung | Wird automatisch genutzt, wenn bereits vorhanden |
 | **Apple iWork** (Pages/Numbers/Keynote) | Office → PDF-Konvertierung | Im System enthalten oder kostenlos im App Store erhältlich |
 | **LibreOffice** | Wenn keine der beiden obigen installiert ist | `brew install --cask libreoffice` |
-| **DeepSeek API Key** | KI-Zusammenfassung / Übersetzung / Markdown | Unter „Einstellungen → DeepSeek“ eintragen |
+| **DeepSeek API Key** | AI-Zusammenfassung / Übersetzung / Markdown | Unter „Einstellungen → DeepSeek“ eintragen |
 
 > 💡 **Die Konvertierung von Office-Dokumenten nutzt einen intelligenten Fallback**: Zuerst wird Microsoft Office aufgerufen, dann Apple iWork, zuletzt LibreOffice. Die allermeisten Benutzer müssen LibreOffice nicht installieren.
 
@@ -149,7 +149,7 @@ Ihre Wahl wird lokal gespeichert und beim nächsten Start wiederhergestellt. Ohn
 | Architektur | Apple Silicon (M1/M2/M3/M4) | Wie links |
 | Arbeitsspeicher | 2 GB RAM | 4 GB+ |
 | Speicherplatz | 500 MB | 1 GB (einschließlich OCR-Sprachpaketen) |
-| Netzwerk | Nur für KI-Funktionen (DeepSeek API) | — |
+| Netzwerk | Nur für AI-Funktionen (DeepSeek API) | — |
 
 > ⚠️ **Die aktuelle Release unterstützt nur Apple Silicon (arm64)**. Benutzer eines Intel-Macs müssen lokal bauen (siehe „Aus dem Quellcode bauen“ unten).
 
@@ -158,14 +158,14 @@ Ihre Wahl wird lokal gespeichert und beim nächsten Start wiederhergestellt. Ohn
 | Funktion | Benötigt Netzwerk |
 |------|------------|
 | PDF / Bilder / Text / OCR / Office / Seitenoperationen / Komprimierung / Verschlüsselung | ❌ Vollständig offline |
-| KI-Zusammenfassung / Übersetzung / Markdown | ✅ Benötigt Netzwerk (ruft die DeepSeek API auf) |
+| AI-Zusammenfassung / Übersetzung / Markdown | ✅ Benötigt Netzwerk (ruft die DeepSeek API auf) |
 
-Die App selbst **greift nicht von sich aus auf das Netzwerk zu** (außer bei den KI-Funktionen) und erhebt keinerlei Telemetrie oder Nutzerdaten. Die KI-Funktionen **laden das Original-PDF nicht hoch**; sie übermitteln ausschließlich den extrahierten reinen Text.
+Die App selbst **greift nicht von sich aus auf das Netzwerk zu** (außer bei den AI-Funktionen) und erhebt keinerlei Telemetrie oder Nutzerdaten. Die AI-Funktionen **laden das Original-PDF nicht hoch**; sie übermitteln ausschließlich den extrahierten reinen Text.
 
 | Berechtigung | Zweck |
 |------|------|
 | **Dateilesen/-schreiben** (vom Benutzer autorisiert) | Eingabe-PDF/-Bilder auswählen, Ausgabeordner wählen |
-| **Ausgehender Netzwerkzugriff** | Nur die KI-Funktionen, um die DeepSeek API zu erreichen |
+| **Ausgehender Netzwerkzugriff** | Nur die AI-Funktionen, um die DeepSeek API zu erreichen |
 | **Keychain-Zugriff** | Speicherung des DeepSeek API Keys |
 | **Ausführung von Hilfswerkzeugen** | Aufruf der CLI im Bundle (pdftoppm / qpdf usw.) |
 
@@ -182,7 +182,7 @@ A: Das bedeutet, dass keines der drei Programme Microsoft Office / iWork / Libre
 **F: Kommt das OCR-Ergebnis unleserlich heraus?**
 A: Prüfen Sie den OCR-Sprachparameter in den Einstellungen. Verwenden Sie `chi_sim` für vereinfachtes Chinesisch, `chi_tra` für traditionelles Chinesisch, `eng` für Englisch und verbinden Sie mehrere Sprachen mit `+` (zum Beispiel `chi_sim+eng`).
 
-**F: Funktionieren die KI-Funktionen nicht?**
+**F: Funktionieren die AI-Funktionen nicht?**
 A: Sie müssen unter „Einstellungen → DeepSeek“ einen API Key konfigurieren. Anforderung: https://platform.deepseek.com/api_keys
 
 **F: Startet die App nicht oder stürzt sie ab?**
@@ -235,7 +235,7 @@ Dies ist ein Open-Source-Projekt für **Lernen und Weiterentwicklung**: Der Aufb
 | 5 | Ein beliebiges Engine (z. B. `PDFKitEngine.swift`) | Die konkrete Implementierung eines Engines verstehen |
 | 6 | `PDFConverter/ViewModels/AppViewModel.swift` | Das MVVM-Muster und die Verwaltung des UI-Zustands verstehen |
 | 7 | `PDFConverter/Views/ContentView.swift` | Die SwiftUI-Navigationsstruktur verstehen |
-| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | Den Ablauf der KI-Integration verstehen (Textextraktion → API → Ausgabe) |
+| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | Den Ablauf der AI-Integration verstehen (Textextraktion → API → Ausgabe) |
 
 Alle Quelldateien enthalten ausführliche Kommentare auf Chinesisch. Das vollständige Datenflussdiagramm, die Erläuterung der zentralen Pfade und die 6 Kern-Designgedanken finden Sie in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 

@@ -88,7 +88,7 @@ L'elenco completo delle API e le raccomandazioni di sicurezza si trovano in **[w
 | Modifica | Aggiunta del filigrana | PDFKit |
 | Sicurezza | Cifratura / decifratura | qpdf (AES a 256 bit) |
 | OCR | PDF ricercabile | Tesseract |
-| IA | Riassunto / traduzione / Markdown | DeepSeek Chat API |
+| AI | Riassunto / traduzione / Markdown | DeepSeek Chat API |
 
 > 💡 In caso di errore, ogni funzionalità mostra un messaggio chiaro + i dettagli completi dello stderr. Impostazioni → Mostra log consente di consultare gli ultimi 500 log direttamente nell'app.
 
@@ -115,7 +115,7 @@ Le funzionalità seguenti **servono solo quando l'utente le utilizza**: l'app le
 | **Microsoft Office 365** | Conversione Office → PDF | Utilizzata automaticamente se già acquistata |
 | **Apple iWork** (Pages/Numbers/Keynote) | Conversione Office → PDF | Già presente nel sistema o download gratuito dall'App Store |
 | **LibreOffice** | Quando nessuno dei due precedenti è installato | `brew install --cask libreoffice` |
-| **Chiave API DeepSeek** | Riassunto / traduzione / Markdown con IA | Da inserire in "Impostazioni → DeepSeek" |
+| **Chiave API DeepSeek** | Riassunto / traduzione / Markdown con AI | Da inserire in "Impostazioni → DeepSeek" |
 
 > 💡 **La conversione dei documenti Office usa una degradazione intelligente**: prima Microsoft Office → poi Apple iWork → infine LibreOffice. La stragrande maggioranza degli utenti non deve installare LibreOffice.
 
@@ -149,7 +149,7 @@ La scelta viene salvata localmente e ripristinata al successivo avvio. Senza una
 | Architettura | Apple Silicon (M1/M2/M3/M4) | Come sopra |
 | Memoria | 2 GB di RAM | 4 GB+ |
 | Spazio su disco | 500 MB | 1 GB (inclusi i pacchetti linguistici per l'OCR) |
-| Rete | Necessaria solo per le funzioni IA (API DeepSeek) | — |
+| Rete | Necessaria solo per le funzioni AI (API DeepSeek) | — |
 
 > ⚠️ **La Release attuale supporta solo Apple Silicon (arm64)**. Gli utenti Mac con Intel devono compilare localmente (vedi "Compilazione dal codice sorgente" qui sotto).
 
@@ -158,14 +158,14 @@ La scelta viene salvata localmente e ripristinata al successivo avvio. Senza una
 | Funzionalità | Richiede rete |
 |------|------------|
 | PDF / immagini / testo / OCR / Office / operazioni sulle pagine / compressione / cifratura | ❌ Completamente offline |
-| Riassunto / traduzione / Markdown con IA | ✅ Richiede connessione (chiama l'API DeepSeek) |
+| Riassunto / traduzione / Markdown con AI | ✅ Richiede connessione (chiama l'API DeepSeek) |
 
-L'app **non accede spontaneamente a internet** (fatta eccezione per le funzioni IA) e non prevede alcuna telemetria o raccolta di dati. Le funzioni IA **non caricano il PDF originale**, ma inviano soltanto il testo estratto.
+L'app **non accede spontaneamente a internet** (fatta eccezione per le funzioni AI) e non prevede alcuna telemetria o raccolta di dati. Le funzioni AI **non caricano il PDF originale**, ma inviano soltanto il testo estratto.
 
 | Permesso | Finalità |
 |------|------|
 | **Lettura/scrittura dei file** (autorizzazione dell'utente) | Selezionare il PDF / l'immagine di input e la cartella di output |
-| **Accesso alla rete in uscita** | Solo le funzioni IA contattano l'API DeepSeek |
+| **Accesso alla rete in uscita** | Solo le funzioni AI contattano l'API DeepSeek |
 | **Accesso al Keychain** | Conservazione della chiave API DeepSeek |
 | **Esecuzione degli strumenti helper** | Invocazione delle CLI incluse nel Bundle (pdftoppm / qpdf ecc.) |
 
@@ -182,7 +182,7 @@ R: Significa che sul sistema non è installato nessuno tra Microsoft Office, iWo
 **D: Il risultato della conversione OCR mostra caratteri illeggibili?**
 R: Controlla il parametro della lingua OCR nelle impostazioni. Usa `chi_sim` per il cinese semplificato, `chi_tra` per il tradizionale, `eng` per l'inglese e collega più lingue con `+` (ad esempio `chi_sim+eng`).
 
-**D: Le funzioni IA non funzionano?**
+**D: Le funzioni AI non funzionano?**
 R: È necessario configurare la chiave API in "Impostazioni → DeepSeek". Indirizzo per richiedere la chiave: https://platform.deepseek.com/api_keys
 
 **D: L'app non si avvia o si chiude inaspettatamente?**
@@ -235,7 +235,7 @@ Questo è un progetto open source pensato per **lo studio e lo sviluppo ulterior
 | 5 | Scegli un Engine (ad esempio `PDFKitEngine.swift`) | Comprendere l'implementazione concreta di un motore |
 | 6 | `PDFConverter/ViewModels/AppViewModel.swift` | Comprendere il pattern MVVM e la gestione dello stato della UI |
 | 7 | `PDFConverter/Views/ContentView.swift` | Comprendere il layout di navigazione di SwiftUI |
-| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | Comprendere il flusso di integrazione IA (estrazione del testo → API → output) |
+| 8 | `PDFConverter/Services/AI/AppLLMEngine.swift` | Comprendere il flusso di integrazione AI (estrazione del testo → API → output) |
 
 Tutto il codice sorgente contiene commenti dettagliati in cinese. Il diagramma completo del flusso di dati, la spiegazione dei percorsi chiave e le 6 idee di design fondamentali si trovano in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
