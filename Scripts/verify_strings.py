@@ -63,8 +63,9 @@ TOKENS = [
                  "clave de API", "clé API", "clé d'API", "clé d’API"]),
 ]
 
-# 各语言可接受的 "AI" 表述（AI / KI / IA）
-AI_FORMS = {"AI", "KI", "IA"}
+# "AI" 是不可翻译的保留词：type.ai 必须逐字为 "AI (DeepSeek)"，
+# 其余文案也统一使用 "AI"（不引入 KI / IA 等各语言异写，避免同一界面表述不一致）。
+AI_FORMS = {"AI"}
 
 PH_RE = re.compile(r"\{(\d+)\}")
 

@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""仅覆盖 zh-Hant / ja / ko / ru 四个亚洲语言包的文案一致性校验。
+
+全 11 语种校验请用 Scripts/verify_strings.py（基于 macOS 官方 plutil 解析）。
+
+用法： python3 verify_strings.py
+退出码 0 表示全部通过。
+"""
 import re, sys, os
 
-BASE = "/tmp/gh-work/PDFConverter/PDFConverter/Resources"
+REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.join(REPO_ROOT, "PDFConverter", "Resources")
 SRC = os.path.join(BASE, "zh-Hans.lproj", "Localizable.strings")
 TARGETS = ["zh-Hant", "ja", "ko", "ru"]
 

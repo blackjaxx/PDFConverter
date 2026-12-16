@@ -5,7 +5,7 @@
 "action.save" = "Enregistrer";
 "action.clearKey" = "Effacer la clé";
 "settings.aiKeyHint" = "Se connecte au réseau uniquement lorsque vous lancez une conversion AI ; la clé est conservée dans le Trousseau système et peut être effacée avec le bouton ci-dessus avant la désinstallation.";
-"settings.deepSeekTitle" = "DeepSeek (Cloud AI)";
+"settings.deepSeekTitle" = "DeepSeek (AI dans le cloud)";
 "settings.bundledToolsHint" = "Tous les outils CLI sont intégrés au paquet de l'app (PDFConverter.app/Contents/Resources/tools/) : rien à télécharger ni à installer. Si un outil intégré n'est pas disponible, la version système installée avec Homebrew est utilisée automatiquement.";
 "office.backendsUnavailable" = "Aucun moteur de conversion Office disponible";
 "office.backendsUnavailableBody" = "Microsoft Office, Apple iWork ou LibreOffice n'a été détecté.\nCe sont des applications tierces distinctes que cette app ne télécharge pas à votre place ; installez-en une pour activer la conversion des documents Office.";

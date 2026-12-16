@@ -5,7 +5,7 @@
 "action.save" = "Sichern";
 "action.clearKey" = "Schlüssel löschen";
 "settings.aiKeyHint" = "Nimmt nur dann eine Verbindung zum Netzwerk auf, wenn Sie eine AI-Konvertierung ausführen; der Schlüssel wird im Systemschlüsselbund gespeichert und kann vor der Deinstallation mit der Schaltfläche oben gelöscht werden.";
-"settings.deepSeekTitle" = "DeepSeek (Cloud AI)";
+"settings.deepSeekTitle" = "DeepSeek (AI in der Cloud)";
 "settings.bundledToolsHint" = "Alle CLI-Tools sind im App-Paket enthalten (PDFConverter.app/Contents/Resources/tools/), es muss nichts heruntergeladen oder installiert werden. Ist ein enthaltenes Tool nicht verfügbar, wird automatisch die per Homebrew installierte Systemversion verwendet.";
 "office.backendsUnavailable" = "Kein Office-Konvertierungs-Backend verfügbar";
 "office.backendsUnavailableBody" = "Microsoft Office, Apple iWork oder LibreOffice wurde nicht erkannt.\nDies sind separate Drittanbieter-Apps, die diese App nicht für Sie herunterlädt; installieren Sie eine davon, um die Office-Dokumentkonvertierung zu aktivieren.";
