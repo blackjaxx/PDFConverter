@@ -1,0 +1,57 @@
+{
+  "zh-CN": {
+    "name": "PDF Converter",
+    "short_name": "PDF转换",
+    "description": "PDF ⇄ 图片 / 文本 / Office / HTML / OCR / AI 转换工具"
+  },
+  "zh-TW": {
+    "name": "PDF Converter",
+    "short_name": "PDF轉換",
+    "description": "PDF ⇄ 圖片 / 文字 / Office / HTML / OCR / AI 轉換工具"
+  },
+  "en": {
+    "name": "PDF Converter",
+    "short_name": "PDF Converter",
+    "description": "PDF ⇄ image / text / Office / HTML / OCR / AI conversion tool"
+  },
+  "ja": {
+    "name": "PDF Converter",
+    "short_name": "PDF変換",
+    "description": "PDF ⇄ 画像 / テキスト / Office / HTML / OCR / AI 変換ツール"
+  },
+  "ko": {
+    "name": "PDF Converter",
+    "short_name": "PDF변환",
+    "description": "PDF ⇄ 이미지 / 텍스트 / Office / HTML / OCR / AI 변환 도구"
+  },
+  "ru": {
+    "name": "PDF Converter",
+    "short_name": "PDF Конвертер",
+    "description": "PDF ⇄ изображения / текст / Office / HTML / OCR / AI — инструмент конвертации"
+  },
+  "fr": {
+    "name": "PDF Converter",
+    "short_name": "PDF Converter",
+    "description": "Outil de conversion PDF ⇄ image / texte / Office / HTML / OCR / AI"
+  },
+  "es": {
+    "name": "PDF Converter",
+    "short_name": "PDF Converter",
+    "description": "Herramienta de conversión PDF ⇄ imagen / texto / Office / HTML / OCR / AI"
+  },
+  "de": {
+    "name": "PDF Converter",
+    "short_name": "PDF-Konverter",
+    "description": "Werkzeug zur Konvertierung von PDF ⇄ Bild / Text / Office / HTML / OCR / AI"
+  },
+  "pt-BR": {
+    "name": "PDF Converter",
+    "short_name": "Conversor PDF",
+    "description": "Ferramenta de conversão de PDF ⇄ imagem / texto / Office / HTML / OCR / AI"
+  },
+  "it": {
+    "name": "PDF Converter",
+    "short_name": "Convertitore PDF",
+    "description": "Strumento di conversione PDF ⇄ immagine / testo / Office / HTML / OCR / AI"
+  }
+}

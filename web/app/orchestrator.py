@@ -33,6 +33,7 @@ class Job:
     outputs: list[dict] = field(default_factory=list)  # [{name, size}]
     error: str | None = None
     details: str | None = None
+    error_tool: str | None = None   # 缺失的 CLI 工具名（结构化，前端无需解析文案）
     task: asyncio.Task | None = field(default=None, repr=False)
 
     def to_json(self) -> dict:
@@ -45,6 +46,7 @@ class Job:
             "progress": round(self.progress, 3),
             "outputs": self.outputs,
             "error": self.error,
+            "errorTool": self.error_tool,
             "details": self.details,
             "createdAt": self.created_at,
         }
@@ -218,6 +220,9 @@ class Orchestrator:
         except (ConversionError, ToolMissing) as e:
             job.status, job.error = "failed", e.message
             job.details = getattr(e, "details", None)
+            # 缺失工具时记录工具名（结构化），前端据此展示安装指引
+            if isinstance(e, ToolMissing):
+                job.error_tool = e.name
         except asyncio.CancelledError:
             job.status = "cancelled"
         except Exception as e:  # 未知异常兜底

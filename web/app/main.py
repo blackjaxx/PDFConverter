@@ -10,7 +10,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from .catalog import CATEGORIES, TYPES_BY_KEY, type_brief
+from .catalog import CATEGORIES, TYPES_BY_KEY, category_name_key, type_brief
 from .config import ACCESS_TOKEN, DATA_DIR, DEEPSEEK_API_KEY, OUTPUT_DIR, UPLOAD_LIMIT_MB, WEB_DIR
 from .orchestrator import orchestrator
 from .tools import INSTALL_INFO, find_tool
@@ -72,7 +72,12 @@ async def api_types(_: None = Depends(require_token)):
         for t in TYPES_BY_KEY.values():
             if t.category == cat_key:
                 result.append(type_brief(t, status, bool(DEEPSEEK_API_KEY)))
-    return {"categories": [{"key": k, "display": d} for k, d in CATEGORIES], "types": result}
+    return {
+        "categories": [
+            {"key": k, "display": d, "nameKey": category_name_key(k)} for k, d in CATEGORIES
+        ],
+        "types": result,
+    }
 
 
 # ── 任务 ──
@@ -218,6 +223,10 @@ async def events(request: Request, _: None = Depends(require_token)):
 
 app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
 
+# 语言包目录额外挂载到 /lang：页面从 / 打开时，相对路径 lang/index.js 才不会 404
+# （从 /static/index.html 或本地 file:// 打开时仍走 /static/lang/，两条路径都可用）
+app.mount("/lang", StaticFiles(directory=WEB_DIR / "static" / "lang"), name="lang")
+
 
 @app.get("/")
 async def index():
@@ -233,7 +242,33 @@ async def service_worker():
                         headers={"Service-Worker-Allowed": "/"})
 
 
+# manifest 的多语言文案（键与语言包一致；缺失时回退 manifest.webmanifest 的默认值）
+_MANIFEST_LOCALES: dict[str, dict[str, str]] = {}
+_manifest_locales_loaded = False
+
+
+def _load_manifest_locales() -> dict[str, dict[str, str]]:
+    global _manifest_locales_loaded
+    if not _manifest_locales_loaded:
+        _manifest_locales_loaded = True
+        path = WEB_DIR / "static" / "lang" / "manifest.json"
+        try:
+            _MANIFEST_LOCALES.update(json.loads(path.read_text("utf-8")))
+        except (OSError, ValueError):
+            pass
+    return _MANIFEST_LOCALES
+
+
 @app.get("/manifest.webmanifest")
-async def webmanifest():
-    return FileResponse(WEB_DIR / "static" / "manifest.webmanifest",
-                        media_type="application/manifest+json")
+async def webmanifest(lang: str = "zh-CN"):
+    """返回 Web App Manifest。
+
+    `lang` 查询参数让 PWA 安装名、描述与界面语言一致（前端会带上当前语言）；
+    不带参数时行为与原来完全一致（zh-CN）。
+    """
+    data = json.loads((WEB_DIR / "static" / "manifest.webmanifest").read_text("utf-8"))
+    locale = _load_manifest_locales().get(lang)
+    if locale:
+        data.update(locale)
+        data["lang"] = lang
+    return JSONResponse(data, media_type="application/manifest+json")

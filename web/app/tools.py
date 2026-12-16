@@ -20,6 +20,7 @@ class ToolMissing(ConversionError):
     """对应 ConversionError.missingTool。"""
 
     def __init__(self, name: str, hint: str | None = None):
+        self.name = name          # 结构化工具名（前端无需解析文案）
         msg = f"未找到工具: {name}"
         if hint:
             msg += f"。{hint}"

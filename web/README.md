@@ -33,6 +33,21 @@ uvicorn app.main:app --port 8000
 python run.py --port 8000
 ```
 
+## 界面语言（11 语种）
+
+Web 版界面支持 11 种语言，可在页面顶部工具栏的下拉框随时切换，**不刷新页面**即时生效：
+
+简体中文 · 繁體中文 · English · 日本語 · 한국어 · Русский · Français · Español · Deutsch · Português · Italiano
+
+- **语言优先级**：URL 参数 `?lang=en` > `localStorage`（`pdfconverter.lang`） > 默认简体中文
+- 切换后同步更新 `<html lang>`、`document.title` 与 manifest 的 `lang`；URL 用 `history.replaceState` 改写，链接可直接分享
+- 语言包为纯静态 JS，位于 `static/lang/`：`index.js`（清单 + 加载器）+ 11 个 `<code>.js`（各 139 个语义化英文 key）
+- 文案基线见 [`../docs/TERMINOLOGY.md`](../docs/TERMINOLOGY.md)，与桌面版 `.strings` 保持同一套术语（`AI` 等保留词逐字保留）
+- **服务端保持语言无关**：`/api/types` 只返回 `nameKey` / `labelKey` 等 key 与中文原文，翻译全部在前端完成；
+  语言包未加载时前端回退到后端原文，界面依然可用
+- 校验：`python3 Scripts/verify_web_lang.py`（key 集合 / 占位符 / 中文残留 / AI 术语）
+- 重新生成语言包：`python3 Scripts/gen_web_lang.py`
+
 ## PWA：安装到手机桌面
 
 Web 版同时是一个可安装的 PWA（manifest + Service Worker）：
@@ -41,7 +56,8 @@ Web 版同时是一个可安装的 PWA（manifest + Service Worker）：
   安装后桌面出现独立图标、全屏 standalone 运行、应用外壳可离线打开（转换需联网）
 - **iOS Safari**：分享 → 「添加到主屏幕」（apple-touch-icon 已内置）
 - **要求安全上下文**：HTTPS 或 localhost。局域网 IP + HTTP 访问功能完整但 Chrome 不提供安装入口
-- SW 缓存策略：页面网络优先（断网回退缓存的壳）、静态资源缓存优先、`/api/*` 一律直通
+- SW 缓存策略：页面网络优先（断网回退缓存的壳）、静态资源缓存优先、**语言包 `lang/*.js` 网络优先**（保证能取到新版文案，离线回退缓存）、
+  `/api/*` 一律直通
 
 ## Windows 上使用
 
@@ -125,6 +141,7 @@ Web 版本身就是**可安装的 PWA**——安卓 Chrome 访问后会提示「
 | GET | `/api/jobs` | 任务快照（按创建时间倒序） |
 | GET | `/api/jobs/{id}` | 单个任务 |
 | GET | `/api/events` | SSE 实时任务流（15s 心跳） |
+| GET | `/manifest.webmanifest` | PWA manifest（可选 `?lang=` 指定语言，默认 zh-CN） |
 | GET | `/api/jobs/{id}/files/{name}` | 下载输出文件 |
 | DELETE | `/api/jobs/{id}` | 移除任务（同时删除其文件） |
 | POST | `/api/jobs/{id}/retry` | 以原参数重试 |
