@@ -27,20 +27,20 @@ struct ConversionOptionsView: View {
                     }
 
                 case .imageToPDF, .merge, .split:
-                    Text("此类型无需额外参数")
+                    Text(L10n.text("options.noParams"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 4)
 
                 case .pdfToText:
-                    Text("可选页范围在后续版本提供")
+                    Text(L10n.text("options.pageRangeSoon"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 4)
 
                 case .officeToPDF, .pdfToOffice:
                     if viewModel.isBackendAvailable(for: viewModel.selectedType) {
-                        Label("智能降级：MS Office → iWork → LibreOffice",
+                        Label(L10n.text("options.officeFallback"),
                               systemImage: "checkmark.circle.fill")
                             .font(.caption)
                             .foregroundStyle(.green)
@@ -51,10 +51,10 @@ struct ConversionOptionsView: View {
                 case .compress:
                     parameterRow(label: "压缩档位") {
                         Picker("", selection: $viewModel.parameters.compressionLevel) {
-                            Text("屏幕").tag("screen")
-                            Text("电子书").tag("ebook")
-                            Text("打印").tag("printer")
-                            Text("印前").tag("prepress")
+                            Text(L10n.text("ocr.screen")).tag("screen")
+                            Text(L10n.text("ocr.ebook")).tag("ebook")
+                            Text(L10n.text("ocr.print")).tag("printer")
+                            Text(L10n.text("ocr.prepress")).tag("prepress")
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
@@ -109,7 +109,7 @@ struct ConversionOptionsView: View {
                     }
 
                 case .htmlToPDF:
-                    Text("支持本地 HTML 文件")
+                    Text(L10n.text("html.localHint"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 4)
@@ -118,9 +118,9 @@ struct ConversionOptionsView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         parameterRow(label: "翻译语言") {
                             Picker("", selection: $viewModel.parameters.aiTargetLanguage) {
-                                Text("简体中文").tag("简体中文")
+                                Text(L10n.text("ocr.lang.zhHans")).tag(L10n.text("ocr.lang.zhHans"))
                                 Text("English").tag("English")
-                                Text("日本語").tag("日本語")
+                                Text(L10n.text("ocr.lang.ja")).tag(L10n.text("ocr.lang.ja"))
                             }
                             .labelsHidden()
                             .disabled(viewModel.selectedType != .pdfAITranslate)
@@ -141,7 +141,7 @@ struct ConversionOptionsView: View {
                             .textFieldStyle(.roundedBorder)
                             .frame(maxWidth: 220)
                         }
-                        Text("需联网；正文经 pdftotext 提取后发送至 DeepSeek。请勿上传敏感文档。")
+                        Text(L10n.text("ai.networkWarning"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -155,32 +155,32 @@ struct ConversionOptionsView: View {
 
     private var header: some View {
         HStack {
-            Text("参数")
+            Text(L10n.text("section.parameters"))
                 .font(.headline)
             Spacer()
             Button {
                 onReset()
             } label: {
-                Label("重置", systemImage: "arrow.counterclockwise")
+                Label(L10n.text("action.reset"), systemImage: "arrow.counterclockwise")
                     .labelStyle(.titleAndIcon)
                     .font(.caption)
             }
             .buttonStyle(.borderless)
-            .help("恢复当前类型的所有参数为默认值")
+            .help(L10n.text("tip.resetParams"))
         }
     }
 
     @ViewBuilder
     private var officeInstallHint: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("未检测到 Office 转换后端", systemImage: "exclamationmark.triangle.fill")
+            Label(L10n.text("office.backendMissing"), systemImage: "exclamationmark.triangle.fill")
                 .font(.caption.bold())
                 .foregroundStyle(.orange)
-            Text("按以下任一方式安装即可启用：")
+            Text(L10n.text("office.installHint"))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 2) {
-                Text("• Microsoft Office 365（推荐）")
+                Text(L10n.text("office.msOfficeRecommended"))
                 Text("• Apple iWork（Pages/Numbers/Keynote）")
                 Text("• LibreOffice：brew install --cask libreoffice")
             }

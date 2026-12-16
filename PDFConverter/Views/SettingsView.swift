@@ -11,43 +11,68 @@ import AppKit
 /// - DeepSeek Key 存于钥匙串、如何清除
 struct SettingsView: View {
     @EnvironmentObject private var viewModel: AppViewModel
+    /// 语言管理器，用于设置界面的语言下拉框。
+    @EnvironmentObject private var languageManager: LanguageManager
     @ObservedObject private var logStore = LogStore.shared
     @State private var showLogs = false
     @State private var tempFileCount: Int? = nil
     @State private var isCleaningTemp = false
 
+
+    /// 语言下拉框的双向绑定。
+    ///
+    /// 选中某项时调用 `LanguageManager.setLanguage`，它会同步系统语言偏好，
+    /// 从而让 `Bundle` 的资源查找随之改变，界面文案即时刷新。
+    private var languageBinding: Binding<AppLanguage?> {
+        Binding(
+            get: { languageManager.current },
+            set: { languageManager.setLanguage($0) }
+        )
+    }
+
     var body: some View {
         Form {
+            // 界面语言
+            Section {
+                Picker(L10n.text("settings.interfaceLanguage"), selection: languageBinding) {
+                    Text(L10n.text("settings.languageFollowSystem")).tag(AppLanguage?.none)
+                    ForEach(AppLanguage.allCases.sorted { $0.sortOrder < $1.sortOrder }) { lang in
+                        Text(lang.displayName).tag(AppLanguage?.some(lang))
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+
             // DeepSeek 配置
             Section {
-                Link("获取 API Key", destination: URL(string: "https://platform.deepseek.com/api_keys")!)
-                TextField("API Base URL", text: $viewModel.deepSeekBaseURL)
-                TextField("模型", text: $viewModel.deepSeekModel)
-                    .help("默认 deepseek-chat")
+                Link(L10n.text("action.getApiKey"), destination: URL(string: "https://platform.deepseek.com/api_keys")!)
+                TextField(L10n.text("label.apiBaseUrl"), text: $viewModel.deepSeekBaseURL)
+                TextField(L10n.text("label.model"), text: $viewModel.deepSeekModel)
+                    .help(L10n.text("settings.defaultModelHint"))
                 SecureField(
-                    viewModel.isDeepSeekConfigured ? "API Key（已保存，输入新 Key 可覆盖）" : "API Key",
+                    viewModel.isDeepSeekConfigured ? L10n.text("label.apiKeySaved") : L10n.text("label.apiKey"),
                     text: $viewModel.deepSeekAPIKeyInput
                 )
                 HStack {
-                    Button("保存") { viewModel.saveDeepSeekSettings() }
-                    Button("清除 Key", role: .destructive) { viewModel.clearDeepSeekAPIKey() }
+                    Button(L10n.text("action.save")) { viewModel.saveDeepSeekSettings() }
+                    Button(L10n.text("action.clearKey"), role: .destructive) { viewModel.clearDeepSeekAPIKey() }
                 }
                 HStack {
                     Image(systemName: viewModel.isDeepSeekConfigured ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .foregroundStyle(viewModel.isDeepSeekConfigured ? .green : .secondary)
-                    Text(viewModel.isDeepSeekConfigured ? "DeepSeek 已配置" : "未配置")
+                    Text(viewModel.isDeepSeekConfigured ? L10n.text("settings.deepSeekConfigured") : L10n.text("settings.notConfigured"))
                         .font(.caption)
                 }
-                Text("仅在你执行 AI 转换时联网；Key 保存在系统钥匙串，卸载前可用上方按钮清除。")
+                Text(L10n.text("settings.aiKeyHint"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } header: {
-                Text("DeepSeek（云端 AI）")
+                Text(L10n.text("settings.deepSeekTitle"))
             }
 
             // 离线工具链
             Section {
-                Text("所有 CLI 工具已内置在 App 包内（PDFConverter.app/Contents/Resources/tools/），无需额外下载安装。若 App 内工具不可用，会自动回退到 Homebrew 安装的系统版本。")
+                Text(L10n.text("settings.bundledToolsHint"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -69,16 +94,16 @@ struct SettingsView: View {
 
                 if !viewModel.isOfficeAutomationAvailable {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Office 转换后端均不可用")
+                        Text(L10n.text("office.backendsUnavailable"))
                             .font(.caption)
                             .foregroundStyle(.orange)
-                        Text("未检测到 Microsoft Office、Apple iWork 或 LibreOffice。\n这些是独立的第三方软件，本应用不会代为下载；安装任一套件后即可启用 Office 文档转换。")
+                        Text(L10n.text("office.backendsUnavailableBody"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
                 }
             } header: {
-                Text("离线工具链")
+                Text(L10n.text("settings.offlineToolchain"))
             }
 
             // v0.5.0：存储与卸载说明
@@ -105,7 +130,7 @@ struct SettingsView: View {
                         .foregroundStyle(.purple)
                         .frame(width: 20)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("临时文件")
+                        Text(L10n.text("settings.tempFiles"))
                             .font(.callout)
                         Text(tempSummary)
                             .font(.caption2)
@@ -119,7 +144,7 @@ struct SettingsView: View {
                             ProgressView()
                                 .controlSize(.small)
                         } else {
-                            Text("立即清理")
+                            Text(L10n.text("action.cleanNow"))
                         }
                     }
                     .buttonStyle(.bordered)
@@ -127,26 +152,26 @@ struct SettingsView: View {
                     .disabled(isCleaningTemp)
                 }
             } header: {
-                Text("存储与卸载")
+                Text(L10n.text("settings.storageAndUninstall"))
             }
 
             // v0.4.5：日志查看器入口
             Section {
                 HStack {
-                    Text("已记录 \(logStore.entries.count) 条日志")
+                    Text(L10n.text("settings.logCount", logStore.entries.count))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("查看日志") {
+                    Button(L10n.text("action.viewLogs")) {
                         showLogs = true
                     }
-                    Button("打开 Console.app") {
+                    Button(L10n.text("action.openConsole")) {
                         AppLogger.shared.revealLogFileInFinder()
                     }
-                    .help("macOS 统一日志系统，可按 subsystem: com.local.pdfconverter 过滤")
+                    .help(L10n.text("settings.logSystemHint"))
                 }
             } header: {
-                Text("调试日志")
+                Text(L10n.text("settings.debugLogs"))
             }
 
             // 分发信息
@@ -155,7 +180,7 @@ struct SettingsView: View {
                 LabeledContent("沙盒", value: "已关闭，可调用捆绑 CLI")
                 LabeledContent("版本", value: PDFConverterCore.version)
             } header: {
-                Text("关于")
+                Text(L10n.text("settings.about"))
             }
         }
         .formStyle(.grouped)
@@ -279,11 +304,11 @@ struct LogViewerSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("应用日志（最近 \(logStore.entries.count) 条）")
+                Text(L10n.text("settings.appLogTitle", logStore.entries.count))
                     .font(.headline)
                 Spacer()
                 Picker("", selection: $filterLevel) {
-                    Text("全部").tag(AppLogger.LogEntry.LogLevel?.none)
+                    Text(L10n.text("filter.all")).tag(AppLogger.LogEntry.LogLevel?.none)
                     Text("🔵 Info").tag(AppLogger.LogEntry.LogLevel?.some(.info))
                     Text("🟠 Warning").tag(AppLogger.LogEntry.LogLevel?.some(.warning))
                     Text("🔴 Error").tag(AppLogger.LogEntry.LogLevel?.some(.error))
@@ -296,7 +321,7 @@ struct LogViewerSheet: View {
 
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("搜索消息或元数据...", text: $searchText)
+                TextField(L10n.text("settings.searchLogsPlaceholder"), text: $searchText)
                     .textFieldStyle(.roundedBorder)
                 if !searchText.isEmpty {
                     Button {
@@ -336,16 +361,16 @@ struct LogViewerSheet: View {
             Divider()
 
             HStack {
-                Button("清空缓冲区") {
+                Button(L10n.text("action.clearBuffer")) {
                     logStore.clear()
                 }
-                Button("复制全部到剪贴板") {
+                Button(L10n.text("action.copyAll")) {
                     let text = AppLogger.shared.exportAsString()
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(text, forType: .string)
                 }
                 Spacer()
-                Button("关闭") { isPresented = false }
+                Button(L10n.text("action.close")) { isPresented = false }
                     .keyboardShortcut(.defaultAction)
             }
             .padding()

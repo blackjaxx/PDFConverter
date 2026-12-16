@@ -50,12 +50,12 @@ struct ErrorBanner: View {
                     Button {
                         center.showDetail(error)
                     } label: {
-                        Label("详情", systemImage: "info.circle")
+                        Label(L10n.text("action.details"), systemImage: "info.circle")
                             .labelStyle(.iconOnly)
                             .foregroundStyle(.white.opacity(0.9))
                     }
                     .buttonStyle(.borderless)
-                    .help("查看完整错误信息")
+                    .help(L10n.text("tip.viewFullError"))
                     Button {
                         center.remove(id: error.id)
                     } label: {
@@ -63,7 +63,7 @@ struct ErrorBanner: View {
                             .foregroundStyle(.white.opacity(0.8))
                     }
                     .buttonStyle(.borderless)
-                    .help("关闭")
+                    .help(L10n.text("action.close"))
                 }
                 Text(error.message)
                     .font(.caption)
@@ -129,7 +129,7 @@ struct ErrorDetailSheet: View {
                 Text(error.title)
                     .font(.title3.bold())
                 Spacer()
-                Button("关闭") { dismiss() }
+                Button(L10n.text("action.close")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
 
@@ -137,7 +137,7 @@ struct ErrorDetailSheet: View {
 
             // 错误描述
             VStack(alignment: .leading, spacing: 8) {
-                Label("错误描述", systemImage: "text.bubble")
+                Label(L10n.text("label.errorDescription"), systemImage: "text.bubble")
                     .font(.headline)
                 Text(error.message)
                     .font(.body)
@@ -149,14 +149,14 @@ struct ErrorDetailSheet: View {
             // 详细信息（始终显示）
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Label("详细信息", systemImage: "doc.text.magnifyingglass")
+                    Label(L10n.text("action.detailsFull"), systemImage: "doc.text.magnifyingglass")
                         .font(.headline)
                     Spacer()
                     if let details = error.details, !details.isEmpty {
                         Button {
                             copyToClipboard(details)
                         } label: {
-                            Label("复制", systemImage: "doc.on.doc")
+                            Label(L10n.text("action.copy"), systemImage: "doc.on.doc")
                                 .labelStyle(.titleAndIcon)
                                 .font(.caption)
                         }
@@ -193,11 +193,11 @@ struct ErrorDetailSheet: View {
                         HStack(spacing: 6) {
                             Image(systemName: "info.circle")
                                 .foregroundStyle(.secondary)
-                            Text("此错误未提供详细信息")
+                            Text(L10n.text("error.noDetails"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        Text("可能原因：缺少 CLI 工具、参数无效、用户取消等。")
+                        Text(L10n.text("error.possibleCauses"))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }
@@ -209,25 +209,25 @@ struct ErrorDetailSheet: View {
 
             // 时间戳 + 调试辅助按钮
             HStack {
-                Text("时间: \(error.timestamp.formatted(date: .abbreviated, time: .standard))")
+                Text(L10n.text("label.time", error.timestamp.formatted(date: .abbreviated, time: .standard)))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                 Spacer()
                 Button {
                     openConsoleApp()
                 } label: {
-                    Label("系统日志", systemImage: "terminal")
+                    Label(L10n.text("label.systemLog"), systemImage: "terminal")
                         .labelStyle(.titleAndIcon)
                         .font(.caption)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .help("在 Console.app 中查看应用日志")
+                .help(L10n.text("tip.openConsole"))
 
                 Button {
                     copyAllToClipboard()
                 } label: {
-                    Label("复制全部", systemImage: "square.and.arrow.up")
+                    Label(L10n.text("action.copyAllErrors"), systemImage: "square.and.arrow.up")
                         .labelStyle(.titleAndIcon)
                         .font(.caption)
                 }
@@ -251,7 +251,7 @@ struct ErrorDetailSheet: View {
             parts.append(details)
         }
         parts.append("---")
-        parts.append("时间: \(error.timestamp.formatted(date: .abbreviated, time: .standard))")
+        parts.append(L10n.text("label.time", error.timestamp.formatted(date: .abbreviated, time: .standard)))
         copyToClipboard(parts.joined(separator: "\n"))
     }
 

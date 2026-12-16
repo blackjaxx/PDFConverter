@@ -66,27 +66,27 @@ struct ContentView: View {
                 Button {
                     viewModel.enqueueConversion()
                 } label: {
-                    Label("开始转换", systemImage: "play.fill")
+                    Label(L10n.text("action.startConvert"), systemImage: "play.fill")
                 }
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(viewModel.inputURLs.isEmpty || viewModel.needsDeepSeekConfiguration)
-                .help("把所有已选文件加入转换队列（Cmd+Enter）")
+                .help(L10n.text("tip.addAllToQueue"))
 
                 // 批量任务操作
                 Menu {
-                    Button("清空已完成") {
+                    Button(L10n.text("action.clearCompleted")) {
                         Task { await viewModel.clearCompletedJobs() }
                     }
                     .disabled(!viewModel.hasJobsInState(.completed, .failed, .cancelled))
 
-                    Button("清空全部（含运行中）", role: .destructive) {
+                    Button(L10n.text("action.clearAll"), role: .destructive) {
                         Task { await viewModel.clearAllJobs() }
                     }
                     .disabled(viewModel.jobs.isEmpty)
                 } label: {
-                    Label("任务操作", systemImage: "checklist")
+                    Label(L10n.text("section.taskActions"), systemImage: "checklist")
                 }
-                .help("任务队列的批量操作")
+                .help(L10n.text("tip.taskActions"))
             }
         }
         .sheet(isPresented: $viewModel.showOfficeInstallSheet) {
@@ -109,7 +109,7 @@ struct ConversionPanelView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(viewModel.selectedType.displayName)
                             .font(.title2.bold())
-                        Text("引擎: \(viewModel.engineLabel(for: viewModel.selectedType))")
+                        Text(L10n.text("label.engine", viewModel.engineLabel(for: viewModel.selectedType)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -117,19 +117,19 @@ struct ConversionPanelView: View {
                     Button {
                         showResetConfirm = true
                     } label: {
-                        Label("重置", systemImage: "arrow.counterclockwise")
+                        Label(L10n.text("action.reset"), systemImage: "arrow.counterclockwise")
                             .labelStyle(.titleAndIcon)
                             .font(.caption)
                     }
                     .buttonStyle(.bordered)
-                    .help("清空文件、参数、输出文件夹")
+                    .help(L10n.text("tip.resetPanel"))
                 }
 
                 if viewModel.needsDeepSeekConfiguration {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
-                        Text("请先在 设置 → DeepSeek 填写 API Key")
+                        Text(L10n.text("error.missingDeepSeekKey"))
                             .font(.caption)
                     }
                     .padding(10)
@@ -154,7 +154,7 @@ struct ConversionPanelView: View {
                     Image(systemName: "folder")
                         .foregroundStyle(.secondary)
                         .frame(width: 16)
-                    Text("输出文件夹")
+                    Text(L10n.text("label.outputFolder"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -172,16 +172,16 @@ struct ConversionPanelView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.borderless)
-                        .help("清除输出文件夹（恢复为默认与源文件同目录）")
+                        .help(L10n.text("tip.resetOutputFolder"))
                     } else {
-                        Text("默认（与源文件相同目录）")
+                        Text(L10n.text("label.outputFolderDefault"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Button {
                         viewModel.pickOutputDirectory()
                     } label: {
-                        Text("选择…")
+                        Text(L10n.text("action.choose"))
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -191,16 +191,16 @@ struct ConversionPanelView: View {
             .padding(20)
         }
         .confirmationDialog(
-            "重置整个转换面板？",
+            L10n.text("confirm.resetTitle"),
             isPresented: $showResetConfirm,
             titleVisibility: .visible
         ) {
-            Button("重置", role: .destructive) {
+            Button(L10n.text("action.reset"), role: .destructive) {
                 viewModel.resetConversionPanel()
             }
-            Button("取消", role: .cancel) {}
+            Button(L10n.text("action.cancel"), role: .cancel) {}
         } message: {
-            Text("将清空：\n• 已选文件\n• 输出文件夹选择\n• 参数设置\n• 转换类型\n\n任务队列不会被清空。")
+            Text(L10n.text("confirm.resetBody"))
         }
     }
 }
@@ -214,18 +214,18 @@ struct FileListView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("已选文件 (\(urls.count))")
+                Text(L10n.text("label.selectedFiles", urls.count))
                     .font(.headline)
                 Spacer()
                 Button {
                     onClearAll()
                 } label: {
-                    Label("清空", systemImage: "trash")
+                    Label(L10n.text("action.clear"), systemImage: "trash")
                         .labelStyle(.iconOnly)
                         .font(.caption)
                 }
                 .buttonStyle(.borderless)
-                .help("清空所有已选文件")
+                .help(L10n.text("confirm.clearFilesTitle"))
             }
             ForEach(urls, id: \.path) { url in
                 HStack(spacing: 6) {
@@ -244,7 +244,7 @@ struct FileListView: View {
                         Image(systemName: "minus.circle.fill")
                     }
                     .buttonStyle(.borderless)
-                    .help("从列表中移除（不删除磁盘文件）")
+                    .help(L10n.text("tip.removeFromList"))
                 }
                 .padding(.vertical, 2)
             }
@@ -263,11 +263,11 @@ struct OfficeInstallSheet: View {
                 Image(systemName: "doc.badge.gearshape")
                     .font(.title)
                     .foregroundStyle(.tint)
-                Text("安装 Office 文档转换组件")
+                Text(L10n.text("office.installTitle"))
                     .font(.title2.bold())
             }
 
-            Text("PDF Converter 支持三种 Office 文档转换方式，按推荐顺序：")
+            Text(L10n.text("office.installBody"))
                 .foregroundStyle(.secondary)
 
             VStack(alignment: .leading, spacing: 10) {
@@ -286,7 +286,7 @@ struct OfficeInstallSheet: View {
                     title: "LibreOffice", subtitle: "免费开源，约 300MB",
                     detail: "如果未安装任何 Office 软件，可下载 LibreOffice。\n终端命令：brew install --cask libreoffice",
                     action: {
-                        Button("打开下载页") {
+                        Button(L10n.text("action.openDownloadPage")) {
                             if let url = URL(string: "https://www.libreoffice.org/download/") {
                                 NSWorkspace.shared.open(url)
                             }
@@ -300,7 +300,7 @@ struct OfficeInstallSheet: View {
 
             HStack {
                 Spacer()
-                Button("关闭") { isPresented = false }
+                Button(L10n.text("action.close")) { isPresented = false }
                     .keyboardShortcut(.defaultAction)
             }
         }

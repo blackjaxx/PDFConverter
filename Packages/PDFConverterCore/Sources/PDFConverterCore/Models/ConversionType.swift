@@ -30,21 +30,21 @@ public enum ConversionCategory: String, CaseIterable, Codable, Sendable {
     /// 分类在 UI 中的显示名称，为所有分类提供统一的本地化文案入口。
     public var displayName: String {
         switch self {
-        case .pdfToImage: return "PDF → 图片"
-        case .imageToPDF: return "图片 → PDF"
-        case .pdfToText: return "PDF → 文本"
-        case .officeToPDF: return "Office → PDF"
-        case .pdfToOffice: return "PDF → Office"
-        case .htmlToPDF: return "网页"
-        case .compress: return "优化"
-        case .merge: return "页面"
-        case .split: return "页面"
-        case .rotate: return "编辑"
-        case .watermark: return "编辑"
-        case .encrypt: return "安全"
-        case .decrypt: return "安全"
-        case .ocr: return "OCR"
-        case .ai: return "AI (DeepSeek)"
+        case .pdfToImage: return L10n.text("type.pdfToImage")
+        case .imageToPDF: return L10n.text("type.imageToPDF")
+        case .pdfToText: return L10n.text("type.pdfToText")
+        case .officeToPDF: return L10n.text("type.officeToPDF")
+        case .pdfToOffice: return L10n.text("type.pdfToOffice")
+        case .htmlToPDF: return L10n.text("type.htmlToPDF")
+        case .compress: return L10n.text("type.compress")
+        case .merge: return L10n.text("type.pageOps")
+        case .split: return L10n.text("type.pageOps")
+        case .rotate: return L10n.text("type.edit")
+        case .watermark: return L10n.text("type.edit")
+        case .encrypt: return L10n.text("type.security")
+        case .decrypt: return L10n.text("type.security")
+        case .ocr: return L10n.text("type.ocr")
+        case .ai: return L10n.text("type.ai")
         }
     }
 }
@@ -118,24 +118,24 @@ public enum ConversionType: String, CaseIterable, Codable, Identifiable, Sendabl
         case .pdfToTIFF: return "PDF → TIFF"
         case .pngToPDF: return "PNG → PDF"
         case .jpegToPDF: return "JPEG → PDF"
-        case .pdfToText: return "PDF → 文本"
+        case .pdfToText: return L10n.text("type.pdfToText")
         case .wordToPDF: return "Word → PDF"
         case .excelToPDF: return "Excel → PDF"
         case .pptToPDF: return "PPT → PDF"
         case .pdfToWord: return "PDF → Word"
         case .pdfToExcel: return "PDF → Excel"
         case .htmlToPDF: return "HTML → PDF"
-        case .compressPDF: return "压缩 PDF"
-        case .mergePDF: return "合并 PDF"
-        case .splitPDF: return "拆分 PDF"
-        case .rotatePDF: return "旋转页面"
-        case .watermarkPDF: return "添加水印"
-        case .encryptPDF: return "加密 PDF"
-        case .decryptPDF: return "解密 PDF"
-        case .ocrSearchablePDF: return "OCR 可搜索 PDF"
-        case .pdfAISummary: return "AI 摘要 (DeepSeek)"
-        case .pdfAITranslate: return "AI 翻译 (DeepSeek)"
-        case .pdfAIToMarkdown: return "AI → Markdown (DeepSeek)"
+        case .compressPDF: return L10n.text("type.compressPDF")
+        case .mergePDF: return L10n.text("type.mergePDF")
+        case .splitPDF: return L10n.text("type.splitPDF")
+        case .rotatePDF: return L10n.text("type.rotatePDF")
+        case .watermarkPDF: return L10n.text("type.watermarkPDF")
+        case .encryptPDF: return L10n.text("type.encryptPDF")
+        case .decryptPDF: return L10n.text("type.decryptPDF")
+        case .ocrSearchablePDF: return L10n.text("type.ocrSearchablePDF")
+        case .pdfAISummary: return L10n.text("type.pdfAISummary")
+        case .pdfAITranslate: return L10n.text("type.pdfAITranslate")
+        case .pdfAIToMarkdown: return L10n.text("type.pdfAIToMarkdown")
         }
     }
 

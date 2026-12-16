@@ -24,7 +24,7 @@ struct JobQueueView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text("任务队列")
+            Text(L10n.text("section.jobQueue"))
                 .font(.headline)
             if !viewModel.jobs.isEmpty {
                 Text("\(viewModel.jobs.count)")
@@ -36,19 +36,19 @@ struct JobQueueView: View {
             }
             Spacer()
             Menu {
-                Button("清空已完成") {
+                Button(L10n.text("action.clearCompleted")) {
                     Task { await viewModel.clearCompletedJobs() }
                 }
                 .disabled(!viewModel.hasJobsInState(.completed, .failed, .cancelled))
 
-                Button("清空全部（含运行中）", role: .destructive) {
+                Button(L10n.text("action.clearAll"), role: .destructive) {
                     Task { await viewModel.clearAllJobs() }
                 }
                 .disabled(viewModel.jobs.isEmpty)
 
                 Divider()
 
-                Button("刷新") {
+                Button(L10n.text("action.refresh")) {
                     Task { await viewModel.refreshJobs() }
                 }
             } label: {
@@ -57,7 +57,7 @@ struct JobQueueView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .frame(width: 24)
-            .help("批量操作")
+            .help(L10n.text("tip.batchOps"))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -68,9 +68,9 @@ struct JobQueueView: View {
             Image(systemName: "tray")
                 .font(.largeTitle)
                 .foregroundStyle(.secondary)
-            Text("暂无任务")
+            Text(L10n.text("queue.empty"))
                 .font(.headline)
-            Text("添加文件并点击工具栏的\"开始转换\"")
+            Text(L10n.text("queue.emptyHint", L10n.text("action.startConvert")))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -109,7 +109,7 @@ struct JobRowView: View {
                         Image(systemName: "xmark.circle.fill")
                     }
                     .buttonStyle(.borderless)
-                    .help("从列表移除（不影响磁盘文件）")
+                    .help(L10n.text("tip.removeFromList"))
                 }
             }
 
@@ -175,7 +175,7 @@ struct JobRowView: View {
                     Button {
                         viewModel.showJobError(job)
                     } label: {
-                        Label("查看完整错误", systemImage: "info.circle")
+                        Label(L10n.text("action.viewFullError"), systemImage: "info.circle")
                             .font(.caption)
                     }
                     .buttonStyle(.bordered)
@@ -184,7 +184,7 @@ struct JobRowView: View {
                     Button {
                         viewModel.retryJob(job)
                     } label: {
-                        Label("重试", systemImage: "arrow.clockwise")
+                        Label(L10n.text("action.retry"), systemImage: "arrow.clockwise")
                             .font(.caption)
                     }
                     .buttonStyle(.bordered)

@@ -11,6 +11,19 @@ struct PDFConverterApp: App {
     /// 不会因为视图重建而被重新创建。这里创建的 `AppViewModel` 是整个应用的唯一数据源。
     @StateObject private var viewModel = AppViewModel()
 
+    /// 语言管理器，负责应用内语言切换。
+    ///
+    /// 与 `AppViewModel` 一样用 `@StateObject` 持有，保证生命周期与 App 一致。
+    @StateObject private var languageManager = LanguageManager()
+
+    /// App 启动时初始化。
+    ///
+    /// 这里把 `Bundle` 实现的本地化查找器注入给核心包——核心包作为 Swift Package
+    /// 库目标拿不到 App 的资源 bundle，必须由宿主 App 主动注入才能读到 `.lproj` 下的语言文件。
+    init() {
+        L10n.provider = BundleLocalizationProvider()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -18,6 +31,8 @@ struct PDFConverterApp: App {
                 /// 任何子视图都可以通过 `@EnvironmentObject private var viewModel: AppViewModel`
                 /// 来获取这个共享实例，无需逐层手动传递。这是 SwiftUI 中跨视图共享数据的标准方式。
                 .environmentObject(viewModel)
+                /// 语言管理器通过 `@Environment` 注入，语言变化时依赖它的视图会自动重绘。
+                .environmentObject(languageManager)
                 .frame(minWidth: 960, minHeight: 640)
         }
         /// `.commands` 修饰符用于自定义 macOS 菜单栏。
@@ -25,7 +40,7 @@ struct PDFConverterApp: App {
         /// `CommandGroup(replacing: .newItem)` 表示用我们定义的按钮覆盖系统默认的 New 菜单项。
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("打开文件…") { viewModel.pickFiles() }
+                Button(L10n.text("menu.openFile")) { viewModel.pickFiles() }
                     .keyboardShortcut("o", modifiers: .command)
             }
         }
@@ -36,6 +51,7 @@ struct PDFConverterApp: App {
         Settings {
             SettingsView()
                 .environmentObject(viewModel)
+                .environmentObject(languageManager)
         }
     }
 }

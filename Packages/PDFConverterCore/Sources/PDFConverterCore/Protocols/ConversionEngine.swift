@@ -89,26 +89,26 @@ public enum ConversionError: Error, LocalizedError, Sendable {
     /// AI 请求失败（网络错误、API 返回错误等）。
     case aiRequestFailed(String)
 
-    /// 为每个错误 case 提供用户友好的中文错误描述。
+    /// 为每个错误 case 提供用户友好的错误描述（随界面语言变化）。
     public var errorDescription: String? {
         switch self {
         case .unsupportedType(let type):
-            return "不支持的转换类型: \(type.displayName)"
+            return L10n.text("error.unsupportedType", type.displayName)
         case .missingTool(let name):
             if name == "soffice" {
-                return "未找到 LibreOffice。Office 文档（Word/Excel/PPT）转换需要安装 LibreOffice。\n请从 https://www.libreoffice.org/download/ 下载安装。"
+                return L10n.text("error.libreOfficeMissing")
             }
-            return "未找到本地工具: \(name)。请运行 Scripts/bundle-tools.sh 或将工具放入 Resources/tools。"
+            return L10n.text("error.missingTool", name)
         case .invalidInput(let message):
-            return "输入无效: \(message)"
+            return L10n.text("error.invalidInput", message)
         case .processFailed(let command, let exitCode, let stderr):
-            return "命令失败 (\(exitCode)): \(command)\n\(stderr)"
+            return L10n.text("error.processFailed", exitCode, command, stderr)
         case .outputMissing(let path):
-            return "未生成输出文件: \(path)"
+            return L10n.text("error.outputMissing", path)
         case .aiNotConfigured(let message):
             return message
         case .aiRequestFailed(let message):
-            return "AI 请求失败: \(message)"
+            return L10n.text("error.aiRequestFailed", message)
         }
     }
 }

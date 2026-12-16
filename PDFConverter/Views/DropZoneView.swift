@@ -30,7 +30,7 @@ struct DropZoneView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(isTargeted ? "松手即可添加" : "拖拽文件到此处")
                         .font(.headline)
-                    Button("或点击选择文件") { viewModel.pickFiles() }
+                    Button(L10n.text("dropzone.chooseFile")) { viewModel.pickFiles() }
                         .buttonStyle(.link)
                 }
             }

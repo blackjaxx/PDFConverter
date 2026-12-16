@@ -37,9 +37,9 @@ struct SidebarView: View {
                 Button {
                     viewModel.selectedType = .pdfToPNG
                 } label: {
-                    Label("默认", systemImage: "arrow.uturn.left")
+                    Label(L10n.text("sidebar.default"), systemImage: "arrow.uturn.left")
                 }
-                .help("重置为默认类型（PDF → PNG）")
+                .help(L10n.text("tip.resetToDefault"))
             }
         }
     }
