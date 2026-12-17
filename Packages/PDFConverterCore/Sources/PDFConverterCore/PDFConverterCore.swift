@@ -9,8 +9,17 @@
 /// - CLI 工具（Poppler、qpdf、Ghostscript 等）通过 ``ToolLocator`` 统一查找，
 ///   优先使用 App 内捆绑的版本，回退到系统 PATH 中的版本。
 ///
-/// 版本号通过静态属性 `version` 对外暴露，遵循语义化版本规范。
-public enum PDFConverterCore {
+/// ## 关于类型名
+///
+/// v0.6.3：这个枚举原先叫 `PDFConverterCore`，与**模块名完全相同**。
+/// Swift 里模块名会被同名类型遮蔽，导致 App 层写
+/// `PDFConverterCore.AppLogger` 时被解析成
+/// 「枚举 `PDFConverterCore` 的成员类型 `AppLogger`」而编译失败——
+/// 实际上 Core 里根本没有这样的嵌套类型。
+///
+/// 改名为 ``CoreInfo`` 消除歧义。版本号因此通过
+/// `PDFConverterCore.CoreInfo.version` 访问。
+public enum CoreInfo {
     /// Package 的语义化版本号，遵循 `主版本.次版本.修订号` 格式。
     public static let version = "0.1.0"
 }

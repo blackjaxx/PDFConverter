@@ -1,0 +1,139 @@
+name: CI
+
+# v0.6.3 新增：此前项目**只在打 tag 时**跑 CI（release.yml），
+# 意味着日常 push / PR 完全没有质量关卡 —— 本地化资产漂移、单元测试
+# 失败、Swift 编译错误，都要等到发版那一刻才会暴露。
+#
+# 这个 workflow 在 push 与 PR 上跑，快速失败，不产出任何发布物。
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Verify assets and tests
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 11 语种 × 3 套资产的 key 集合 / 占位符 / 术语一致性
+      # （桌面端 lproj、门面页 lang/、Web 版 static/lang/）
+      - name: Verify localization assets
+        run: Scripts/verify_all.sh
+
+      # Core 包单元测试
+      - name: Run unit tests
+        run: |
+          cd Packages/PDFConverterCore
+          set -o pipefail
+          swift test 2>&1 | tee test.log | tail -50
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: Packages/PDFConverterCore/test.log
+
+  build-app:
+    name: Build macOS app
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Homebrew dependencies
+        run: brew install poppler qpdf ghostscript tesseract
+
+      # 编译桌面 App（Debug，够验证能否编过即可）
+      # 注意：这里**不**打包 DMG——那是 release.yml 的职责
+      - name: Build app
+        run: |
+          xcodebuild build \
+            -project PDFConverter.xcodeproj \
+            -scheme PDFConverter \
+            -configuration Debug \
+            -derivedDataPath build/derivedData \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            > build.log 2>&1 || {
+              echo "=== BUILD FAILED (last 100 lines) ==="
+              tail -100 build.log
+              exit 1
+            }
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+
+  swiftlint:
+    name: SwiftLint
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install SwiftLint
+        run: brew install swiftlint
+
+      # 只对 Swift 源码做 lint（配置见 .swiftlint.yml）
+      #
+      # 注意：不加 --strict —— 那会把 warning 也当作失败。
+      # 存量代码里有一些历史告警，直接卡死 CI 只会让人绕过检查；
+      # 这里以「报告」的方式跑，先让问题可见，再逐步收紧。
+      - name: Run SwiftLint
+        run: swiftlint lint --reporter github-actions-formatter
+
+  web-tests:
+    name: Web tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        working-directory: web
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio ruff
+
+      # v0.6.3 新增：Python 侧 lint（配置见仓库根目录 ruff.toml）
+      - name: Run ruff
+        run: ruff check --config ruff.toml
+
+      # v0.6.3 新增：Web 版此前**零**自动化测试，
+      # 只有依赖运行中服务的 smoke_test.py。上传限额、产物命名这类
+      # 回归就只能靠人工点。
+      - name: Run Web unit tests
+        working-directory: web
+        run: pytest tests/ -v
+
+      # Playwright 的 Chromium 体积较大（约 400MB），
+      # CI 上按需安装即可；HTML→PDF 用例缺 Chromium 时会跳过。
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: playwright install --with-deps chromium
+
+      - name: Run end-to-end output naming check
+        working-directory: web
+        run: python scripts/e2e_check.py

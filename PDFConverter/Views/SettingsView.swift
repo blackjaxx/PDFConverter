@@ -178,7 +178,7 @@ struct SettingsView: View {
             Section {
                 LabeledContent("渠道", value: "直接分发（非 Mac App Store）")
                 LabeledContent("沙盒", value: "已关闭，可调用捆绑 CLI")
-                LabeledContent("版本", value: PDFConverterCore.version)
+                LabeledContent("版本", value: PDFConverterCore.CoreInfo.version)
             } header: {
                 Text(L10n.text("settings.about"))
             }

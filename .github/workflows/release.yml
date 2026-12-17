@@ -16,19 +16,48 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # ── 质量关卡：全部放在编译之前，失败可快速退出 ──
+
+      - name: Verify localization assets
+        run: Scripts/verify_all.sh
+
       - name: Install Homebrew dependencies
         run: |
-          brew install poppler qpdf ghostscript tesseract libreoffice 2>&1 || true
-          brew install poppler qpdf ghostscript tesseract 2>&1
+          # 只装真正要打进 DMG 的 CLI 工具。
+          # v0.6.3：此前这里还装 libreoffice —— 它是 cask（需 --cask），
+          # 用 `brew install` 必然失败，而且本来也不进 DMG（体积 1.2GB），
+          # 那一行还被 `|| true` 吞掉了，纯属噪音。
+          brew install poppler qpdf ghostscript tesseract
+
+      - name: Run unit tests
+        run: |
+          cd Packages/PDFConverterCore
+          # v0.6.3 修复：此前是 `swift test 2>&1 | tail -50`，
+          # 在 pipefail 未开启时管道退出码取自 `tail` —— **单元测试失败也照样发版**。
+          # 现在用 PIPESTATUS 取真实退出码。
+          set -o pipefail
+          swift test 2>&1 | tee test.log | tail -50
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: Packages/PDFConverterCore/test.log
+
+      # ── 构建 ──
 
       - name: Bundle CLI tools
         run: |
           chmod +x Scripts/bundle-tools.sh
           ./Scripts/bundle-tools.sh
 
-      - name: Build app (Release)
+      - name: Build app (Release, universal binary)
         run: |
           mkdir -p build
+          # v0.6.3：ARCHS="arm64 x86_64" 构建 universal binary，
+          # 让 Intel Mac 用户也能直接下载使用（此前只有 arm64）。
           xcodebuild build \
             -project PDFConverter.xcodeproj \
             -scheme PDFConverter \
@@ -36,6 +65,8 @@ jobs:
             -derivedDataPath build/derivedData \
             -skipPackagePluginValidation \
             -skipMacroValidation \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
@@ -52,12 +83,6 @@ jobs:
           name: build-log
           path: build/build.log
 
-      - name: Run unit tests
-        run: |
-          cd Packages/PDFConverterCore
-          swift test 2>&1 | tail -50
-
-
       - name: Extract .app from build products
         if: success()
         run: |
@@ -70,11 +95,24 @@ jobs:
           mkdir -p export
           cp -R "$APP_PATH" export/
 
-      - name: Verify bundled tools
+      - name: Verify universal binary and bundled tools
         if: success()
         run: |
-          TOOLS_DIR="export/PDFConverter.app/Contents/Resources/tools"
+          set -u
+          APP="export/PDFConverter.app"
+          echo "--- Verifying app architecture ---"
+          lipo -info "$APP/Contents/MacOS/PDFConverter"
+          ARCHS_FOUND=$(lipo -archs "$APP/Contents/MacOS/PDFConverter")
+          for arch in arm64 x86_64; do
+            if ! echo "$ARCHS_FOUND" | grep -q "$arch"; then
+              echo "ERROR: missing architecture $arch (found: $ARCHS_FOUND)"
+              exit 1
+            fi
+          done
+
+          echo ""
           echo "--- Verifying bundled CLI tools ---"
+          TOOLS_DIR="$APP/Contents/Resources/tools"
           FAILED=0
           for tool_path in \
             "$TOOLS_DIR/poppler/pdftoppm" \
@@ -97,17 +135,34 @@ jobs:
           done
           echo ""
           if [ $FAILED -eq 1 ]; then
-            echo "=== One or more tools FAILED verification (non-fatal during dev) ==="
+            echo "=== One or more tools FAILED verification ==="
             echo "=== Tool tree files: ==="
             find "$TOOLS_DIR" -type f | sort
+            # v0.6.3：此前这里只打印警告就继续，最后却无条件输出
+            # "All tools verified OK."——工具坏了也照样发版。现在真正失败即中断。
+            exit 1
           fi
           echo "All tools verified OK."
+
+      - name: Verify localization resources in app bundle
+        if: success()
+        run: |
+          # 确认 11 个 lproj 真的被打进了 App Bundle
+          APP="export/PDFConverter.app"
+          COUNT=$(ls -d "$APP/Contents/Resources/"*.lproj 2>/dev/null | wc -l | tr -d ' ')
+          echo "lproj count: $COUNT"
+          if [ "$COUNT" -lt 11 ]; then
+            echo "ERROR: expected 11 language folders, found $COUNT"
+            ls -d "$APP/Contents/Resources/"*.lproj 2>/dev/null || true
+            exit 1
+          fi
+          echo "All 11 localizations present."
 
       - name: Create DMG
         if: success()
         run: |
           APP_NAME="PDFConverter"
-          DMG_NAME="${APP_NAME}-${GITHUB_REF_NAME}.dmg"
+          DMG_NAME="${APP_NAME}-${GITHUB_REF_NAME}-universal.dmg"
           STAGING_DIR="dmg_staging"
           mkdir -p "${STAGING_DIR}"
           cp -R "export/${APP_NAME}.app" "${STAGING_DIR}/"
