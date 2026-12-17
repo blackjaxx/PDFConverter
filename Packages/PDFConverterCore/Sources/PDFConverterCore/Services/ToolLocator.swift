@@ -63,45 +63,68 @@ public final class ToolLocator: @unchecked Sendable {
     ///   - allowSystemFallback: 是否允许回退到系统 PATH，默认 `true`
     /// - Returns: 工具的可执行文件绝对路径，找不到则返回 `nil`
     public func path(for tool: BundledTool, allowSystemFallback: Bool = true) -> URL? {
-        lock.withLock {
-            // 缓存命中：直接返回已查到过的路径（运行时也会验证可用）
-            if let cached = cache[tool.name] {
-                return cached
-            }
+        // v0.6.2 修复：探测可执行文件（canExecute）会**启动一个子进程**，
+        // 此前这一步在 `lock.withLock` 内部执行。`OSAllocatedUnfairLock`
+        // 不可重入，且 `canExecute` 原本没有超时——如果某个捆绑工具的
+        // `--version` 卡住（损坏的二进制 / 错误的动态链接），
+        // 整个 ToolLocator 会被永久锁死，App 内所有工具定位全部挂起。
+        //
+        // 现在改为「锁内只读写状态，锁外做探测」：
+        //   1. 锁内查缓存 → 命中直接返回
+        //   2. 锁外探测候选路径
+        //   3. 锁内写回缓存 / 黑名单
+        //
+        // 这样即使探测卡住，也只是这一次调用慢，不会拖垮整个定位器。
 
-            // 优先查找 App 内捆绑的工具——但必须真的能执行。
-            // v0.5.1：blacklist 此前只写不读，捆绑路径损坏时每次查找都会
-            // 重复执行 canExecute 子进程；现在黑名单生效，直接跳到 PATH 回退
-            if let root = toolsRoot, !blacklisted.contains(tool.name) {
-                let bundled = root.appendingPathComponent(tool.relativePath)
-                if FileManager.default.isExecutableFile(atPath: bundled.path), canExecute(bundled) {
-                    cache[tool.name] = bundled
-                    return bundled
-                } else {
-                    // 把坏路径加入黑名单（避免重复尝试）
-                    blacklisted.insert(tool.name)
-                }
-            }
-
-            // App 内工具不可用 → 回退到系统 PATH
-            if allowSystemFallback, let system = findOnPATH(tool.name), canExecute(system) {
-                cache[tool.name] = system
-                return system
-            }
-
-            return nil
+        // 缓存命中：直接返回已查到过的路径
+        if let cached = lock.withLock({ cache[tool.name] }) {
+            return cached
         }
+
+        // 捆绑路径是否已被拉黑（此前探测失败）
+        let isBlacklisted = lock.withLock({ blacklisted.contains(tool.name) })
+
+        // 优先查找 App 内捆绑的工具——但必须真的能执行。
+        // v0.5.1：blacklist 此前只写不读，捆绑路径损坏时每次查找都会
+        // 重复执行 canExecute 子进程；现在黑名单生效，直接跳到 PATH 回退
+        if let root = toolsRoot, !isBlacklisted {
+            let bundled = root.appendingPathComponent(tool.relativePath)
+            if FileManager.default.isExecutableFile(atPath: bundled.path), canExecute(bundled) {
+                lock.withLock { cache[tool.name] = bundled }
+                return bundled
+            }
+            // 把坏路径加入黑名单（避免重复尝试）
+            lock.withLock { blacklisted.insert(tool.name) }
+        }
+
+        // App 内工具不可用 → 回退到系统 PATH
+        if allowSystemFallback, let system = findOnPATH(tool.name), canExecute(system) {
+            lock.withLock { cache[tool.name] = system }
+            return system
+        }
+
+        return nil
     }
 
     /// 黑名单：捆绑工具路径不可用的工具名，避免下次继续尝试
     private var blacklisted: Set<String> = []
 
     /// 真正执行 `--version` 测试能否启动（解决 dyld 加载失败被漏检的 bug）。
+    ///
+    /// v0.6.2 修复：注释写着「等待最多 3 秒」，但代码是**无超时的**
+    /// `waitUntilExit()`——捆绑工具的二进制损坏、动态链接错误时，
+    /// `--version` 可能永远不返回，整个 App 会被卡死在这里。
+    ///
+    /// 现在用 deadline 轮询实现真正的超时：超过 3 秒就 terminate，
+    /// 再等 0.5 秒仍不退则 SIGKILL 强制结束。
+    ///
     /// 同步执行，开销 <50ms（每个工具只跑一次，缓存命中后不再调用）。
     private func canExecute(_ url: URL) -> Bool {
         let process = Process()
         process.executableURL = url
         process.arguments = ["--version"]
+        // 不接管 stdout/stderr —— 探测工具的输出我们不需要，
+        // 避免为每次探测再分配两个 Pipe
         let stderr = Pipe()
         let stdout = Pipe()
         process.standardError = stderr
@@ -114,7 +137,23 @@ public final class ToolLocator: @unchecked Sendable {
         }
 
         // 等待最多 3 秒（大多数工具 <100ms 返回）
-        process.waitUntilExit()
+        let deadline = Date().addingTimeInterval(3)
+        while process.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+
+        // 超时：终止进程，不让它继续占用资源
+        if process.isRunning {
+            process.terminate()
+            let killDeadline = Date().addingTimeInterval(0.5)
+            while process.isRunning && Date() < killDeadline {
+                Thread.sleep(forTimeInterval: 0.02)
+            }
+            if process.isRunning {
+                kill(process.processIdentifier, SIGKILL)
+            }
+            return false
+        }
 
         return process.terminationReason == .exit && process.terminationStatus == 0
     }

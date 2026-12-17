@@ -45,23 +45,33 @@ public struct QpdfEngine: ConversionEngine {
             throw ConversionError.invalidInput("请选择 PDF")
         }
         let tool = try ToolLocator.shared.require(qpdf)
-        let out = try context.makeOutputURL(suffix: "_split", extension: "pdf")
+        // v0.6.2：拆分产物先落在任务临时目录，全部成功后再逐个原子替换到
+        // 最终位置。qpdf 拆分中途失败时不会留下半套新文件、也不会毁掉
+        // 用户原有的拆分产物。
+        let tempBase = try context.makeTempOutputURL(suffix: "_split", extension: "pdf")
 
-        let args = ["--split-pages", input.path, out.path]
+        let args = ["--split-pages", input.path, tempBase.path]
         _ = try await ProcessRunner.runChecked(executable: tool, arguments: args)
 
         // qpdf --split-pages 生成的文件以输出文件名为前缀
         // 例如 output_split.pdf → output_split-1.pdf, output_split-2.pdf
-        let dir = out.deletingLastPathComponent()
-        let stem = input.deletingPathExtension().lastPathComponent
-        let outputs = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
-            // v0.5.1 修复：默认输出目录是输入文件所在目录，
-            // hasPrefix(stem) 会把输入 PDF 本身也匹配进结果列表，这里排除
-            .filter { $0.lastPathComponent.hasPrefix(stem) && $0.pathExtension == "pdf" && $0 != input }
+        let tempDir = tempBase.deletingLastPathComponent()
+        let tempOutputs = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix(tempBase.deletingPathExtension().lastPathComponent)
+                   && $0.pathExtension == "pdf" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
-        guard !outputs.isEmpty else {
-            throw ConversionError.outputMissing(out.path)
+        guard !tempOutputs.isEmpty else {
+            throw ConversionError.outputMissing(tempBase.path)
+        }
+
+        // 逐个原子替换到最终目录
+        let finalDir = context.job.outputDirectory ?? input.deletingLastPathComponent()
+        var outputs: [URL] = []
+        for temp in tempOutputs {
+            let dest = finalDir.appendingPathComponent(temp.lastPathComponent)
+            try context.commitOutput(temp, to: dest)
+            outputs.append(dest)
         }
         return ConversionResult(outputURLs: outputs)
     }
@@ -93,7 +103,9 @@ public struct QpdfEngine: ConversionEngine {
         }
         let tool = try ToolLocator.shared.require(qpdf)
         let suffix = decrypt ? "_decrypted" : "_encrypted"
-        let out = try context.makeOutputURL(suffix: suffix, extension: "pdf")
+        // v0.6.2：先写临时文件，成功后再原子替换
+        let finalOut = try context.makeOutputURL(suffix: suffix, extension: "pdf")
+        let out = try context.makeTempOutputURL(suffix: suffix, extension: "pdf")
 
         let args: [String]
         if decrypt {
@@ -105,6 +117,7 @@ public struct QpdfEngine: ConversionEngine {
         }
 
         _ = try await ProcessRunner.runChecked(executable: tool, arguments: args)
-        return ConversionResult(outputURLs: [out])
+        try context.commitOutput(out, to: finalOut)
+        return ConversionResult(outputURLs: [finalOut])
     }
 }

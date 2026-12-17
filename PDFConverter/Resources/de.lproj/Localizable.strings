@@ -117,6 +117,7 @@
 "tip.openConsole" = "App-Protokoll in Console.app anzeigen";
 "tip.batchOps" = "Stapelverarbeitung";
 "tip.removeFromList" = "Aus der Liste entfernen (Dateien auf dem Datenträger bleiben unberührt)";
+"tip.cancelJob" = "Auftrag abbrechen (laufende Konvertierung unterbrechen)";
 "tip.resetToDefault" = "Auf den Standardtyp zurücksetzen (PDF → PNG)";
 "tip.resetParams" = "Alle Parameter des aktuellen Typs auf die Standardwerte zurücksetzen";
 "tip.addAllToQueue" = "Alle ausgewählten Dateien zur Konvertierungswarteschlange hinzufügen (Cmd+Return)";

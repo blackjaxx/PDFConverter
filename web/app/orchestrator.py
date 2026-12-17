@@ -15,10 +15,9 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .config import MAX_CONCURRENT, OUTPUT_DIR
+from .config import CLEANUP_INTERVAL_SECONDS, JOB_TTL_HOURS, MAX_CONCURRENT, MAX_DISK_GB, OUTPUT_DIR
 from .engines import ENGINES, JobContext
 from .tools import ConversionError, ToolMissing
-
 
 @dataclass
 class Job:
@@ -58,14 +57,19 @@ class Orchestrator:
         self.queue: asyncio.Queue[str] = asyncio.Queue()
         self.subscribers: set[asyncio.Queue] = set()
         self._workers: list[asyncio.Task] = []
+        self._cleanup_task: asyncio.Task | None = None
 
     # ── 启动 / 停止 ──
 
     def start(self):
         for i in range(MAX_CONCURRENT):
             self._workers.append(asyncio.create_task(self._worker(i)))
+        # v0.6.3：启动定期清理协程，回收过期任务与磁盘空间
+        self._cleanup_task = asyncio.create_task(self._cleanup_loop())
 
     async def stop(self):
+        if self._cleanup_task:
+            self._cleanup_task.cancel()
         for w in self._workers:
             w.cancel()
         await asyncio.gather(*self._workers, return_exceptions=True)
@@ -117,12 +121,41 @@ class Orchestrator:
             job.task.cancel()
 
     def remove(self, job_id: str):
-        job = self.jobs.pop(job_id, None)
-        if job:
-            if job.status == "running" and job.task:
-                job.task.cancel()
-            shutil.rmtree(self._job_dir(job.id), ignore_errors=True)
+        """移除任务并删除其磁盘文件。
+
+        v0.6.3 修复：此前对**运行中**的任务，先 `task.cancel()`（异步生效）
+        紧接着 `shutil.rmtree` 删目录——子进程可能还在往已删除的目录里写文件，
+        产生 ENOENT 错误；且 `_process` 的 finally 还会 broadcast 一个
+        已被移除的任务。
+
+        现在：运行中的任务先取消并等待其真正退出，再删目录。
+        """
+        job = self.jobs.get(job_id)
+        if not job:
+            return
+
+        if job.status == "running" and job.task and not job.task.done():
+            job.task.cancel()
+            # 延迟删除目录：等子进程真正退出后再清盘
+            asyncio.get_event_loop().create_task(self._remove_after_exit(job))
+            self.jobs.pop(job_id, None)
             self.broadcast()
+            return
+
+        self.jobs.pop(job_id, None)
+        shutil.rmtree(self._job_dir(job.id), ignore_errors=True)
+        self.broadcast()
+
+    async def _remove_after_exit(self, job: Job):
+        """等待任务退出后再删除其磁盘目录。"""
+        try:
+            await asyncio.wait_for(asyncio.shield(job.task), timeout=10)
+        except (asyncio.TimeoutError, asyncio.CancelledError):
+            pass
+        except Exception:
+            pass
+        finally:
+            shutil.rmtree(self._job_dir(job.id), ignore_errors=True)
 
     def clear_completed(self) -> int:
         targets = [j.id for j in self.jobs.values()
@@ -143,8 +176,7 @@ class Orchestrator:
         if not old:
             return None
         old_dir = self._job_dir(job_id) / "inputs"
-        new_dir = self._job_dir(uuid.uuid4().hex) / "inputs"
-        new_dir.mkdir(parents=True, exist_ok=True)
+        new_dir = self._ensure_job_dir(uuid.uuid4().hex) / "inputs"
         paths = []
         for name in old.input_names:
             src = old_dir / name
@@ -170,6 +202,12 @@ class Orchestrator:
 
     @staticmethod
     def _job_dir(job_id: str) -> Path:
+        """任务目录路径（**不创建**目录）。"""
+        return OUTPUT_DIR / job_id
+
+    @staticmethod
+    def _ensure_job_dir(job_id: str) -> Path:
+        """任务目录路径，并确保目录存在（上传 / 执行时用）。"""
         d = OUTPUT_DIR / job_id
         (d / "inputs").mkdir(parents=True, exist_ok=True)
         return d
@@ -200,8 +238,17 @@ class Orchestrator:
         job.task = asyncio.current_task()
         self.broadcast()
 
-        job_dir = self._job_dir(job.id)
-        inputs = [p for p in (job_dir / "inputs").iterdir() if p.is_file()]
+        job_dir = self._ensure_job_dir(job.id)
+        # v0.6.2 修复：此前用 `iterdir()` 取输入文件，顺序由文件系统目录项
+        # 顺序决定，**不保证与上传顺序一致**——合并 PDF 的页序因此在不同
+        # 机器 / 不同文件系统上可能不同。`job.input_names` 是上传时的有序
+        # 列表，直接按它取文件即可保证顺序稳定。
+        inputs_dir = job_dir / "inputs"
+        inputs = []
+        for name in job.input_names:
+            p = inputs_dir / name
+            if p.is_file():
+                inputs.append(p)
 
         async def progress(value: float):
             job.progress = max(job.progress, min(1.0, value))
@@ -230,6 +277,58 @@ class Orchestrator:
             job.details = str(e)
         finally:
             self.broadcast()
+
+    # ── 资源回收（v0.6.3 新增）──
+
+    async def _cleanup_loop(self):
+        """定期清理过期任务，回收磁盘空间。
+
+        v0.6.3 新增：此前任务与产物只增不减——`data/outputs/` 下的
+        输入 / 输出 / 中间文件永不删除，长跑服务最终会写满磁盘。
+        """
+        while True:
+            try:
+                await asyncio.sleep(CLEANUP_INTERVAL_SECONDS)
+                self.cleanup_expired()
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                # 清理失败不应影响服务
+                pass
+
+    def cleanup_expired(self) -> int:
+        """删除超过 TTL 的已结束任务及其磁盘文件，返回删除数量。"""
+        if JOB_TTL_HOURS <= 0:
+            return 0
+
+        cutoff = time.time() - JOB_TTL_HOURS * 3600
+        targets = [
+            j.id for j in self.jobs.values()
+            if j.status in ("completed", "failed", "cancelled") and j.created_at < cutoff
+        ]
+        for jid in targets:
+            self.remove(jid)
+        return len(targets)
+
+    def disk_usage_bytes(self) -> int:
+        """outputs 目录占用的总字节数。"""
+        total = 0
+        if not OUTPUT_DIR.exists():
+            return 0
+        for p in OUTPUT_DIR.rglob("*"):
+            try:
+                if p.is_file():
+                    total += p.stat().st_size
+            except OSError:
+                continue
+        return total
+
+    def disk_quota_exceeded(self) -> bool:
+        """磁盘占用是否超过配额。"""
+        if MAX_DISK_GB <= 0:
+            return False
+        limit = MAX_DISK_GB * 1024 * 1024 * 1024
+        return self.disk_usage_bytes() > limit
 
 
 orchestrator = Orchestrator()

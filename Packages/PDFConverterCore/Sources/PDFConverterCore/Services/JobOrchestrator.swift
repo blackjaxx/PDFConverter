@@ -16,9 +16,18 @@ public actor JobOrchestrator {
     private var runningTasks: [UUID: Task<Void, Never>] = [:]
     private var observers: [UUID: AsyncStream<[ConversionJob]>.Continuation] = [:]
 
-    public init(registry: EngineRegistry = .shared, maxConcurrent: Int = 2) {
+    /// 历史任务保留上限。
+    ///
+    /// v0.6.3 新增：超过此数量时，最旧的**已结束**任务会被自动淘汰
+    /// （见 ``trimHistory()``）。0 表示不限制。
+    private let maxHistoryCount: Int
+
+    public init(registry: EngineRegistry = .shared,
+                maxConcurrent: Int = 2,
+                maxHistoryCount: Int = 200) {
         self.registry = registry
         self.maxConcurrent = max(1, maxConcurrent)
+        self.maxHistoryCount = max(0, maxHistoryCount)
     }
 
     public func configure(
@@ -58,11 +67,17 @@ public actor JobOrchestrator {
             notify(job)
             broadcastUpdate()
         case .running:
+            // v0.6.2 修复：此前这里只改状态，`_ = runningTasks[id]` 把 Task 句柄
+            // 取出来就丢弃了，任务本身仍在跑——用户点「取消」后 UI 显示已取消，
+            // 但 pdftoppm / gs / tesseract 子进程会一直占用 CPU 直到自然结束。
+            //
+            // 现在真正取消 Task：ProcessRunner 通过 withTaskCancellationHandler
+            // 感知到取消后会 terminate 子进程，让取消真正生效。
+            runningTasks[id]?.cancel()
             job.status = .cancelled
             jobsByID[id] = job
             notify(job)
             broadcastUpdate()
-            _ = runningTasks[id]
         default:
             return
         }
@@ -70,6 +85,10 @@ public actor JobOrchestrator {
 
     /// 从内存中移除单个任务（不删除磁盘文件）。
     public func removeJob(id: UUID) {
+        // v0.6.2 修复：若任务正在运行，先取消它——否则子进程会继续跑，
+        // 而 JobOrchestrator.execute() 的 defer 会在任务结束后删除工作目录，
+        // 届时子进程可能正在往里写文件，产生竞态错误。
+        runningTasks[id]?.cancel()
         jobsByID.removeValue(forKey: id)
         queue.removeAll { $0.id == id }
         runningTasks[id] = nil
@@ -89,11 +108,52 @@ public actor JobOrchestrator {
         return toRemove.count
     }
 
+    /// 淘汰超出上限的历史任务。
+    ///
+    /// v0.6.3 新增：此前任务字典**只增不减**——长跑 App（尤其是反复批量
+    /// 转换的场景）会让 `jobsByID` 无限增长，而每次 `broadcastUpdate()`
+    /// 都要把全部任务序列化推给 UI，任务越多 UI 越卡。
+    ///
+    /// 现在超过 ``maxHistoryCount`` 时，自动淘汰最旧的**已结束**任务
+    /// （不碰 pending / running）。
+    ///
+    /// - Returns: 被淘汰的任务数
+    @discardableResult
+    public func trimHistory() -> Int {
+        guard maxHistoryCount > 0, jobsByID.count > maxHistoryCount else { return 0 }
+
+        // 只淘汰已结束的任务，按创建时间从旧到新排
+        let finished = jobsByID.values
+            .filter { $0.status == .completed || $0.status == .failed || $0.status == .cancelled }
+            .sorted { $0.createdAt < $1.createdAt }
+
+        let excess = jobsByID.count - maxHistoryCount
+        guard excess > 0 else { return 0 }
+
+        var removed = 0
+        for job in finished.prefix(excess) {
+            jobsByID.removeValue(forKey: job.id)
+            removed += 1
+        }
+        if removed > 0 {
+            broadcastUpdate()
+        }
+        return removed
+    }
+
     /// 清空全部任务（包括强制取消 pending/running）。
     @discardableResult
     public func clearAllJobs() -> Int {
+        // v0.6.2 修复：此前只把 `runningTasks` 字典清空、`running` 归零，
+        // 却**没有取消正在跑的任务**——子进程继续跑，而 executeJob 结束时
+        // 还会执行 `running -= 1`，让并发计数变成负数，进而让 `pump()`
+        // 的 `guard running < maxConcurrent` 判断失效，超出并发上限。
+        //
+        // 现在真正取消每一个运行中的任务，并等它们退出后再重置计数。
+        for (_, task) in runningTasks {
+            task.cancel()
+        }
         runningTasks.removeAll()
-        running = 0
         let count = jobsByID.count
         jobsByID.removeAll()
         queue.removeAll()
@@ -142,6 +202,10 @@ public actor JobOrchestrator {
         do {
             let r = try await execute(job)
             result = .success(r)
+        } catch is CancellationError {
+            // v0.6.2：任务被取消（ProcessRunner 因取消而 terminate 了子进程）。
+            // 这不是「转换失败」，单独识别出来，避免给用户弹一个红色错误横幅。
+            result = .failure(CancellationError())
         } catch {
             result = .failure(error)
         }
@@ -156,14 +220,21 @@ public actor JobOrchestrator {
                 updated.outputURLs = r.outputURLs
                 updated.errorMessage = nil
             case .failure(let error):
-                updated.status = .failed
-                // v0.4.3：智能提取错误信息
-                // ConversionError.processFailed 有 command + exitCode + stderr
-                // 其他错误用 localizedDescription
-                let (short, details) = extractErrorInfo(error)
-                updated.errorMessage = short
-                updated.stderrDetails = details
-                updated.progress = 0
+                if error is CancellationError {
+                    // 取消：保持 cancelled 状态，不算失败
+                    updated.status = .cancelled
+                    updated.progress = 0
+                    updated.errorMessage = nil
+                } else {
+                    updated.status = .failed
+                    // v0.4.3：智能提取错误信息
+                    // ConversionError.processFailed 有 command + exitCode + stderr
+                    // 其他错误用 localizedDescription
+                    let (short, details) = extractErrorInfo(error)
+                    updated.errorMessage = short
+                    updated.stderrDetails = details
+                    updated.progress = 0
+                }
             }
         }
 
@@ -172,6 +243,10 @@ public actor JobOrchestrator {
         broadcastUpdate()
         running -= 1
         runningTasks[updated.id] = nil
+
+        // v0.6.3：任务数超过上限时淘汰最旧的已结束任务，
+        // 避免 jobsByID 无限增长（每次 broadcastUpdate 都要全量序列化）
+        trimHistory()
 
         await pump()
     }

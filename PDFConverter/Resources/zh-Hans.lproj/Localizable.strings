@@ -117,6 +117,7 @@
 "tip.openConsole" = "在 Console.app 中查看应用日志";
 "tip.batchOps" = "批量操作";
 "tip.removeFromList" = "从列表移除（不影响磁盘文件）";
+"tip.cancelJob" = "取消任务（中断正在执行的转换）";
 "tip.resetToDefault" = "重置为默认类型（PDF → PNG）";
 "tip.resetParams" = "恢复当前类型的所有参数为默认值";
 "tip.addAllToQueue" = "把所有已选文件加入转换队列（Cmd+Enter）";

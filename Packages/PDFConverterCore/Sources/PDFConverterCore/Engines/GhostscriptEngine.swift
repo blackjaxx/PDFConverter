@@ -46,7 +46,11 @@ public struct GhostscriptEngine: ConversionEngine {
         }
         let tool = try ToolLocator.shared.require(gs)
         let level = context.job.parameters.compressionLevel
-        let out = try context.makeOutputURL(suffix: "_compressed", extension: "pdf")
+        // v0.6.2：先写临时文件，成功后再原子替换到最终位置。
+        // 压缩是大 PDF 最容易中途失败的转换，若直接写最终路径，
+        // gs 报错时用户原有的 `报告_compressed.pdf` 会先被删掉。
+        let finalOut = try context.makeOutputURL(suffix: "_compressed", extension: "pdf")
+        let out = try context.makeTempOutputURL(suffix: "_compressed", extension: "pdf")
 
         // Ghostscript pdfwrite 设备的核心参数：
         // -sDEVICE=pdfwrite     → 使用 PDF 写入设备
@@ -67,6 +71,9 @@ public struct GhostscriptEngine: ConversionEngine {
         ]
 
         _ = try await ProcessRunner.runChecked(executable: tool, arguments: args)
-        return ConversionResult(outputURLs: [out])
+
+        // 转换成功才替换目标文件
+        try context.commitOutput(out, to: finalOut)
+        return ConversionResult(outputURLs: [finalOut])
     }
 }

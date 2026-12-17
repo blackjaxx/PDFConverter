@@ -117,6 +117,7 @@
 "tip.openConsole" = "在 Console.app 中檢視 App 日誌";
 "tip.batchOps" = "批次操作";
 "tip.removeFromList" = "從清單移除（不影響磁碟上的檔案）";
+"tip.cancelJob" = "取消工作（中止正在執行的轉換）";
 "tip.resetToDefault" = "重設為預設類型（PDF → PNG）";
 "tip.resetParams" = "將目前類型的所有參數還原為預設值";
 "tip.addAllToQueue" = "將所有已選檔案加入轉換佇列（Cmd+Enter）";

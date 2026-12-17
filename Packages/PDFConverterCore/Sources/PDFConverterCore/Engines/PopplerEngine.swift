@@ -105,14 +105,13 @@ public struct PopplerEngine: ConversionEngine {
         }
 
         // 将生成的文件从临时目录移动到目标目录
+        // v0.6.2：改用 commitOutput 原子替换 —— 此前是「先删旧文件再移动」，
+        // 若移动失败，用户原有的同名图片就没了。
         let destDir = context.job.outputDirectory ?? input.deletingLastPathComponent()
         var outputs: [URL] = []
         for file in files {
             let dest = destDir.appendingPathComponent(file.lastPathComponent)
-            if FileManager.default.fileExists(atPath: dest.path) {
-                try FileManager.default.removeItem(at: dest)
-            }
-            try FileManager.default.moveItem(at: file, to: dest)
+            try context.commitOutput(file, to: dest)
             outputs.append(dest)
         }
         return ConversionResult(outputURLs: outputs)
@@ -136,7 +135,9 @@ public struct PopplerEngine: ConversionEngine {
         let tool = try ToolLocator.shared.require(pdftotext)
         // 修复（v0.4.2）：输出文件名用 input stem 而非强制 ".txt"
         // makeOutputURL 会自动加 ".txt" 扩展名（suffix: "_text"）
-        let out = try context.makeOutputURL(suffix: "_text", extension: "txt")
+        // v0.6.2：先写临时文件，成功后再原子替换
+        let finalOut = try context.makeOutputURL(suffix: "_text", extension: "txt")
+        let out = try context.makeTempOutputURL(suffix: "_text", extension: "txt")
 
         var args = [input.path, out.path]
         // v0.5.1 修复：只填起始页（end 为 nil 表示处理到最后一页）时，
@@ -155,6 +156,7 @@ public struct PopplerEngine: ConversionEngine {
         guard FileManager.default.fileExists(atPath: out.path) else {
             throw ConversionError.outputMissing(out.path)
         }
-        return ConversionResult(outputURLs: [out])
+        try context.commitOutput(out, to: finalOut)
+        return ConversionResult(outputURLs: [finalOut])
     }
 }

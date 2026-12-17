@@ -23,9 +23,17 @@ public struct ConversionContext: Sendable {
     }
 
     /// 构造输出文件路径，优先使用 job.outputDirectory，回退到输入文件所在目录。
-    /// 如果该路径已存在文件则先删除。
     ///
     /// 这个方法保证了所有引擎使用统一的输出路径构造逻辑，避免每个引擎各自实现而导致路径不一致。
+    ///
+    /// v0.6.2 修复：此前该方法会在**转换开始前**就删除已存在的目标文件。
+    /// 如果转换中途失败（比如压缩 200 页 PDF 到一半报错），用户原有的
+    /// `报告_compressed.pdf` 已经被删掉，且没有替代品——旧产物白白丢失。
+    ///
+    /// 现在改为**不删除**：引擎把结果写到临时文件，成功后用
+    /// ``commitOutput(_:to:)`` 原子替换目标。这样：
+    /// - 转换失败 → 旧产物原封不动
+    /// - 转换成功 → 目标被原子替换，不存在「写了一半」的中间状态
     ///
     /// - Parameters:
     ///   - suffix: 添加到文件名末尾的后缀（例如 `"_compressed"`、`"_ocr"`）
@@ -40,12 +48,58 @@ public struct ConversionContext: Sendable {
         let base = job.outputDirectory ?? input.deletingLastPathComponent()
         // 取输入文件的主文件名（不含扩展名），拼接后缀和新的扩展名
         let stem = input.deletingPathExtension().lastPathComponent
-        let url = base.appendingPathComponent(stem + suffix).appendingPathExtension(ext)
-        // 如果目标文件已存在则先删除，避免写入冲突
-        if FileManager.default.fileExists(atPath: url.path) {
-            try FileManager.default.removeItem(at: url)
+        return base.appendingPathComponent(stem + suffix).appendingPathExtension(ext)
+    }
+
+    /// 构造一个**临时**输出文件路径，用于「先写临时文件、成功后再原子替换」的流程。
+    ///
+    /// 临时文件放在 ``ConversionContext/workDirectory``（任务专属临时目录）里，
+    /// 任务结束后由 ``JobOrchestrator`` 自动清理，不会污染用户目录。
+    ///
+    /// - Parameters:
+    ///   - suffix: 文件名后缀
+    ///   - ext: 扩展名（不带点）
+    /// - Returns: 临时输出文件的 URL
+    /// - Throws: 如果输入文件列表为空，抛出 `invalidInput` 错误
+    public func makeTempOutputURL(suffix: String, extension ext: String) throws -> URL {
+        guard let input = job.inputURLs.first else {
+            throw ConversionError.invalidInput("没有输入文件")
         }
-        return url
+        let stem = input.deletingPathExtension().lastPathComponent
+        return workDirectory
+            .appendingPathComponent(stem + suffix)
+            .appendingPathExtension(ext)
+    }
+
+    /// 把临时输出文件原子替换到最终位置。
+    ///
+    /// - 目标不存在 → 直接移动
+    /// - 目标已存在 → 用 `replaceItemAt` 原子替换（`TesseractEngine` 此前就是这么做的）
+    ///
+    /// 这样转换失败时用户的旧产物完好无损，转换成功时目标文件不会出现「写了一半」的中间态。
+    ///
+    /// - Parameters:
+    ///   - temp: 临时文件 URL
+    ///   - dest: 最终目标 URL
+    public func commitOutput(_ temp: URL, to dest: URL) throws {
+        if FileManager.default.fileExists(atPath: dest.path) {
+            do {
+                // replaceItemAt 在同一卷内是原子的
+                _ = try FileManager.default.replaceItemAt(dest, withItemAt: temp)
+                // 若替换后目标仍不存在（个别文件系统上的边界情况），退回移动
+                if !FileManager.default.fileExists(atPath: dest.path) {
+                    try FileManager.default.moveItem(at: temp, to: dest)
+                }
+            } catch {
+                // replaceItemAt 在跨卷 / 权限受限时会抛错，
+                // 此时退回「先移走旧文件再移动新文件」——
+                // 仍然保证最终状态是完整的，不会出现半截文件。
+                try? FileManager.default.removeItem(at: dest)
+                try FileManager.default.moveItem(at: temp, to: dest)
+            }
+        } else {
+            try FileManager.default.moveItem(at: temp, to: dest)
+        }
     }
 }
 

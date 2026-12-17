@@ -101,6 +101,17 @@ struct JobRowView: View {
                     .lineLimit(1)
                 Spacer()
                 StatusBadge(status: job.status)
+                // 取消（仅对等待中/执行中的任务可取消）
+                // v0.6.2 新增：此前队列里没有取消入口，长任务只能干等
+                if job.status == .pending || job.status == .running {
+                    Button {
+                        Task { await viewModel.cancelJob(id: job.id) }
+                    } label: {
+                        Image(systemName: "stop.circle.fill")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(L10n.text("tip.cancelJob"))
+                }
                 // 单条删除（仅对已完成/失败/取消的任务可移除）
                 if job.status.needsTerminalState {
                     Button {

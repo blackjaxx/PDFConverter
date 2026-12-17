@@ -117,6 +117,7 @@
 "tip.openConsole" = "Voir le journal de l'app dans Console.app";
 "tip.batchOps" = "Opérations par lot";
 "tip.removeFromList" = "Retirer de la liste (les fichiers présents sur le disque ne sont pas affectés)";
+"tip.cancelJob" = "Annuler la tâche (interrompre la conversion en cours)";
 "tip.resetToDefault" = "Réinitialiser au type par défaut (PDF → PNG)";
 "tip.resetParams" = "Réinitialiser tous les paramètres du type actuel à leurs valeurs par défaut";
 "tip.addAllToQueue" = "Ajouter tous les fichiers sélectionnés à la file de conversion (Cmd+Entrée)";

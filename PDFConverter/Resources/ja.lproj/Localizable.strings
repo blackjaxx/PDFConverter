@@ -117,6 +117,7 @@
 "tip.openConsole" = "Console.app で App のログを表示";
 "tip.batchOps" = "一括操作";
 "tip.removeFromList" = "リストから削除（ディスク上のファイルには影響しません）";
+"tip.cancelJob" = "ジョブをキャンセル（実行中の変換を中断）";
 "tip.resetToDefault" = "デフォルトのタイプにリセット（PDF → PNG）";
 "tip.resetParams" = "現在のタイプのすべてのパラメータをデフォルト値に戻す";
 "tip.addAllToQueue" = "選択したすべてのファイルを変換キューに追加（Cmd+Enter）";

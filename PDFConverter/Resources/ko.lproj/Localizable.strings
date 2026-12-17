@@ -117,6 +117,7 @@
 "tip.openConsole" = "Console.app에서 App 로그 보기";
 "tip.batchOps" = "일괄 작업";
 "tip.removeFromList" = "목록에서 제거(디스크의 파일에는 영향 없음)";
+"tip.cancelJob" = "작업 취소(실행 중인 변환 중단)";
 "tip.resetToDefault" = "기본 형식으로 초기화(PDF → PNG)";
 "tip.resetParams" = "현재 형식의 모든 매개변수를 기본값으로 복원";
 "tip.addAllToQueue" = "선택한 모든 파일을 변환 대기열에 추가(Cmd+Enter)";

@@ -21,3 +21,22 @@ DEEPSEEK_MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 
 # 子进程单命令超时（秒）
 TOOL_TIMEOUT = int(os.environ.get("PDFCONV_TOOL_TIMEOUT", "600"))
+
+# ── 资源回收（v0.6.3 新增）──
+#
+# 此前任务与产物**只增不减**：任务字典永不淘汰，`data/outputs/` 下的
+# 输入 / 输出 / 中间文件也永不删除。对一个宣称可以部署在 NAS / 云主机
+# 上的多用户服务，这意味着磁盘最终会被写满。
+#
+# 现在引入两道闸门：
+#   1. 任务 TTL：任务完成后超过 PDFCONV_JOB_TTL_HOURS 小时自动清理
+#   2. 磁盘配额：outputs 目录超过 PDFCONV_MAX_DISK_GB 时拒绝新任务
+
+# 任务保留时长（小时），0 表示不启用 TTL 清理
+JOB_TTL_HOURS = int(os.environ.get("PDFCONV_JOB_TTL_HOURS", "24"))
+
+# 磁盘配额（GB），0 表示不限制
+MAX_DISK_GB = int(os.environ.get("PDFCONV_MAX_DISK_GB", "5"))
+
+# 清理任务的检查间隔（秒）
+CLEANUP_INTERVAL_SECONDS = int(os.environ.get("PDFCONV_CLEANUP_INTERVAL", "600"))

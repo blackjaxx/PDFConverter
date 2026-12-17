@@ -14,6 +14,9 @@ services:
       - PDFCONV_ACCESS_TOKEN=${PDFCONV_ACCESS_TOKEN:-}
       - PDFCONV_UPLOAD_LIMIT_MB=100
       - PDFCONV_MAX_CONCURRENT=2
+      # 资源回收：已结束任务保留时长（小时）与输出目录磁盘配额（GB）
+      - PDFCONV_JOB_TTL_HOURS=24
+      - PDFCONV_MAX_DISK_GB=5
     restart: unless-stopped
 
 volumes:
