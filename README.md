@@ -124,12 +124,12 @@ App Bundle 与 Docker 镜像已捆绑以下 CLI 工具，**无需额外安装**�
 | 项目 | 最低版本 | 推荐版本 |
 |------|---------|-----------|
 | 操作系统 | macOS 13.0 Ventura | macOS 14 Sonoma 或更新 |
-| 架构 | Apple Silicon (M1/M2/M3/M4) | 同左 |
+| 架构 | Apple Silicon (M1/M2/M3/M4) 或 Intel | 同左 |
 | 内存 | 2 GB RAM | 4 GB+ |
 | 磁盘空间 | 500 MB | 1 GB（包含 OCR 语言包） |
 | 网络 | 仅 AI 功能需要（DeepSeek API） | — |
 
-> ⚠️ **当前 Release 仅支持 Apple Silicon (arm64)**。Intel Mac 用户需要本地构建（见下方「从源码构建」）。
+> ✅ **Release 提供 universal binary**（arm64 + x86_64），Apple Silicon 与 Intel Mac 均可直接下载使用。
 
 ## 界面语言
 
@@ -286,8 +286,19 @@ git push origin v0.6.0
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 完整架构、数据流与设计思想
 - [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) — 跨版本术语基线（桌面版与 Web 版共用对照表）
+- [CONTRIBUTING.md](CONTRIBUTING.md) — **参与贡献**：环境准备、代码风格、提交前自查清单
 - [web/README.md](web/README.md) — Web 版完整 API 一览与安全加固建议
 - [CHANGELOG.md](CHANGELOG.md) — 版本更新日志
+
+### 代码风格
+
+仓库配置了 `.editorconfig`（编辑器基础行为）、`.swiftlint.yml`（Swift）与
+`ruff.toml`（Python）。本地运行：
+
+```bash
+swiftlint lint --fix        # Swift（brew install swiftlint）
+cd web && ruff check --fix   # Python（pip install ruff）
+```
 
 ## 反馈
 

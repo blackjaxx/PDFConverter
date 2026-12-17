@@ -4,6 +4,63 @@
 
 ## [Unreleased]
 
+### 修复
+- **Web 版开启访问令牌后前端完全不可用**：前端此前**从不发送令牌**
+  （`EventSource` 无法设置自定义请求头，下载链接也无法带 header），
+  设置 `PDFCONV_ACCESS_TOKEN` 后所有 API 返回 401、页面直接失效。
+  现在前端支持令牌（存 sessionStorage）、SSE 改用 `fetch` + ReadableStream
+  手动解析 SSE 帧、下载改用 5 分钟有效的一次性票据
+- **访问令牌的时序侧信道**：此前用 `!=` 比较令牌，会在首个不匹配字符处提前返回，
+  攻击者可逐字节试探。现改用 `hmac.compare_digest`
+- **`?token=` 查询参数被接受**：URL 会写进 access log、反向代理日志与浏览器历史，
+  令牌不该出现在 URL 里。现已移除该传参方式
+- **桌面版子进程无超时保护**：遇到卡死的工具（损坏的 PDF 让 Ghostscript 陷入死循环、
+  网络挂载目录让 pdftoppm 阻塞）任务会永远挂起，用户只能强杀 App。
+  现加入 600 秒超时（与 Web 端 `PDFCONV_TOOL_TIMEOUT` 一致），
+  且超时与「用户取消」区分开——超时给出明确的错误提示，取消不报错
+- **系统日志泄漏用户文件路径**：日志元数据（含 `/Users/xxx/机密文件.pdf` 这类完整路径）
+  此前以 `privacy: .public` 写入统一日志——统一日志在本机全局可读、还会被 MDM / EDR 采集。
+  现消息本体保持公开（便于诊断），元数据整体标记为 `.private`；
+  内存缓冲区仍是完整内容，用户在「查看日志」里看到并主动导出的不受影响
+- **FastAPI `on_event` 已废弃**：改用 `lifespan` 上下文管理器
+- **Core 与 App 各有一个 `AppLogger`**：两套同名实现导致日志分流，
+  `ProcessRunner` 的失败详情落进 Core 缓冲，用户在「查看日志」里看不到。
+  现合并为单一实现（App 层用 typealias 重导出）
+- **`PDFConverterCore` 模块名与同名枚举冲突**：`PDFConverterCore.AppLogger`
+  会被解析成「枚举的成员类型」而编译失败。枚举已改名为 `CoreInfo`
+- **桌面端「取消」功能此前完全无效**：任务队列里没有取消按钮，且
+  `JobOrchestrator.cancel(id:)` 对运行中任务只改状态标记、把 Task 句柄
+  取出来就丢弃——`pdftoppm` / `gs` / `tesseract` 等子进程会一直占用 CPU
+  直到自然结束。现在补上取消按钮（`JobQueueView`），`ProcessRunner` 通过
+  `withTaskCancellationHandler` + `ProcessHolder` 在取消时终止子进程
+  （SIGTERM → 1 秒后 SIGKILL）。取消的任务状态为「已取消」而非「失败」
+- **`clearAllJobs` / `removeJob` 未真正取消运行中的任务**：此前只清空任务
+  字典，导致 `running` 计数变成负数、并发上限判断失效
+- **桌面端无法从源码编译**：`project.pbxproj` 的 `PBXResourcesBuildPhase`
+  直接引用了 `PBXVariantGroup` 元素（应为 `PBXBuildFile`），Xcode 报
+  “Could not read project”。现已修正引用关系并把 `PBXVariantGroup` 移入
+  独立 section
+- **Web 版上传限额统计错误**：累加的是「文件累计字节数」而非「本次块大小」，
+  总量呈三角数增长——设置 100MB 上限时实际写入 14MB 就被拒绝（单文件小于
+  1MB 时不触发，故小文件测试无法暴露）。同时补上超限时半截文件与孤儿目录的清理
+- **Web 版 Docker 镜像缺 Playwright**：容器内「网页 → PDF」必然失败
+- **桌面版与 Web 版产物名不一致**：桌面版用类型名（`报告_rotatePDF.pdf`），
+  Web 版用语义名（`报告_rotated.pdf`）。现在两端共用 `ConversionType.outputSuffix`
+  这一唯一来源，并由 `Scripts/verify_output_suffix.py` 校验一致性
+- **Web 版同名上传文件互相覆盖**：合并 PDF 时会静默丢文件。现在重名自动加
+  `(2)` `(3)` 序号
+- **Web 版合并 PDF 的页序不确定**：此前用 `iterdir()` 取输入文件，顺序由文件系统
+  目录项决定。现在按上传顺序取文件
+- **桌面端工具探测无超时**：`ToolLocator.canExecute` 的注释写着「等待最多 3 秒」，
+  但代码是无超时的 `waitUntilExit()`，且在 `OSAllocatedUnfairLock` 内执行——
+  捆绑工具损坏时会永久锁死整个工具定位器。现已加入 3 秒超时并把探测移出锁
+- **转换失败会吃掉用户原有产物**：`makeOutputURL` 在转换开始前就删除目标文件，
+  转换中途失败时旧产物已丢失。现在所有引擎改为「先写临时文件、成功后原子替换」
+- **CI 的单元测试失败也照样发版**：`swift test 2>&1 | tail -50` 在 pipefail 未开启时
+  管道退出码取自 `tail`。现已改用 `${PIPESTATUS[0]}`，并把测试移到编译之前
+- **CI 从不校验本地化资产**：写了 4 个校验脚本却从未在流水线中调用。
+  现已接入 release 流程，并新增 PR 触发的 CI workflow
+
 ### 新增
 - **桌面版完整国际化**：界面支持 11 种语言（简体中文、繁體中文、English、日本語、
   한국어、Русский、Français、Español、Deutsch、Português、Italiano）。
@@ -13,6 +70,21 @@
   使 Swift Package 库目标也能正确读取宿主的 `.lproj` 资源
 - 新增 11 个 `.lproj` 语言包，每份 125 条文案，覆盖界面标签、转换类型名、
   错误描述与设置项
+- **Universal binary**：Release 改为同时构建 arm64 与 x86_64，Intel Mac 用户
+  无需自行编译即可使用
+- **Web 版资源回收**：已结束任务超过 `PDFCONV_JOB_TTL_HOURS`（默认 24 小时）
+  自动清理；输出目录超过 `PDFCONV_MAX_DISK_GB`（默认 5 GB）时拒绝新任务并
+  返回 507；新增 `GET /api/storage` 查询当前占用
+- **桌面版历史任务自动淘汰**：任务数超过 200 时，最旧的已结束任务被自动清理，
+  避免长时间运行时 UI 越来越卡
+- 任务队列新增取消按钮（等待中 / 执行中的任务可取消）
+- **Web 版安全加固**：CSP（`default-src 'self'`、禁外部脚本与 eval、
+  `frame-ancestors 'none'`）、`X-Content-Type-Options` / `X-Frame-Options` /
+  `Referrer-Policy` 响应头、一次性下载票据、未设置访问令牌时的启动告警
+- **工程化配置**：`.editorconfig`、`.swiftlint.yml`、`ruff.toml`、`CONTRIBUTING.md`，
+  并把 SwiftLint 与 ruff 接入 CI
+- Web 版新增 42 项 pytest，覆盖上传限额、同名去重、产物命名、合并顺序、
+  资源回收、鉴权与安全头
 
 ### 计划中
 - Web 版国际化：界面语言切换与多语言文案包
