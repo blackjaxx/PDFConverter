@@ -202,9 +202,20 @@ for i, line in enumerate(stripped.split("\n"), 1):
     fail(f"index.html 第 {i} 行残留中文：{line.strip()[:90]}")
 
 # 5. AI 术语
+#
+# 禁止孤立的 KI / IA —— 它们在德语等语言里是常见词，容易与 AI 混淆。
+#
+# v0.6.3：技术术语白名单 —— `localStorage` 里的 "IA" 会被上面的规则误判，
+# 但它显然是浏览器 API 而不是「KI/IA 异写」。
+AI_TERM_TECH_EXCEPTIONS = ["localStorage", "sessionStorage"]
+
 for c in LANGS:
     for k, v in packs[c].items():
-        if re.search(r"(?<![A-Za-z])(KI|IA)(?![A-Za-z])", v):
+        # 先剔除白名单术语再检查
+        cleaned = v
+        for exc in AI_TERM_TECH_EXCEPTIONS:
+            cleaned = cleaned.replace(exc, "")
+        if re.search(r"(?<![A-Za-z])(KI|IA)(?![A-Za-z])", cleaned):
             fail(f"[{c}] {k} 出现本地化 AI 写法：{v[:60]}")
 
 # 6. 中文残留

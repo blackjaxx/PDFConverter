@@ -191,6 +191,40 @@ T["note.downloadHint"] = [
 
 # ── DeepSeek Key 弹窗 ──────────────────────────────────────────────
 T["key.title"] = ["DeepSeek API Key"] * 11
+# v0.6.3：新增安全提示文案
+T["key.securityNote"] = [
+    "安全提示：Key 保存在本浏览器的 localStorage 中，提交 AI 任务时会以明文随请求发送给本服务。"
+    "请仅在信任的服务器上使用；通过 HTTP（非 HTTPS）访问时 Key 会在网络中明文传输。",
+    "安全提示：Key 保存在本瀏覽器的 localStorage 中，提交 AI 工作時會以明文隨請求傳送給本服務。"
+    "請僅在信任的伺服器上使用；透過 HTTP（非 HTTPS）存取時 Key 會在網路中明文傳輸。",
+    "Security note: the key is kept in this browser's localStorage and sent in clear text with the "
+    "request when you submit an AI job. Use it only on servers you trust; over plain HTTP the key "
+    "travels unencrypted.",
+    "セキュリティ注意：Key はこのブラウザーの localStorage に保存され、AI ジョブ送信時に平文で "
+    "リクエストとともに送信されます。信頼できるサーバーでのみ使用してください。HTTP（非 HTTPS）"
+    "経由では Key は暗号化されずにネットワークを流れます。",
+    "보안 참고: Key는 이 브라우저의 localStorage에 저장되며 AI 작업을 제출할 때 "
+    "평문으로 요청과 함께 전송됩니다. 신뢰할 수 있는 서버에서만 사용하세요. "
+    "HTTP(비-HTTPS)로 접근하면 Key가 암호화되지 않은 채 네트워크를 통해 전송됩니다.",
+    "Примечание по безопасности: ключ хранится в localStorage вашего браузера и отправляется "
+    "открытым текстом вместе с запросом при запуске AI-задачи. Используйте только на доверенных "
+    "серверах; по HTTP (не HTTPS) ключ передаётся незашифрованным.",
+    "Note de sécurité : la clé est conservée dans le localStorage de votre navigateur et envoyée en "
+    "clair avec la requête lors d'une tâche d'intelligence artificielle. À n'utiliser que sur des serveurs de confiance ; "
+    "en HTTP (non HTTPS), la clé transite non chiffrée.",
+    "Nota de seguridad: la clave se guarda en el localStorage de tu navegador y se envía en claro "
+    "con la solicitud al enviar un trabajo de inteligencia artificial. Úsala solo en servidores de confianza; por HTTP "
+    "(no HTTPS) la clave viaja sin cifrar.",
+    "Sicherheitshinweis: Der Schlüssel wird im localStorage deines Browsers gespeichert und beim "
+    "Absenden eines AI-Auftrags unverschlüsselt mit der Anfrage gesendet. Nur auf vertrauenswürdigen "
+    "Servern verwenden; über HTTP (nicht HTTPS) wird der Schlüssel unverschlüsselt übertragen.",
+    "Observação de segurança: a chave fica no localStorage do seu navegador e é enviada em texto "
+    "claro com a requisição ao enviar um trabalho de inteligência artificial. Use-a apenas em servidores confiáveis; "
+    "via HTTP (não HTTPS) a chave trafega sem criptografia.",
+    "Nota di sicurezza: la chiave resta nel localStorage del browser e viene inviata in chiaro "
+    "con la richiesta quando invii un job di intelligenza artificiale. Usala solo su server fidati; via HTTP (non HTTPS) "
+    "la chiave transita non cifrata.",
+]
 T["key.needKey"] = [
     "AI 摘要 / 翻译 / 转 Markdown 需要 DeepSeek Key（{link}）。"
     "Key 仅保存在你浏览器的 localStorage，并只在你提交 AI 任务时随请求发送给本服务。",
@@ -305,6 +339,26 @@ T["toast.rescanned"] = [
     "환경을 다시 검사했습니다", "Окружение перепроверено", "Environnement réanalysé",
     "Entorno reexplorado", "Umgebung neu gescannt", "Ambiente verificado novamente",
     "Ambiente ricontrollato",
+]
+# v0.6.3：下载票据 / 访问令牌相关文案
+T["toast.downloadFailed"] = [
+    "下载失败：{detail}", "下載失敗：{detail}", "Download failed: {detail}",
+    "ダウンロードに失敗しました：{detail}", "다운로드하지 못했습니다: {detail}",
+    "Не удалось скачать: {detail}", "Échec du téléchargement : {detail}",
+    "Error al descargar: {detail}", "Download fehlgeschlagen: {detail}",
+    "Falha no download: {detail}", "Download non riuscito: {detail}",
+]
+T["token.prompt"] = [
+    "本服务器需要访问令牌，请输入：", "本伺服器需要存取權杖，請輸入：",
+    "This server requires an access token. Please enter it:",
+    "このサーバーにはアクセストークンが必要です。入力してください：",
+    "이 서버에는 액세스 토큰이 필요합니다. 입력하세요:",
+    "Для этого сервера требуется токен доступа. Введите его:",
+    "Ce serveur nécessite un jeton d'accès. Veuillez le saisir :",
+    "Este servidor requiere un token de acceso. Introdúcelo:",
+    "Dieser Server erfordert ein Zugriffstoken. Bitte eingeben:",
+    "Este servidor requer um token de acesso. Insira-o:",
+    "Questo server richiede un token di accesso. Inseriscilo:",
 ]
 
 # ── 任务状态 ───────────────────────────────────────────────────────

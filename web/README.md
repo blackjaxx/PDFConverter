@@ -128,8 +128,17 @@ Web 版本身就是**可安装的 PWA**——安卓 Chrome 访问后会提示「
 | `PDFCONV_UPLOAD_LIMIT_MB` | `100` | 单次上传总大小上限 |
 | `PDFCONV_MAX_CONCURRENT` | `2` | 同时执行的转换任务数 |
 | `PDFCONV_ACCESS_TOKEN` | 空 | 设置后所有 API 需携带 `X-Access-Token` 头（公网部署建议开启） |
+| `PDFCONV_JOB_TTL_HOURS` | `24` | 已结束任务的保留时长（小时），`0` 表示不自动清理 |
+| `PDFCONV_MAX_DISK_GB` | `5` | 输出目录磁盘配额（GB），超限时拒绝新任务；`0` 表示不限制 |
+| `PDFCONV_CLEANUP_INTERVAL` | `600` | 清理任务的检查间隔（秒） |
+| `PDFCONV_TOOL_TIMEOUT` | `600` | 单个外部命令的超时（秒） |
 | `DEEPSEEK_API_KEY` | 空 | 服务端 AI Key（设置后前端无需再填） |
 | `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL` | 官方 / deepseek-chat | AI 接口配置 |
+
+> **长跑部署提示**：任务与产物此前只增不减，`data/` 会无限膨胀直到写满磁盘。
+> 现在默认 24 小时后自动清理已结束任务，且输出目录超过 5 GB 时新任务会返回
+> `507 Insufficient Storage`。请按实际情况调整 `PDFCONV_JOB_TTL_HOURS` 与
+> `PDFCONV_MAX_DISK_GB`；也可用 `GET /api/storage` 查看当前占用。
 
 ## API 一览
 
@@ -141,14 +150,53 @@ Web 版本身就是**可安装的 PWA**——安卓 Chrome 访问后会提示「
 | GET | `/api/jobs` | 任务快照（按创建时间倒序） |
 | GET | `/api/jobs/{id}` | 单个任务 |
 | GET | `/api/events` | SSE 实时任务流（15s 心跳） |
-| GET | `/manifest.webmanifest` | PWA manifest（可选 `?lang=` 指定语言，默认 zh-CN） |
-| GET | `/api/jobs/{id}/files/{name}` | 下载输出文件 |
+| GET | `/api/manifest.webmanifest` | PWA manifest（可选 `?lang=` 指定语言，默认 zh-CN） |
+| GET | `/api/jobs/{id}/files/{name}` | 下载输出文件（需令牌头） |
+| GET | `/api/jobs/{id}/files/{name}/ticketed` | 签发一次性下载票据（5 分钟有效） |
+| GET | `/api/download/{ticket}` | 凭票据下载（无需令牌头） |
+| GET | `/api/storage` | 磁盘占用与配额状态 |
 | DELETE | `/api/jobs/{id}` | 移除任务（同时删除其文件） |
 | POST | `/api/jobs/{id}/retry` | 以原参数重试 |
 | POST | `/api/jobs/clear-completed` / `clear-all` | 批量清理 |
 
+> **访问令牌**：设置 `PDFCONV_ACCESS_TOKEN` 后，除 `/api/download/{ticket}` 外的
+> 所有 `/api/*` 请求都需携带 `X-Access-Token` 头。
+> ⚠️ `?token=` 查询参数**不再被接受**（URL 会进 access log 与浏览器历史）。
+
 ## 安全提示
 
-- 公网部署务必设置 `PDFCONV_ACCESS_TOKEN`，并置于反向代理（HTTPS）之后。
+### 已内置的防护（v0.6.3）
+
+| 机制 | 说明 |
+|---|---|
+| 访问令牌 | 设置 `PDFCONV_ACCESS_TOKEN` 后所有 `/api/*` 需带 `X-Access-Token` 头；用常量时间比较防时序侧信道 |
+| 下载票据 | 下载走 5 分钟有效的一次性票据，避免把令牌写进 URL |
+| CSP | `default-src 'self'`，禁止外部脚本、eval、`object-src 'none'`、`frame-ancestors 'none'` |
+| 其他响应头 | `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer` |
+| 磁盘配额 | 输出目录超 `PDFCONV_MAX_DISK_GB` 时拒绝新任务（返回 507） |
+| 任务 TTL | 已结束任务超 `PDFCONV_JOB_TTL_HOURS` 自动清理 |
+| 子进程超时 | 单个 CLI 命令最多跑 `PDFCONV_TOOL_TIMEOUT` 秒 |
+
+### 部署建议
+
+- **公网部署务必设置 `PDFCONV_ACCESS_TOKEN`**，并置于反向代理（HTTPS）之后。
+  未设置时服务**完全开放**，启动日志会打印醒目告警。
 - 服务会处理任意上传文件，CLI 工具历史上有过解析漏洞 CVE；请勿在无隔离的主机上对不可信用户开放。更严格的场景建议给容器加 `read_only`、限制 CPU/内存，或使用 gVisor 等沙箱运行时。
-- 输出文件保存在数据卷中，直到用户移除对应任务；如需自动过期，可在 `data/outputs` 上挂定时清理。
+- 输出文件默认保留 24 小时（`PDFCONV_JOB_TTL_HOURS`），可按需调整。
+- 用 `GET /api/storage` 查看当前磁盘占用与配额状态。
+
+### 关于 API Key
+
+AI 功能需要 DeepSeek API Key。Web 版有两种提供方式：
+
+1. **服务端环境变量 `DEEPSEEK_API_KEY`**（推荐）——Key 不经过浏览器，所有用户共用。
+2. **前端输入**——Key 存在浏览器 `localStorage`，提交 AI 任务时随请求发给本服务。
+
+第二种方式下，Key 会以**明文**在网络上传输（HTTP 下更是完全暴露），且理论上可被 XSS 读取。
+因此：
+
+- 务必使用 **HTTPS**；
+- 服务端已配置 CSP 限制脚本来源，作为 XSS 的缓解；
+- 界面在 Key 输入框里也会明确提示这一点。
+
+更严格的做法是只用服务端环境变量，不让前端接触 Key。

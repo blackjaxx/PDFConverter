@@ -7,6 +7,7 @@ import argparse
 import asyncio
 import faulthandler
 import signal
+from contextlib import asynccontextmanager
 
 
 async def stack_dumper():
@@ -32,9 +33,17 @@ def main():
     from app.main import app
 
     if args.dump_signal:
-        @app.on_event("startup")
-        async def _start_stack_dumper():
-            asyncio.create_task(stack_dumper())
+        # v0.6.3：`@app.on_event("startup")` 在 FastAPI 0.93 起已废弃。
+        # 这里包装已有的 lifespan，在其之后追加任务栈转储协程。
+        original_lifespan = app.router.lifespan_context
+
+        @asynccontextmanager
+        async def lifespan_with_dumper(app):
+            async with original_lifespan(app) as state:
+                asyncio.create_task(stack_dumper())
+                yield state
+
+        app.router.lifespan_context = lifespan_with_dumper
 
     uvicorn.run(app, host="127.0.0.1", port=args.port)
 
