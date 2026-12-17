@@ -199,6 +199,71 @@ final class ConversionErrorDescriptionTests: XCTestCase {
     }
 }
 
+/// 测试 `ConversionType.outputSuffix` —— 产物文件名后缀的唯一来源。
+///
+/// v0.6.1 修复：桌面版此前用 `_\(rawValue)` 做后缀（`报告_rotatePDF.pdf`），
+/// Web 版用语义名（`报告_rotated.pdf`），两端产物名不一致。现在两端共用
+/// 同一份定义，本测试锁定桌面端这侧的取值。
+///
+/// 另有一个跨语言校验脚本 `Scripts/verify_output_suffix.py`，
+/// 负责比对 Swift 与 Python 两侧的定义是否一致。
+final class OutputSuffixTests: XCTestCase {
+
+    /// 各类型的预期后缀。改动命名规则时必须同步更新这里，
+    /// 以及 Web 端 `web/app/catalog.py` 的 `OUTPUT_SUFFIX`。
+    private let expected: [ConversionType: String] = [
+        .pdfToPNG: "", .pdfToJPEG: "", .pdfToTIFF: "",
+        .pngToPDF: "_merged", .jpegToPDF: "_merged",
+        .pdfToText: "_text",
+        .wordToPDF: "", .excelToPDF: "", .pptToPDF: "",
+        .pdfToWord: "", .pdfToExcel: "", .htmlToPDF: "",
+        .compressPDF: "_compressed",
+        .mergePDF: "_merged",
+        .splitPDF: "_split",
+        .rotatePDF: "_rotated",
+        .watermarkPDF: "_watermarked",
+        .encryptPDF: "_encrypted",
+        .decryptPDF: "_decrypted",
+        .ocrSearchablePDF: "_ocr",
+        .pdfAISummary: "_summary",
+        .pdfAITranslate: "_translated",
+        .pdfAIToMarkdown: "_md",
+    ]
+
+    func testAllTypesHaveExpectedSuffix() {
+        for (type, suffix) in expected {
+            XCTAssertEqual(type.outputSuffix, suffix,
+                           "\(type.rawValue) 的产物后缀应为 \(suffix.isEmpty ? "(空)" : suffix)")
+        }
+    }
+
+    /// 所有 23 种转换类型都必须有定义，避免新增类型时漏配后缀。
+    func testEveryTypeIsCovered() {
+        XCTAssertEqual(Set(expected.keys), Set(ConversionType.allCases),
+                       "outputSuffix 测试未覆盖全部转换类型")
+    }
+
+    /// 后缀不得含路径分隔符或非法字符——它会被拼进文件名。
+    func testSuffixContainsNoPathSeparators() {
+        for type in ConversionType.allCases {
+            let suffix = type.outputSuffix
+            XCTAssertFalse(suffix.contains("/"), "\(type.rawValue) 后缀含 '/'")
+            XCTAssertFalse(suffix.contains("\\"), "\(type.rawValue) 后缀含 '\\'")
+            XCTAssertFalse(suffix.contains(".."), "\(type.rawValue) 后缀含 '..'")
+        }
+    }
+
+    /// 回归测试：桌面版曾产出 `报告_rotatePDF.pdf` 这类带类型名的后缀。
+    func testNoRawValueBasedSuffix() {
+        XCTAssertNotEqual(ConversionType.rotatePDF.outputSuffix,
+                          "_\(ConversionType.rotatePDF.rawValue)",
+                          "旋转后缀不应再使用 rawValue")
+        XCTAssertNotEqual(ConversionType.mergePDF.outputSuffix,
+                          "_\(ConversionType.mergePDF.rawValue)",
+                          "合并后缀不应再使用 rawValue")
+    }
+}
+
 /// 测试 OfficeAutomationEngine 的 AppleScript 路径转义
 final class AppleScriptEscapeTests: XCTestCase {
 

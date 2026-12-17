@@ -1,0 +1,45 @@
+# ruff 配置 —— PDFConverter Web 版
+#
+# v0.6.3 新增。
+#
+# 设计原则：
+#  - 只开 **pycodestyle errors (E) + pyflakes (F) + isort (I)** 三组，
+#    不开格式类规则（formatter）。理由：格式化会产生大量无关 diff，
+#    对 fork / 二次开发的贡献者不友好；把「有没有 bug」和「怎么排版」分开。
+#  - E501（行太长）放宽到 100 —— 项目里有大量中文注释与长字符串。
+#  - E741（模糊变量名 l/I/O）放宽到 warning 级。
+
+target-version = "py312"
+line-length = 100
+
+# 只检查这些目录
+include = ["web/app/**/*.py", "web/scripts/**/*.py", "web/tests/**/*.py", "Scripts/*.py"]
+exclude = [
+    ".build",
+    ".venv",
+    "venv",
+    "web/data",
+    "web/.pytest_tmp",
+    "__pycache__",
+]
+
+[lint]
+# E = pycodestyle（只取错误级）, F = pyflakes, I = isort
+select = ["E", "F", "I"]
+ignore = [
+    "E501",    # 行长由 formatter 管；项目有大量中文注释
+    "E741",    # 模糊变量名：lambda 里用 l/I 很常见
+    "E402",    # 模块级 import 不在顶部：配置模块需要先设环境变量
+]
+
+[lint.per-file-ignores]
+# 测试文件允许更宽松
+"web/tests/*" = ["E402", "F401"]
+"web/scripts/*" = ["E402"]
+# verify_*.py 是独立脚本，argparse 风格
+"Scripts/*" = ["E402"]
+
+[lint.isort]
+known-first-party = ["app"]
+# 与项目现有风格一致：import 块后留 1 个空行
+lines-after-imports = 1

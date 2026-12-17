@@ -12,10 +12,7 @@ import argparse
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
-
 
 # Tool name → (subdir)
 TOOLS = [
@@ -118,7 +115,6 @@ def resolve_dep(dep, binary):
                 return candidate.resolve()
 
         # 2) Homebrew 兜底：常规搜索路径
-        rel_name = rel.split("/")[-1] if "/" in rel else rel
         for sys_root in [
             "/opt/homebrew/lib",
             "/usr/local/lib",
