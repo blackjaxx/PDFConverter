@@ -3,3 +3,7 @@ data/
 __pycache__/
 *.pyc
 server.log
+
+# pytest
+.pytest_tmp/
+.pytest_cache/

@@ -6,7 +6,6 @@ from dataclasses import dataclass
 
 from .config import TOOL_TIMEOUT
 
-
 class ConversionError(Exception):
     """对应桌面版 ConversionError：message 给用户看，details 是完整技术信息。"""
 
