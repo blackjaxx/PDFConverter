@@ -1,43 +1,96 @@
 """FastAPI 入口 —— 路由、上传、SSE、静态页面。"""
 import asyncio
+import hmac
 import json
+import os
 import re
+import secrets
+import shutil
+import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Optional
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .catalog import CATEGORIES, TYPES_BY_KEY, category_name_key, type_brief
-from .config import ACCESS_TOKEN, DATA_DIR, DEEPSEEK_API_KEY, OUTPUT_DIR, UPLOAD_LIMIT_MB, WEB_DIR
+from .config import (
+    ACCESS_TOKEN,
+    DATA_DIR,
+    DEEPSEEK_API_KEY,
+    JOB_TTL_HOURS,
+    MAX_DISK_GB,
+    OUTPUT_DIR,
+    UPLOAD_LIMIT_MB,
+    WEB_DIR,
+)
 from .orchestrator import orchestrator
 from .tools import INSTALL_INFO, find_tool
 
-app = FastAPI(title="PDF Converter Web", version="1.0.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """应用生命周期 —— 取代已废弃的 `@app.on_event("startup"/"shutdown")`。
+
+    FastAPI 0.93 起 `on_event` 被标记为废弃，未来版本会移除；
+    官方推荐用 lifespan 上下文管理器。
+    """
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    # 未设置访问令牌时给出醒目告警 —— 服务会**完全开放**，
+    # 公网部署时任何人都能上传文件、消耗服务器资源。
+    if not ACCESS_TOKEN:
+        print(
+            "\n"
+            "  ╔══════════════════════════════════════════════════════╗\n"
+            "  ║  警告：未设置 PDFCONV_ACCESS_TOKEN，服务完全开放！      ║\n"
+            "  ║  任何人都可以上传文件并消耗服务器资源。                ║\n"
+            "  ║  公网部署请务必设置该环境变量。                        ║\n"
+            "  ╚══════════════════════════════════════════════════════╝\n",
+            flush=True,
+        )
+
+    orchestrator.start()
+    try:
+        yield
+    finally:
+        await orchestrator.stop()
+
+
+app = FastAPI(title="PDF Converter Web", version="1.0.0", lifespan=lifespan)
+
+
+# ── 下载票据（v0.6.3）──
+#
+# 前端的下载链接是普通 `<a href>`，无法带自定义请求头，
+# 而令牌走的是 `X-Access-Token` 头。这里用短时效一次性票据中转。
+DOWNLOAD_TICKETS: dict[str, dict] = {}
+DOWNLOAD_TICKET_TTL = 300   # 5 分钟
 
 
 # ── 可选访问令牌 ──
 
 async def require_token(request: Request):
+    """校验访问令牌（设置了 `PDFCONV_ACCESS_TOKEN` 时才生效）。
+
+    v0.6.3 加固：
+    - 用 `secrets.compare_digest` 而非 `!=` 比较，避免时序侧信道
+      （`!=` 会在首个不匹配字符处提前返回，攻击者可逐字节试探）
+    - 令牌只从 `X-Access-Token` 头读取，不再接受 `?token=` 查询参数——
+      URL 会被写进 access log、反向代理日志与浏览器历史
+    """
     if not ACCESS_TOKEN:
         return
-    token = request.headers.get("X-Access-Token") or request.query_params.get("token")
-    if token != ACCESS_TOKEN:
+
+    token = request.headers.get("X-Access-Token")
+    if not token:
+        raise HTTPException(status_code=401, detail="缺少访问令牌（X-Access-Token 头）")
+
+    # 常量时间比较：无论是否匹配，耗时都相同
+    if not hmac.compare_digest(token, ACCESS_TOKEN):
         raise HTTPException(status_code=401, detail="访问令牌无效")
-
-
-@app.on_event("startup")
-async def startup():
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    orchestrator.start()
-
-
-@app.on_event("shutdown")
-async def shutdown():
-    await orchestrator.stop()
 
 
 # ── 工具与类型目录 ──
@@ -90,6 +143,23 @@ def _sanitize(name: str) -> str:
     return name[:150]
 
 
+def _unique_name(name: str, used: set[str]) -> str:
+    """生成不与已用文件名冲突的安全名。
+
+    v0.6.1 修复：此前 `_sanitize` 不做去重，用户从不同目录各选一个
+    `合同.pdf` 合并时，第二个文件会直接覆盖第一个——而 `mergePDF` 的
+    「至少 2 个文件」校验是在上传**前**用原始 file_list 判定的，所以会
+    顺利通过校验，直到合并时才缺文件。重名时追加 `(2)`、`(3)` 序号。
+    """
+    if name not in used:
+        return name
+    stem, ext = os.path.splitext(name)
+    i = 2
+    while f"{stem}({i}){ext}" in used:
+        i += 1
+    return f"{stem}({i}){ext}"
+
+
 @app.post("/api/jobs")
 async def create_job(request: Request,
                      type: str = Form(...),
@@ -101,6 +171,14 @@ async def create_job(request: Request,
         raise HTTPException(400, "未知的转换类型")
     if not files or not files[0].filename:
         raise HTTPException(400, "请选择文件")
+
+    # v0.6.3：磁盘配额检查 —— 超过配额时拒绝新任务并提示清理，
+    # 避免长跑服务把磁盘写满（任务与产物此前只增不减）。
+    if orchestrator.disk_quota_exceeded():
+        used_gb = orchestrator.disk_usage_bytes() / (1024 ** 3)
+        raise HTTPException(
+            507,  # Insufficient Storage
+            f"服务器存储空间不足（已用 {used_gb:.1f} GB），请清理历史任务后重试")
 
     file_list = [f for f in files if f.filename]
     # 扩展名前置校验：给出清晰错误，而不是让转换引擎在半路失败
@@ -130,20 +208,30 @@ async def create_job(request: Request,
     total = 0
     saved: list[Path] = []
     names: list[str] = []
-    for f in file_list:
-        safe = _sanitize(f.filename)
-        dest = inputs_dir / safe
-        size = 0
-        with dest.open("wb") as w:
-            while chunk := await f.read(1024 * 1024):
-                size += len(chunk)
-                total += size  # 所有文件累计
-                if total > limit:
-                    w.close()
-                    raise HTTPException(413, f"上传超过大小限制（{UPLOAD_LIMIT_MB} MB）")
-                w.write(chunk)
-        saved.append(dest)
-        names.append(safe)
+    used_names: set[str] = set()
+    try:
+        for f in file_list:
+            safe = _unique_name(_sanitize(f.filename), used_names)
+            used_names.add(safe)
+            dest = inputs_dir / safe
+            with dest.open("wb") as w:
+                while chunk := await f.read(1024 * 1024):
+                    # v0.6.1 修复：此处必须累加「本次块大小」len(chunk)。
+                    # 原写法 `total += size` 累加的是文件的累计字节数，
+                    # 使总量呈三角数增长——设置 100MB 上限时实际写入 14MB
+                    # 就触发 413（单文件小于 1MB 时只有一个 chunk 不触发，
+                    # 所以小文件测试无法暴露此问题）。
+                    total += len(chunk)
+                    if total > limit:
+                        raise HTTPException(413, f"上传超过大小限制（{UPLOAD_LIMIT_MB} MB）")
+                    w.write(chunk)
+            saved.append(dest)
+            names.append(safe)
+    except HTTPException:
+        # 超限时已写入的半截文件与 job 目录会变成永不回收的孤儿，
+        # 这里一并清理，避免磁盘泄漏。
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise
 
     job = orchestrator.enqueue(type, t.display, names, params_dict, saved, job_id=job_id)
     return JSONResponse({"id": job.id, "status": job.status})
@@ -152,6 +240,24 @@ async def create_job(request: Request,
 @app.get("/api/jobs")
 async def list_jobs(_: None = Depends(require_token)):
     return orchestrator.snapshot()
+
+
+@app.get("/api/storage")
+async def storage_status(_: None = Depends(require_token)):
+    """返回存储占用与配额状态。
+
+    v0.6.3 新增：让运维/用户能直观看到服务器还剩多少空间，
+    以及为什么新任务被拒绝（存储配额已满）。
+    """
+    used = orchestrator.disk_usage_bytes()
+    return {
+        "usedBytes": used,
+        "usedGB": round(used / (1024 ** 3), 3),
+        "quotaGB": MAX_DISK_GB,
+        "exceeded": orchestrator.disk_quota_exceeded(),
+        "jobCount": len(orchestrator.jobs),
+        "ttlHours": JOB_TTL_HOURS,
+    }
 
 
 @app.get("/api/jobs/{job_id}")
@@ -187,11 +293,57 @@ async def retry_job(job_id: str, _: None = Depends(require_token)):
 
 
 @app.get("/api/jobs/{job_id}/files/{name}")
-async def download(job_id: str, name: str, _: None = Depends(require_token)):
+async def download(job_id: str, name: str, request: Request,
+                   _: None = Depends(require_token)):
     path = orchestrator.job_output_file(job_id, name)
     if not path:
         raise HTTPException(404, "文件不存在或任务未完成")
     return FileResponse(path, filename=name)
+
+
+@app.get("/api/jobs/{job_id}/files/{name}/ticketed")
+async def download_ticketed(job_id: str, name: str,
+                            _: None = Depends(require_token)):
+    """签发一次性下载票据。
+
+    v0.6.3：前端的下载链接是普通 `<a href>`，**无法携带自定义请求头**——
+    而访问令牌是通过 `X-Access-Token` 头传的。开启鉴权后下载会 401。
+
+    这里签发一个短时效（默认 5 分钟）、绑定具体文件的一次性票据，
+    前端用 `?ticket=xxx` 下载，避免把长期令牌写进 URL
+    （URL 会进浏览器历史与 access log）。
+    """
+    path = orchestrator.job_output_file(job_id, name)
+    if not path:
+        raise HTTPException(404, "文件不存在或任务未完成")
+
+    ticket = secrets.token_urlsafe(24)
+    DOWNLOAD_TICKETS[ticket] = {
+        "path": str(path),
+        "name": name,
+        "expires": time.time() + DOWNLOAD_TICKET_TTL,
+    }
+    # 顺手清掉过期票据，避免字典无限增长
+    now = time.time()
+    for k in [k for k, v in DOWNLOAD_TICKETS.items() if v["expires"] < now]:
+        DOWNLOAD_TICKETS.pop(k, None)
+
+    return {"ticket": ticket, "expiresIn": DOWNLOAD_TICKET_TTL}
+
+
+@app.get("/api/download/{ticket}")
+async def download_by_ticket(ticket: str):
+    """凭票据下载文件（无需令牌头）。"""
+    entry = DOWNLOAD_TICKETS.pop(ticket, None)
+    if not entry:
+        raise HTTPException(404, "下载票据无效或已过期")
+    if entry["expires"] < time.time():
+        raise HTTPException(410, "下载票据已过期")
+
+    path = Path(entry["path"])
+    if not path.exists():
+        raise HTTPException(404, "文件不存在")
+    return FileResponse(path, filename=entry["name"])
 
 
 # ── SSE 实时推送 ──
@@ -226,6 +378,41 @@ app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
 # 语言包目录额外挂载到 /lang：页面从 / 打开时，相对路径 lang/index.js 才不会 404
 # （从 /static/index.html 或本地 file:// 打开时仍走 /static/lang/，两条路径都可用）
 app.mount("/lang", StaticFiles(directory=WEB_DIR / "static" / "lang"), name="lang")
+
+
+# ── 安全响应头（v0.6.3）──
+#
+# 前端把 DeepSeek API Key 存在 localStorage 里，理论上任何 XSS 都能读走。
+# CSP 是最有效的缓解手段：它限制脚本只能来自同源，
+# 即便页面里被注入了 HTML，也无法执行外部脚本把 Key 发走。
+
+CSP = "; ".join([
+    "default-src 'self'",
+    # 页面里只有内联 <script>（前端是单文件），所以需要 unsafe-inline；
+    # 但仍然禁止外部脚本与 eval，挡住大部分注入手法
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self' data:",
+    # 前端不连任何外部服务（AI 请求由服务端代发）
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    # 禁止被嵌进 iframe（点击劫持）
+    "frame-ancestors 'none'",
+])
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """为所有响应添加安全头。"""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Content-Security-Policy", CSP)
+    return response
 
 
 @app.get("/")

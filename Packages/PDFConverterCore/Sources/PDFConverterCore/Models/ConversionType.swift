@@ -187,4 +187,43 @@ public enum ConversionType: String, CaseIterable, Codable, Identifiable, Sendabl
             return false
         }
     }
+
+    /// 产物文件名后缀（跨端共用的唯一命名来源）。
+    ///
+    /// v0.6.1 修复：此前桌面版 `PDFKitEngine` 用 `_\(rawValue)` 做后缀
+    /// （产出 `报告_rotatePDF.pdf`、`报告_mergePDF.pdf`），Web 版用语义名
+    /// （`报告_rotated.pdf`、`报告_merged.pdf`）——同一份文件在两端转出
+    /// 不同名字，破坏了「转换引擎与桌面版一一对应」的承诺。
+    ///
+    /// 现在把命名规则收敛到这里，桌面版与 Web 版共用同一份定义：
+    /// - Web 版对应实现在 `web/app/catalog.py` 的 `OUTPUT_SUFFIX`，
+    ///   两处必须保持同步（`Scripts/verify_output_suffix.py` 会校验）
+    /// - 命名沿用各平台已有的语义后缀风格（`_compressed` / `_rotated` /
+    ///   `_watermarked` / `_encrypted` …），与现有产物名保持兼容
+    ///
+    /// 约定：
+    /// - PDF → 图片由 Poppler 引擎按 `原名-页码.扩展名` 命名，无需后缀
+    /// - Office → PDF 输出与源文件同名但扩展名不同（`报告.docx` → `报告.pdf`），
+    ///   这是转换器的通用惯例，也与 Web 版既有行为一致
+    public var outputSuffix: String {
+        switch self {
+        case .pdfToPNG, .pdfToJPEG, .pdfToTIFF: return ""
+        case .pngToPDF, .jpegToPDF: return "_merged"
+        case .pdfToText: return "_text"
+        case .wordToPDF, .excelToPDF, .pptToPDF: return ""
+        case .pdfToWord, .pdfToExcel: return ""
+        case .htmlToPDF: return ""
+        case .compressPDF: return "_compressed"
+        case .mergePDF: return "_merged"
+        case .splitPDF: return "_split"
+        case .rotatePDF: return "_rotated"
+        case .watermarkPDF: return "_watermarked"
+        case .encryptPDF: return "_encrypted"
+        case .decryptPDF: return "_decrypted"
+        case .ocrSearchablePDF: return "_ocr"
+        case .pdfAISummary: return "_summary"
+        case .pdfAITranslate: return "_translated"
+        case .pdfAIToMarkdown: return "_md"
+        }
+    }
 }

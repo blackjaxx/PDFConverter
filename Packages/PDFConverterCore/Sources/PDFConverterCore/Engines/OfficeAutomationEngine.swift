@@ -90,10 +90,15 @@ public struct OfficeAutomationEngine: ConversionEngine {
         guard let bundleID = msOfficeBundleIDs[type] else { return nil }
         guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil else { return nil }
 
-        let outputPath = outputDir.appendingPathComponent(stem + "_converted.pdf").path
+        // v0.6.1 修复：此前用 `_converted.pdf`，与同文件内 LibreOffice 回退路径
+        // 产出的 `报告.pdf` 不一致，也与 Web 端（空后缀）不一致。
+        // 统一走 ConversionType.outputSuffix，Office → PDF 产出 `报告.pdf`
+        // （与源文件同名、扩展名不同，是转换器的通用惯例）。
+        let outputPath = outputDir
+            .appendingPathComponent(stem + type.outputSuffix + ".pdf")
+            .path
 
-        // AppleScript: 打开文件 → 导出为 PDF → 关闭（不保存原文件）
-        // 外层 try 捕获脚本级异常（如应用版本不兼容、文件打不开等）
+        // AppleScript: 打开文件 → 导出为 PDF → 关闭（不保存原文件）        // 外层 try 捕获脚本级异常（如应用版本不兼容、文件打不开等）
         //
         // v0.5.1 修复：之前的脚本把 `quoted form of` 用在 `POSIX file` 对象上
         // （该强制转换只对文本有效），且 Word 的参数标签写成了 `filename`
@@ -198,7 +203,10 @@ public struct OfficeAutomationEngine: ConversionEngine {
             return nil
         }
 
-        let outputPath = outputDir.appendingPathComponent(stem + "_converted.pdf").path
+        // v0.6.1 修复：与 MS Office 路径统一，改用 ConversionType.outputSuffix
+        let outputPath = outputDir
+            .appendingPathComponent(stem + type.outputSuffix + ".pdf")
+            .path
 
         let script = """
         try

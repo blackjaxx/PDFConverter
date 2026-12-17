@@ -54,23 +54,19 @@ final class AppLLMEngine: ConversionEngine, @unchecked Sendable {
 
         let outDir = context.job.outputDirectory ?? input.deletingLastPathComponent()
         let stem = input.deletingPathExtension().lastPathComponent
-        let suffix: String = {
-            switch context.job.type {
-            case .pdfAISummary: return "_summary"
-            case .pdfAITranslate: return "_translated"
-            case .pdfAIToMarkdown: return "_md"
-            default: return "_ai"
-            }
-        }()
-        let out = outDir.appendingPathComponent(stem + suffix).appendingPathExtension(ext)
-        if FileManager.default.fileExists(atPath: out.path) {
-            try FileManager.default.removeItem(at: out)
-        }
+        // v0.6.1：后缀改由 ConversionType.outputSuffix 统一提供，
+        // 与 Web 版共用同一份定义，避免两端产物名漂移。
+        let suffix = context.job.type.outputSuffix
+        // v0.6.2：先写临时文件，成功后再原子替换 ——
+        // AI 请求失败时用户原有的摘要文件不会被提前删掉。
+        let finalOut = outDir.appendingPathComponent(stem + suffix).appendingPathExtension(ext)
+        let out = try context.makeTempOutputURL(suffix: suffix, extension: ext)
         try result.write(to: out, atomically: true, encoding: .utf8)
+        try context.commitOutput(out, to: finalOut)
 
         var logs = "DeepSeek model: \(snapshot.model)"
         if truncated { logs += "\n（原文已截断至 \(maxChars) 字符）" }
-        return ConversionResult(outputURLs: [out], logs: logs)
+        return ConversionResult(outputURLs: [finalOut], logs: logs)
     }
 
     /// 根据转换类型生成不同的系统提示词（system prompt）和用户提示词（user prompt）。

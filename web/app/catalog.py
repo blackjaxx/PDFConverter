@@ -181,6 +181,52 @@ TYPES: list[ConversionType] = [
 TYPES_BY_KEY = {t.key: t for t in TYPES}
 
 
+# 产物文件名后缀（跨端共用的唯一命名来源）
+#
+# v0.6.1 修复：此前 Web 版各处硬编码后缀（"_merged" / "_rotated" …），
+# 桌面版用 `_\(rawValue)`（"_mergePDF" / "_rotatePDF" …），同一份文件在两端
+# 转出不同名字。现在两边共用同一份定义：
+#   · Swift 侧：`ConversionType.outputSuffix`
+#     （Packages/PDFConverterCore/Sources/PDFConverterCore/Models/ConversionType.swift）
+#   · Python 侧：本表
+# 两处必须保持同步，由 `Scripts/verify_output_suffix.py` 校验。
+#
+# 约定：
+#   · PDF → 图片由 Poppler 按 `原名-页码.扩展名` 命名，无需后缀
+#   · Office → PDF 输出与源文件同名但扩展名不同（`报告.docx` → `报告.pdf`），
+#     是转换器的通用惯例，也与 Web 版既有行为一致
+OUTPUT_SUFFIX: dict[str, str] = {
+    "pdfToPNG": "",
+    "pdfToJPEG": "",
+    "pdfToTIFF": "",
+    "pngToPDF": "_merged",
+    "jpegToPDF": "_merged",
+    "pdfToText": "_text",
+    "wordToPDF": "",
+    "excelToPDF": "",
+    "pptToPDF": "",
+    "pdfToWord": "",
+    "pdfToExcel": "",
+    "htmlToPDF": "",
+    "compressPDF": "_compressed",
+    "mergePDF": "_merged",
+    "splitPDF": "_split",
+    "rotatePDF": "_rotated",
+    "watermarkPDF": "_watermarked",
+    "encryptPDF": "_encrypted",
+    "decryptPDF": "_decrypted",
+    "ocrSearchablePDF": "_ocr",
+    "pdfAISummary": "_summary",
+    "pdfAITranslate": "_translated",
+    "pdfAIToMarkdown": "_md",
+}
+
+
+def output_suffix(type_key: str) -> str:
+    """取该类型的产物文件名后缀；未知类型返回空串。"""
+    return OUTPUT_SUFFIX.get(type_key, "")
+
+
 def type_brief(t: ConversionType, tool_status: dict[str, bool], has_server_key: bool) -> dict[str, Any]:
     """序列化为前端所需的类型描述（含可用性判断，对应 isBackendAvailable）。
 

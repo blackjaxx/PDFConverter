@@ -28,12 +28,15 @@ final class AppWebKitEngine: ConversionEngine, @unchecked Sendable {
         }
         let html = try String(contentsOf: input, encoding: .utf8)
         let baseURL = input.deletingLastPathComponent()
-        let out = try context.makeOutputURL(suffix: "", extension: "pdf")
+        // v0.6.2：先写临时文件，成功后再原子替换
+        let finalOut = try context.makeOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
+        let out = try context.makeTempOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
 
         let pdfData = try await renderPDF(html: html, baseURL: baseURL)
 
         try pdfData.write(to: out)
-        return ConversionResult(outputURLs: [out])
+        try context.commitOutput(out, to: finalOut)
+        return ConversionResult(outputURLs: [finalOut])
     }
 
     /// 使用 `withCheckedThrowingContinuation` 将 WKWebView 的回调式 API

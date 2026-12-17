@@ -19,6 +19,11 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# HTML → PDF：下载 Chromium 及其系统依赖
+# v0.6.1 修复：此前缺失此步骤，容器内「网页 → PDF」必然报 ToolMissing: playwright。
+# --with-deps 会一并装上 Chromium 运行所需的共享库（libnss3 / libatk 等）。
+RUN playwright install --with-deps chromium
+
 COPY app ./app
 COPY static ./static
 

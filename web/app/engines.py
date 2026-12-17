@@ -11,7 +11,6 @@
 - Playwright     ← AppWebKitEngine（HTML→PDF）
 - DeepSeek       ← AppLLMEngine（AI 摘要 / 翻译 / Markdown）
 """
-import asyncio
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,8 +21,9 @@ try:                      # PyMuPDF >= 1.26 推荐新包名
 except ImportError:
     import fitz
 
+from .catalog import output_suffix
 from .config import DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL
-from .tools import ConversionError, ToolMissing, require_tool, run_checked, run_tool
+from .tools import ConversionError, ToolMissing, require_tool, run_checked
 
 ProgressFn = Callable[[float], Awaitable[None]]
 
@@ -113,7 +113,7 @@ async def _poppler_pdf_to_images(ctx: JobContext) -> list[Path]:
 async def _poppler_pdf_to_text(ctx: JobContext) -> list[Path]:
     input = _need_input(ctx, "PDF")
     pdftotext = require_tool("pdftotext")
-    out = ctx.output(_stem(input), "_text", "txt")
+    out = ctx.output(_stem(input), output_suffix(ctx.type), "txt")
     args: list[str] = []
     rng = ctx.page_range()
     if rng:
@@ -136,7 +136,7 @@ async def _qpdf_split(ctx: JobContext) -> list[Path]:
     input = _need_input(ctx, "PDF")
     qpdf = require_tool("qpdf")
     stem = _stem(input)
-    out = ctx.output(stem, "_split", "pdf")
+    out = ctx.output(stem, output_suffix(ctx.type), "pdf")
     await run_checked([qpdf, "--split-pages", str(input), str(out)])
     # 只收集拆分产物，排除命名基底（桌面版 v0.5.1 同款修正）
     outputs = sorted(out.parent.glob(f"{stem}_split-*.pdf"), key=lambda p: p.name)
@@ -159,7 +159,7 @@ async def _qpdf_crypt(ctx: JobContext, encrypt: bool) -> list[Path]:
     password = ctx.param("password") or ""
     if not password:
         raise ConversionError("请设置密码")
-    suffix = "_encrypted" if encrypt else "_decrypted"
+    suffix = output_suffix("encryptPDF" if encrypt else "decryptPDF")
     out = ctx.output(_stem(input), suffix, "pdf")
     if encrypt:
         args = [qpdf, "--encrypt", password, password, "256", "--", str(input), str(out)]
@@ -175,7 +175,7 @@ async def _gs_compress(ctx: JobContext) -> list[Path]:
     input = _need_input(ctx, "PDF")
     gs = require_tool("gs")
     level = ctx.param("compressionLevel", "ebook")
-    out = ctx.output(_stem(input), "_compressed", "pdf")
+    out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
     args = ["-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.4", f"-dPDFSETTINGS=/{level}",
             "-dNOPAUSE", "-dQUIET", "-dBATCH", f"-sOutputFile={out}", str(input)]
     await run_checked([gs] + args)
@@ -191,7 +191,7 @@ async def _fitz_merge(ctx: JobContext) -> list[Path]:
     for path in ctx.inputs:
         with fitz.open(path) as doc:
             merged.insert_pdf(doc)
-    out = ctx.output(_stem(ctx.inputs[0]), "_merged", "pdf")
+    out = ctx.output(_stem(ctx.inputs[0]), output_suffix(ctx.type), "pdf")
     merged.save(str(out))
     merged.close()
     return [out]
@@ -209,7 +209,7 @@ async def _fitz_image_to_pdf(ctx: JobContext) -> list[Path]:
             pix = None
         except Exception as e:
             raise ConversionError(f"无法读取图片: {img.name}", details=str(e))
-    out = ctx.output(_stem(images[0]), "_merged", "pdf")
+    out = ctx.output(_stem(images[0]), output_suffix(ctx.type), "pdf")
     doc.save(str(out))
     doc.close()
     return [out]
@@ -222,7 +222,7 @@ async def _fitz_rotate(ctx: JobContext) -> list[Path]:
     with fitz.open(input) as doc:
         for page in doc:
             page.set_rotation((page.rotation + degrees) % 360)
-        out = ctx.output(_stem(input), "_rotated", "pdf")
+        out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
         doc.save(str(out))
     return [out]
 
@@ -241,7 +241,7 @@ async def _fitz_watermark(ctx: JobContext) -> list[Path]:
             page.insert_textbox(box, text, fontsize=24, fontname=fontname,
                                 color=(0.5, 0.5, 0.5), fill_opacity=0.35,
                                 align=fitz.TEXT_ALIGN_CENTER)
-        out = ctx.output(_stem(input), "_watermarked", "pdf")
+        out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
         doc.save(str(out))
     return [out]
 
@@ -265,7 +265,7 @@ async def _soffice_convert(ctx: JobContext) -> list[Path]:
                               details=f"LibreOffice 转换未产出 .{target}，请确认文件可被 LibreOffice 打开")
     outs = []
     for f in outputs:
-        dest = ctx.output(_stem(input), "", target)
+        dest = ctx.output(_stem(input), output_suffix(ctx.type), target)
         shutil.move(str(f), dest)
         outs.append(dest)
     return outs
@@ -300,7 +300,7 @@ async def _tesseract_ocr(ctx: JobContext) -> list[Path]:
         with fitz.open(pdf_path) as d:
             merged.insert_pdf(d)
         await ctx.set_progress(0.1 + 0.8 * (i + 1) / total)
-    out = ctx.output(stem, "_ocr", "pdf")
+    out = ctx.output(stem, output_suffix(ctx.type), "pdf")
     merged.save(str(out))
     merged.close()
     await ctx.set_progress(0.9)
@@ -316,7 +316,7 @@ async def _playwright_html_to_pdf(ctx: JobContext) -> list[Path]:
         raise ToolMissing("playwright",
                           "pip install playwright && playwright install chromium")
     input = _need_input(ctx, "HTML 文件")
-    out = ctx.output(_stem(input), "", "pdf")
+    out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
     async with async_playwright() as p:
         browser = await p.chromium.launch()
         page = await browser.new_page()
@@ -332,22 +332,19 @@ async def _playwright_html_to_pdf(ctx: JobContext) -> list[Path]:
 _PROMPTS = {
     "pdfAISummary": (
         "你是专业的文档分析助手。根据用户提供的 PDF 正文，用简洁清晰的中文写出结构化摘要（含要点列表）。"
-        "不要编造正文中不存在的内容。", "请为以下 PDF 正文生成摘要：", "_summary"),
+        "不要编造正文中不存在的内容。", "请为以下 PDF 正文生成摘要："),
     "pdfAITranslate": (
         "你是专业翻译。将用户提供的正文准确翻译为{lang}，保持段落结构，专有名词可保留原文并在括号注明。",
-        "请将以下正文翻译为{lang}：", "_translated"),
+        "请将以下正文翻译为{lang}："),
     "pdfAIToMarkdown": (
         "你是文档结构化专家。将正文整理为规范的 Markdown（标题、列表、表格尽量还原），不要添加正文中没有的信息。",
-        "请将以下 PDF 正文转为 Markdown：", "_md"),
+        "请将以下 PDF 正文转为 Markdown："),
 }
 
 
 async def _deepseek_ai(ctx: JobContext) -> list[Path]:
     import httpx
-    from .catalog import TYPES_BY_KEY
-    from .tools import find_tool
 
-    t = TYPES_BY_KEY[ctx.type]
     input = _need_input(ctx, "PDF")
     if input.suffix.lower() != ".pdf":
         raise ConversionError("AI 功能目前仅支持 PDF 文件")
@@ -371,7 +368,8 @@ async def _deepseek_ai(ctx: JobContext) -> list[Path]:
     truncated = len(raw) > max_chars
     chunk = raw[:max_chars]
 
-    system_tpl, user_tpl, suffix = _PROMPTS[ctx.type]
+    system_tpl, user_tpl = _PROMPTS[ctx.type]
+    suffix = output_suffix(ctx.type)
     lang = ctx.param("aiTargetLanguage", "简体中文")
     system = system_tpl.format(lang=lang)
     user = user_tpl.format(lang=lang) + chunk

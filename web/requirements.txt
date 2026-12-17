@@ -3,3 +3,8 @@ uvicorn[standard]>=0.30
 python-multipart>=0.0.9
 pymupdf>=1.24
 httpx>=0.27
+# HTML → PDF 引擎（Playwright + Chromium）
+# v0.6.1 修复：此前遗漏此依赖，导致 Docker 镜像内「网页 → PDF」必然失败
+# （engines.py 的 _playwright_html_to_pdf 需要 playwright 包，
+#   Chromium 二进制由 Dockerfile 的 `playwright install` 下载）
+playwright>=1.45
