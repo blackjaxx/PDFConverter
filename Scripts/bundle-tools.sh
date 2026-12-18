@@ -77,7 +77,17 @@ for tool_path in \
     echo "OK"
   else
     echo "FAIL"
-    otool -L "$tool_path" 2>&1 | grep -E "@rpath|@executable" | head -3 | sed "s/^/    /"
+    # 诊断信息要完整：之前只 grep "@rpath|@executable"，
+    # 依赖已被改写成 @loader_path 时就什么都看不到，只能看到「工具失败」，
+    # 无从判断是缺库还是签名问题。
+    # 注意每条诊断命令都带 `|| true` —— 否则 grep 无匹配返回 1，
+    # 在 set -e 下会让脚本直接退出，后面的工具根本没被验证。
+    echo "      --- otool -L ---"
+    otool -L "$tool_path" 2>&1 | sed "s/^/      /" || true
+    echo "      --- runtime error ---"
+    "$tool_path" --version 2>&1 | head -8 | sed "s/^/      /" || true
+    echo "      --- codesign ---"
+    codesign -dv "$tool_path" 2>&1 | head -6 | sed "s/^/      /" || true
     FAILED=1
   fi
 done
