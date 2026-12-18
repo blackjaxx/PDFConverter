@@ -243,6 +243,19 @@ struct SettingsView: View {
         }
         .padding(.vertical, 2)
     }
+
+    /// 对用户展示的版本号。
+    ///
+    /// 读 `Bundle.main` 的 `CFBundleShortVersionString` —— 它由 pbxproj 的
+    /// `MARKETING_VERSION` 注入 Info.plist，是打包进 App 的真实版本。
+    /// 不用 Core 包的常量，因为那是 package 层面的声明，
+    /// 与最终打包产物未必一致（历史上就漂移过：Release 是 v0.5.2，
+    /// App 里却显示 0.1.0）。
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            ?? PDFConverterCore.CoreInfo.version
+    }
+
 }
 
 /// v0.5.0：临时文件清理工具。
@@ -422,18 +435,6 @@ struct LogRow: View {
                 .foregroundStyle(Color.gray.opacity(0.1)),
             alignment: .bottom
         )
-    }
-
-    /// 对用户展示的版本号。
-    ///
-    /// 读 `Bundle.main` 的 `CFBundleShortVersionString` —— 它由 pbxproj 的
-    /// `MARKETING_VERSION` 注入 Info.plist，是打包进 App 的真实版本。
-    /// 不用 Core 包的常量，因为那是 package 层面的声明，
-    /// 与最终打包产物未必一致（历史上就漂移过：Release 是 v0.5.2，
-    /// App 里却显示 0.1.0）。
-    private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-            ?? PDFConverterCore.CoreInfo.version
     }
 
     private func levelColor(_ level: AppLogger.LogEntry.LogLevel) -> Color {
