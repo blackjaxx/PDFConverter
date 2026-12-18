@@ -16,6 +16,17 @@
 
 # PDF Converter
 
+> [!WARNING]
+> **⚠️ Du nutzt v0.5.2 oder älter? Aktualisiere sofort auf v0.6.0**
+>
+> Das v0.5.2-DMG hat einen Packaging-Fehler: Die mitgelieferten CLI-Werkzeuge
+> starten wegen eines falschen Pfads für dynamische Bibliotheken nicht, wodurch
+> **PDF→Bild, PDF→Text, OCR und Komprimierung vollständig ausfallen**
+> (nur Zusammenführen, Teilen und Verschlüsseln funktionieren).
+> v0.6.0 behebt das.
+>
+> [⬇️ v0.6.0 herunterladen](https://github.com/blackjaxx/PDFConverter/releases/latest)
+
 **Dual-Form-PDF-Konverter: native macOS-Desktop-App + Web-Version, 23 Konvertierungstypen, vollständig offline nutzbar.**
 
 Ziehen Sie ein PDF hinein und exportieren Sie Bilder, Text, Word, Excel, durchsuchbare PDFs, Markdown — die Desktop-App greift nie auf das Netzwerk zu.

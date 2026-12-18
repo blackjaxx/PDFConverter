@@ -399,6 +399,36 @@ def copy_dylib(src, subdir_path):
     return dest_full
 
 
+def sibling_copies(binary):
+    """返回同一个 dylib 的所有副本路径（含自身）。
+
+    copy_dylib 会为一份 dylib 创建「全名 / 短名 / SONAME 名」多个文件，
+    它们的**内容完全相同但依赖引用各自独立**。install_name_tool 改写的是
+    文件里的 LC_LOAD_DYLIB 条目，只改一个副本不会影响其他副本。
+
+    通过「去掉 .dylib 后的前缀」来识别同族文件：
+      libpoppler.167.0.0.dylib / libpoppler.167.dylib / libpoppler.167.dylib
+    """
+    directory = binary.parent
+    if not directory.is_dir():
+        return [binary]
+    # 同族判定：用「去掉版本号后的基名」精确匹配。
+    #   libpoppler.167.0.0.dylib → libpoppler
+    #   libpoppler.167.dylib      → libpoppler
+    # 不能只取第一段前缀，否则 libtiff 与 libtiff2 会被误认为同族。
+    def base_name(fname):
+        stem = fname.split(".dylib")[0]
+        parts = stem.split(".")
+        # 末尾连续的数字段是版本号，去掉它们
+        while len(parts) > 1 and parts[-1].isdigit():
+            parts.pop()
+        return ".".join(parts)
+
+    target_base = base_name(binary.name)
+    copies = [f for f in directory.glob("*.dylib") if base_name(f.name) == target_base]
+    return copies or [binary]
+
+
 def relink_binary_to_dylib(binary, original_dep, new_dep_name):
     """把 binary 的 original_dep 引用改为 @loader_path/<dylib 短名>.
 
@@ -422,6 +452,23 @@ def relink_binary_to_dylib(binary, original_dep, new_dep_name):
         short_name = new_dep_name
 
     new_dep = f"@loader_path/{short_name}"
+    if original_dep == new_dep:
+        # 已经是目标形式，重复调用既无意义又会触发复查误报
+        return
+
+    # 关键：copy_dylib 会为同一个 dylib 创建多个副本
+    # （全名 / 短名 / SONAME 名），dyld 实际加载的可能是其中任意一个。
+    # 只改写其中一个，其余副本会保留原始的绝对路径引用，
+    # 运行时就去找 /opt/homebrew/... 这样的路径 —— 在用户机器上必然找不到。
+    # 所以这里把该 dylib 的所有副本一起改写。
+    for target in sibling_copies(binary):
+        res = subprocess.run(
+            ["install_name_tool", "-change", original_dep, new_dep, str(target)],
+            check=False, capture_output=True
+        )
+        if res.returncode != 0:
+            err = res.stderr.decode(errors="replace").strip().replace("\n", " ")
+            print(f"  warn: relink 失败 {target.name}: {original_dep} -> {new_dep} ({err})")
     res = subprocess.run(
         ["install_name_tool", "-change", original_dep, new_dep, str(binary)],
         check=False, capture_output=True
@@ -526,19 +573,24 @@ def final_sweep(subdir_path):
         if not f.is_file():
             continue
         for dep in otool_load_paths(f):
-            if not dep.startswith("@rpath/"):
-                continue
+            if dep.startswith("@loader_path/"):
+                continue  # 已经是正确的形式
             base = Path(dep).name
             if base not in local_dylibs:
                 # 同目录没有这个文件，改了反而会指向不存在的库
+                # （系统库如 /usr/lib/libz.1.dylib 就属于这一类）
                 continue
             new_dep = f"@loader_path/{base}"
             if dep == new_dep:
                 continue
-            subprocess.run(
-                ["install_name_tool", "-change", dep, new_dep, str(f)],
-                check=False, capture_output=True
-            )
+            # 同族副本一起改：copy_dylib 会为一份 dylib 创建
+            # 「全名 / 短名 / SONAME 名」多个文件，内容相同但依赖引用各自独立。
+            # dyld 加载的可能是其中任意一个，只改一个不够。
+            for t in sibling_copies(f):
+                subprocess.run(
+                    ["install_name_tool", "-change", dep, new_dep, str(t)],
+                    check=False, capture_output=True
+                )
             print(f"  sweep: {f.name}: {dep} -> {new_dep}")
 
 

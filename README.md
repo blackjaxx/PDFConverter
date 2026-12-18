@@ -16,6 +16,15 @@
 
 # PDF Converter
 
+> [!WARNING]
+> **⚠️ 正在使用 v0.5.2 或更早版本？请立即升级到 v0.6.0**
+>
+> v0.5.2 的 DMG 存在打包缺陷：内置的 CLI 工具因动态库路径错误而无法启动，
+> 导致 **PDF 转图片、转文本、OCR、压缩等功能全部无法使用**（只有合并/拆分/加密可用）。
+> v0.6.0 已修复该问题。
+>
+> [⬇️ 下载 v0.6.0](https://github.com/blackjaxx/PDFConverter/releases/latest)
+
 **双形态 PDF 转换器：原生 macOS 桌面版 + Web 版，23 种转换类型，离线可用。**
 
 拖进一个 PDF，导出图片、文本、Word、Excel、可搜索 PDF、Markdown——桌面版全程不联网。

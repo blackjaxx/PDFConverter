@@ -16,6 +16,17 @@
 
 # PDF Converter
 
+> [!WARNING]
+> **⚠️ Vous utilisez v0.5.2 ou antérieur ? Passez immédiatement à v0.6.0**
+>
+> Le DMG v0.5.2 présente un défaut d'empaquetage : les outils CLI inclus ne
+> démarrent pas à cause d'un chemin incorrect vers les bibliothèques
+> dynamiques, ce qui casse **PDF→image, PDF→texte, OCR et compression**
+> (seuls la fusion, le fractionnement et le chiffrement fonctionnent).
+> v0.6.0 corrige ce problème.
+>
+> [⬇️ Télécharger v0.6.0](https://github.com/blackjaxx/PDFConverter/releases/latest)
+
 **Convertisseur PDF à double forme : application de bureau native macOS + version web, 23 types de conversion, entièrement hors ligne.**
 
 Déposez un PDF et exportez des images, du texte, des documents Word et Excel, des PDF cherchables, du Markdown — l'application de bureau n'accède jamais au réseau.
