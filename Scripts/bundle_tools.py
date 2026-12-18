@@ -131,7 +131,16 @@ def resolve_dep(dep, binary):
                 if candidate.exists():
                     return candidate.resolve()
 
-        # 3) 扫描 Homebrew 的各个 keg。
+        # 3) 按 install_name（SONAME）匹配。
+        #
+        # Homebrew 的 openjpeg 实际文件是 libopenjp2.2.5.4.dylib，
+        # SONAME 却是 libopenjp2.7.dylib —— 按文件名永远找不到。
+        index = build_install_name_index()
+        soname = Path(rel).name
+        if soname in index:
+            return index[soname]
+
+        # 4) 扫描 Homebrew 的各个 keg。
         #
         # v0.6.0 修复：ghostscript 链接的是 openjpeg **2.7**
         #（libopenjp2.7.dylib），而系统里常规路径下只有 poppler 带来的
@@ -176,6 +185,71 @@ def resolve_dep(dep, binary):
     return None
 
 
+def otool_install_name(path):
+    """读出 dylib 的 install_name（SONAME）。
+
+    `otool -D` 的输出第一行是文件名，第二行才是 install_name。
+    对纯二进制（无 install_name）返回 None。
+    """
+    try:
+        out = subprocess.run(
+            ["otool", "-D", str(path)], capture_output=True, text=True
+        ).stdout
+    except OSError:
+        return None
+    lines = [l.strip() for l in out.strip().splitlines() if l.strip()]
+    if len(lines) < 2:
+        return None
+    return lines[1]
+
+
+_INSTALL_NAME_INDEX = None
+
+
+def build_install_name_index():
+    """建立 install_name(SONAME) → 实际文件 的索引。
+
+    v0.6.0 修复：Homebrew 的 openjpeg 实际文件叫 libopenjp2.2.5.4.dylib，
+    但它的 SONAME 是 **libopenjp2.7.dylib**（openjpeg 一直用 2.7 这个
+    ABI 标识，与上游版本号无关）。ghostscript 引用的是 SONAME，
+    于是按文件名找不到它，依赖被跳过，运行时 dyld 报
+    "Library not loaded: @loader_path/libopenjp2.7.dylib"。
+
+    所以除了按文件名匹配，还得按 install_name 匹配。
+    """
+    global _INSTALL_NAME_INDEX
+    if _INSTALL_NAME_INDEX is not None:
+        return _INSTALL_NAME_INDEX
+
+    index = {}
+    dirs = [Path("/opt/homebrew/lib"), Path("/usr/local/lib")]
+    for opt_root in ("/opt/homebrew/opt", "/usr/local/opt"):
+        opt_dir = Path(opt_root)
+        if not opt_dir.is_dir():
+            continue
+        try:
+            for keg in opt_dir.iterdir():
+                if keg.is_dir():
+                    dirs.append(keg / "lib")
+        except OSError:
+            continue
+
+    for d in dirs:
+        if not d.is_dir():
+            continue
+        try:
+            libs = list(d.glob("*.dylib"))
+        except OSError:
+            continue
+        for lib in libs:
+            soname = otool_install_name(lib)
+            if soname and soname not in index:
+                index[soname] = lib.resolve()
+
+    _INSTALL_NAME_INDEX = index
+    return index
+
+
 def is_system_lib(path):
     p = str(path)
     return any(p.startswith(s) for s in SYSTEM_DYLIB_PREFIXES)
@@ -214,6 +288,21 @@ def copy_dylib(src, subdir_path):
         os.chmod(str(dest_short), 0o755)
         print(f"  dylib (alias): {short_name} -> {subdir_path.name}/")
 
+    # v0.6.0：再创建一份以 **install_name(SONAME)** 命名的文件。
+    #
+    # 引用方（ghostscript 等）写的是 SONAME（libopenjp2.7.dylib），
+    # 而磁盘上的文件名是 libopenjp2.2.5.4.dylib。没有这份别名，
+    # 依赖被 relink 成 @loader_path/libopenjp2.7.dylib 后照样找不到。
+    soname = otool_install_name(src)
+    if soname:
+        soname_base = Path(soname).name
+        if soname_base and soname_base != full_name:
+            dest_soname = subdir_path / soname_base
+            if not dest_soname.exists():
+                shutil.copyfile(str(src), str(dest_soname))
+                os.chmod(str(dest_soname), 0o755)
+                print(f"  dylib (soname): {soname_base} -> {subdir_path.name}/")
+
     # Dylib 自身 ID 用短名。
     #
     # v0.6.0 关键修复：此前用的是 `@executable_path/`。
@@ -223,14 +312,20 @@ def copy_dylib(src, subdir_path):
     #
     # `@loader_path` 展开为**加载者所在目录** —— 工具和它的 dylib 在同一层，
     # 正好能正确解析。
-    new_id = f"@loader_path/{short_name}"
-    subprocess.run(
-        ["install_name_tool", "-id", new_id, str(dest_full)],
-        check=False, capture_output=True
-    )
+    # ID 用 SONAME（若可得），与引用方写的名字保持一致
+    soname_base = Path(soname).name if soname else None
+    id_name = soname_base or short_name
+    new_id = f"@loader_path/{id_name}"
+    # 三份副本（文件名 / 短名 / SONAME 名）必须用**同一个 ID**，
+    # 否则引用方按 SONAME 找到的那个文件身份对不上。
+    id_targets = [dest_full]
     if dest_short is not None:
+        id_targets.append(dest_short)
+    if soname_base and soname_base != full_name:
+        id_targets.append(subdir_path / soname_base)
+    for target in id_targets:
         subprocess.run(
-            ["install_name_tool", "-id", new_id, str(dest_short)],
+            ["install_name_tool", "-id", new_id, str(target)],
             check=False, capture_output=True
         )
 
