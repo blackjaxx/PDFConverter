@@ -256,6 +256,8 @@ def is_system_lib(path):
 
 
 COPIED = {}
+# 解析不到来源的非系统依赖（运行期必然失败），结束时统一报出
+UNRESOLVED = set()
 
 
 def copy_dylib(src, subdir_path):
@@ -394,7 +396,12 @@ def process_binary(binary, subdir_path):
         dep_name = os.path.basename(dep)
 
         src = resolve_dep(dep, target_bin)
-        if src is None or is_system_lib(src):
+        if src is None:
+            # 解析不了的非系统依赖，运行期必然 dyld 报错。
+            # 收集起来在结束时统一报出，别让它静默溜过去。
+            UNRESOLVED.add(f"{target_bin.name} -> {dep}")
+            continue
+        if is_system_lib(src):
             continue
         src_resolved = src.resolve()
         if src_resolved in processed:
@@ -408,6 +415,18 @@ def process_binary(binary, subdir_path):
             else target_bin.parent
         )
         local_copy = copy_dylib(src_resolved, target_subdir)
+
+        # v0.6.0 关键修复：这里必须**当场 relink**。
+        #
+        # 此前只有「第二次遇到同一个 src」时才会改写引用（下面的
+        # `src_resolved in processed` 分支），首次遇到只拷贝不重写。
+        # 于是 dylib 之间、以及工具对 dylib 的引用，只要该依赖在本次
+        # 打包中只出现一次，引用就仍是原始的 @rpath/...，
+        # 而我们又把 LC_RPATH 清掉了 —— 运行时 dyld 报
+        # "Library not loaded: @rpath/../lib/libsharpyuv.0.dylib"。
+        #
+        # 实测：libarchive.13.dylib 依赖的 libsharpyuv 就是这种情况。
+        relink_binary_to_dylib(target_bin, dep, dep_name)
 
         queue.extend((local_copy, d) for d in otool_L(local_copy))
         processed.add(src_resolved)
@@ -452,7 +471,14 @@ def main():
         print(f"ok: {tool_name} -> {subdir}/")
 
         COPIED.clear()
+        UNRESOLVED.clear()
         process_binary(dest_bin, subdir_path)
+
+        if UNRESOLVED:
+            print(f"warn: {tool_name} 有 {len(UNRESOLVED)} 个依赖未能解析来源：")
+            for item in sorted(UNRESOLVED):
+                print(f"    {item}")
+            print("    这些依赖在运行时会报 dyld 错误，需要人工确认。")
 
     print("")
     print("Bundling complete.")
