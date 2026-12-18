@@ -29,6 +29,7 @@ CHECKS=(
   "产物布局|Scripts/verify_lproj_layout.py|project.pbxproj 的 .lproj 拷贝布局"
   "产物后缀|Scripts/verify_output_suffix.py|桌面端 ConversionType.outputSuffix ↔ Web 端 OUTPUT_SUFFIX"
   "模块导入|Scripts/verify_app_imports.py|App 层文件是否正确 import PDFConverterCore"
+  "版本号|Scripts/verify_version.py|Info.plist / pbxproj / CoreInfo 三处版本是否一致"
 )
 
 failed=0

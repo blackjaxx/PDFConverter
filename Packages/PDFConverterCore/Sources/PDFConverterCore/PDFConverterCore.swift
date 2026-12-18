@@ -21,5 +21,11 @@
 /// `PDFConverterCore.CoreInfo.version` 访问。
 public enum CoreInfo {
     /// Package 的语义化版本号，遵循 `主版本.次版本.修订号` 格式。
-    public static let version = "0.1.0"
+    ///
+    /// 注意：App 界面的「版本」一栏读的是 `Bundle.main` 里的
+    /// `CFBundleShortVersionString`（由 pbxproj 的 `MARKETING_VERSION` 注入），
+    /// 那才是对用户可见的真值。这里的常量供 package 内部与测试使用，
+    /// 发布时需与 `MARKETING_VERSION` 保持一致——
+    /// `Scripts/verify_version.py` 会在 CI 里检查两者是否漂移。
+    public static let version = "0.6.0"
 }

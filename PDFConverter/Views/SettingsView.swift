@@ -177,7 +177,7 @@ struct SettingsView: View {
             Section {
                 LabeledContent("渠道", value: "直接分发（非 Mac App Store）")
                 LabeledContent("沙盒", value: "已关闭，可调用捆绑 CLI")
-                LabeledContent("版本", value: PDFConverterCore.CoreInfo.version)
+                LabeledContent("版本", value: Self.appVersion)
             } header: {
                 Text(L10n.text("settings.about"))
             }
@@ -418,6 +418,18 @@ struct LogRow: View {
                 .foregroundStyle(Color.gray.opacity(0.1)),
             alignment: .bottom
         )
+    }
+
+    /// 对用户展示的版本号。
+    ///
+    /// 读 `Bundle.main` 的 `CFBundleShortVersionString` —— 它由 pbxproj 的
+    /// `MARKETING_VERSION` 注入 Info.plist，是打包进 App 的真实版本。
+    /// 不用 Core 包的常量，因为那是 package 层面的声明，
+    /// 与最终打包产物未必一致（历史上就漂移过：Release 是 v0.5.2，
+    /// App 里却显示 0.1.0）。
+    private static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+            ?? PDFConverterCore.CoreInfo.version
     }
 
     private func levelColor(_ level: AppLogger.LogEntry.LogLevel) -> Color {

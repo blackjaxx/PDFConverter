@@ -2,7 +2,57 @@
 
 所有对本项目有重大变更的版本都记录于此。格式基于 [Keep a Changelog](https://keepachangelog.com/)。
 
-## [Unreleased]
+## [0.6.0] - 2026-12-18
+
+本版本是项目的第一个「双形态」版本：除 macOS 桌面版外，新增了可直接在浏览器
+里使用的 Web 版（B/S 架构，Docker 一键部署）。两端共用同一套转换引擎、同一份
+产物命名规则与同一套自动化测试。
+
+### 新增
+
+#### Web 版 —— 全新的 B/S 形态
+- **浏览器直接使用**，无需安装客户端；提供 Dockerfile 与 docker-compose 一键部署
+- 界面重设计 + 工具安装指引（缺哪个 CLI 工具、需要怎么装，一目了然）
+- **PWA**：可安装到手机与桌面主屏，作为独立应用体验
+- 手机浏览器适配（≤720px 单列布局）
+- Windows 兼容：工具别名、常见安装目录、LibreOffice profile URI
+- 主流浏览器兼容加固（WebKit + Gecko 双内核实测）
+- 11 语种界面语言切换
+- 资源回收：任务 TTL（默认 24 小时）+ 磁盘配额（默认 5 GB，超限返回 507）
+  + `GET /api/storage` 查询当前占用
+
+#### 桌面版
+- **完整国际化**：界面支持 11 种语言（简体中文、繁體中文、English、日本語、
+  한국어、Русский,Français,Español,Deutsch,Português,Italiano）。
+  在「设置 → 界面语言」中可运行时切换，切换后界面文案即时刷新，无需重启。
+  语言偏好会持久化，并在下次启动时按系统语言自动匹配。
+- 本地化基础设施：核心包通过 `L10n` 抽象查找文案，由 App 层注入 Bundle 实现，
+  使 Swift Package 库目标也能正确读取宿主的 `.lproj` 资源
+- 新增 11 个 `.lproj` 语言包，每份 125 条文案，覆盖界面标签、转换类型名、
+  错误描述与设置项
+- **Universal binary**：Release 同时构建 arm64 与 x86_64，
+  Intel Mac 用户无需自行编译即可使用
+- 任务队列新增取消按钮（等待中 / 执行中的任务可取消）
+- 历史任务自动淘汰：任务数超过 200 时，最旧的已结束任务被自动清理，
+  避免长时间运行时 UI 越来越卡
+- 子进程超时保护（600 秒，与 Web 端 `PDFCONV_TOOL_TIMEOUT` 对齐）
+- 系统日志隐私收紧：用户文件完整路径改为 `privacy: .private`，
+  不再进入可能被 MDM / EDR 采集的公开日志
+
+#### 工程化与文档
+- **Web 版 42 项 pytest** + Swift 单元测试，覆盖上传限额、同名去重、
+  产物命名、合并顺序、资源回收、鉴权与安全响应头
+- **CI 真实退出码**：此前 `swift test | tail` 会吞掉退出码，
+  单元测试失败也照样发版；现已修正，并新增 PR 触发的 CI 工作流
+- `.editorconfig`、`.swiftlint.yml`、`ruff.toml`、`CONTRIBUTING.md`
+- **版本号单一真相源**：此前 Info.plist 手写导致 `MARKETING_VERSION` 失效，
+  用户装 v0.5.2 却看到版本 0.1.0；现已统一，并加校验脚本防止再次漂移
+- 11 份多语言 README + 跨版本术语基线（桌面版与 Web 版共用对照表）
+
+### 安全
+- **Web 版安全加固**：CSP（`default-src 'self'`、禁外部脚本与 eval、
+  `frame-ancestors 'none'`）、`X-Content-Type-Options` / `X-Frame-Options` /
+  `Referrer-Policy` 响应头、一次性下载票据、未设置访问令牌时的启动告警
 
 ### 修复
 - **Web 版开启访问令牌后前端完全不可用**：前端此前**从不发送令牌**
@@ -60,34 +110,6 @@
   管道退出码取自 `tail`。现已改用 `${PIPESTATUS[0]}`，并把测试移到编译之前
 - **CI 从不校验本地化资产**：写了 4 个校验脚本却从未在流水线中调用。
   现已接入 release 流程，并新增 PR 触发的 CI workflow
-
-### 新增
-- **桌面版完整国际化**：界面支持 11 种语言（简体中文、繁體中文、English、日本語、
-  한국어、Русский、Français、Español、Deutsch、Português、Italiano）。
-  在「设置 → 界面语言」中可运行时切换，切换后界面文案即时刷新，无需重启。
-  语言偏好会持久化，并在下次启动时按系统语言自动匹配。
-- 本地化基础设施：核心包通过 `L10n` 抽象查找文案，由 App 层注入 Bundle 实现，
-  使 Swift Package 库目标也能正确读取宿主的 `.lproj` 资源
-- 新增 11 个 `.lproj` 语言包，每份 125 条文案，覆盖界面标签、转换类型名、
-  错误描述与设置项
-- **Universal binary**：Release 改为同时构建 arm64 与 x86_64，Intel Mac 用户
-  无需自行编译即可使用
-- **Web 版资源回收**：已结束任务超过 `PDFCONV_JOB_TTL_HOURS`（默认 24 小时）
-  自动清理；输出目录超过 `PDFCONV_MAX_DISK_GB`（默认 5 GB）时拒绝新任务并
-  返回 507；新增 `GET /api/storage` 查询当前占用
-- **桌面版历史任务自动淘汰**：任务数超过 200 时，最旧的已结束任务被自动清理，
-  避免长时间运行时 UI 越来越卡
-- 任务队列新增取消按钮（等待中 / 执行中的任务可取消）
-- **Web 版安全加固**：CSP（`default-src 'self'`、禁外部脚本与 eval、
-  `frame-ancestors 'none'`）、`X-Content-Type-Options` / `X-Frame-Options` /
-  `Referrer-Policy` 响应头、一次性下载票据、未设置访问令牌时的启动告警
-- **工程化配置**：`.editorconfig`、`.swiftlint.yml`、`ruff.toml`、`CONTRIBUTING.md`，
-  并把 SwiftLint 与 ruff 接入 CI
-- Web 版新增 42 项 pytest，覆盖上传限额、同名去重、产物命名、合并顺序、
-  资源回收、鉴权与安全头
-
-### 计划中
-- Web 版国际化：界面语言切换与多语言文案包
 
 ## [0.5.2] - 2026-11-07
 
