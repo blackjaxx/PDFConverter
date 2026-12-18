@@ -380,10 +380,15 @@ def relink_binary_to_dylib(binary, original_dep, new_dep_name):
         short_name = new_dep_name
 
     new_dep = f"@loader_path/{short_name}"
-    subprocess.run(
+    res = subprocess.run(
         ["install_name_tool", "-change", original_dep, new_dep, str(binary)],
         check=False, capture_output=True
     )
+    if res.returncode != 0:
+        # 此前 check=False + capture_output 把错误完全吞掉了 ——
+        # 依赖没被改写却毫无声息，直到运行期 dyld 报错才暴露。
+        err = res.stderr.decode(errors="replace").strip().replace("\n", " ")
+        print(f"  warn: relink 失败 {binary.name}: {original_dep} -> {new_dep} ({err})")
 
 
 def process_binary(binary, subdir_path):
