@@ -506,6 +506,42 @@ def process_binary(binary, subdir_path):
             relink_binary_to_dylib(binary, dep, dep_name)
 
 
+def final_sweep(subdir_path):
+    """兜底：把同目录内确实存在的 @rpath 引用统一改成 @loader_path/<文件名>。
+
+    前面逐个 relink 之后，仍可能有引用残留 @rpath（Homebrew 的
+    @rpath/../lib/xxx 之类写法很容易漏改）。这里做一次收口：
+
+    - 只处理 @rpath/ 开头的引用
+    - 只处理**同目录里确实存在**对应文件的目标
+    - 只处理本次打包拷贝进来的 .dylib，不碰系统库
+
+    条件足够严格，不会把引用改坏。
+    """
+    if not subdir_path.is_dir():
+        return
+    local_dylibs = {f.name for f in subdir_path.glob("*.dylib")}
+
+    for f in sorted(subdir_path.iterdir()):
+        if not f.is_file():
+            continue
+        for dep in otool_load_paths(f):
+            if not dep.startswith("@rpath/"):
+                continue
+            base = Path(dep).name
+            if base not in local_dylibs:
+                # 同目录没有这个文件，改了反而会指向不存在的库
+                continue
+            new_dep = f"@loader_path/{base}"
+            if dep == new_dep:
+                continue
+            subprocess.run(
+                ["install_name_tool", "-change", dep, new_dep, str(f)],
+                check=False, capture_output=True
+            )
+            print(f"  sweep: {f.name}: {dep} -> {new_dep}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dest", required=True)
@@ -539,11 +575,19 @@ def main():
         UNRESOLVED.clear()
         process_binary(dest_bin, subdir_path)
 
+        final_sweep(subdir_path)
+
         if UNRESOLVED:
             print(f"warn: {tool_name} 有 {len(UNRESOLVED)} 个依赖未能解析来源：")
             for item in sorted(UNRESOLVED):
                 print(f"    unresolved: {item}")
             print("    这些依赖在运行时会报 dyld 错误，需要人工确认。")
+
+        # 兜底之后再复查一次，把残留的 @rpath 引用报出来
+        for f in sorted(subdir_path.glob("*.dylib")):
+            leftovers = [d for d in otool_load_paths(f) if d.startswith("@rpath/")]
+            for d in leftovers:
+                print(f"  warn: {f.name} 仍残留 @rpath 引用: {d}")
 
     print("")
     print("Bundling complete.")
