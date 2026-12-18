@@ -389,6 +389,10 @@ def relink_binary_to_dylib(binary, original_dep, new_dep_name):
         # 依赖没被改写却毫无声息，直到运行期 dyld 报错才暴露。
         err = res.stderr.decode(errors="replace").strip().replace("\n", " ")
         print(f"  warn: relink 失败 {binary.name}: {original_dep} -> {new_dep} ({err})")
+    elif original_dep not in otool_L(binary):
+        # install_name_tool 有时返回 0 却没实际改写（比如路径含 .. 时
+        # 某些版本会静默跳过），所以复查一次依赖列表确认真的生效了。
+        print(f"  warn: relink 未生效 {binary.name}: {original_dep} -> {new_dep}")
 
 
 def process_binary(binary, subdir_path):
@@ -482,7 +486,7 @@ def main():
         if UNRESOLVED:
             print(f"warn: {tool_name} 有 {len(UNRESOLVED)} 个依赖未能解析来源：")
             for item in sorted(UNRESOLVED):
-                print(f"    {item}")
+                print(f"    unresolved: {item}")
             print("    这些依赖在运行时会报 dyld 错误，需要人工确认。")
 
     print("")
