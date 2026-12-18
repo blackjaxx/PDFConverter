@@ -177,7 +177,11 @@ struct SettingsView: View {
             Section {
                 LabeledContent("渠道", value: "直接分发（非 Mac App Store）")
                 LabeledContent("沙盒", value: "已关闭，可调用捆绑 CLI")
-                LabeledContent("版本", value: Self.appVersion)
+                LabeledContent {
+                    Text("版本")
+                } value: {
+                    Text(appVersion)
+                }
             } header: {
                 Text(L10n.text("settings.about"))
             }
@@ -427,7 +431,7 @@ struct LogRow: View {
     /// 不用 Core 包的常量，因为那是 package 层面的声明，
     /// 与最终打包产物未必一致（历史上就漂移过：Release 是 v0.5.2，
     /// App 里却显示 0.1.0）。
-    private static var appVersion: String {
+    private var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             ?? PDFConverterCore.CoreInfo.version
     }
