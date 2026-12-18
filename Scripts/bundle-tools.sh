@@ -100,5 +100,47 @@ if [[ $FAILED -eq 1 ]]; then
   # 现在真正失败即中断，让问题在打包阶段就暴露。
   exit 1
 fi
+
+# ── 干净机器检查 ────────────────────────────────────────────────
+#
+# 上面那步「工具能不能启动」在 CI 上是**假阳性**：CI 刚 brew install 过，
+# /opt/homebrew/... 这些路径真实存在，所以 dylib 里的绝对路径引用照样能加载。
+# 真实用户机器上没有 Homebrew，一启动就 Library not loaded。
+#
+# 所以这里查的是**引用字符串本身**：任何指向非系统路径的 dylib 依赖，
+# 都意味着换台机器就跑不起来 —— 这类问题必须在打包阶段拦下。
+echo ""
+echo "=== Checking for external dylib references ==="
+EXTERNAL_FOUND=0
+while IFS= read -r -d '' lib; do
+  # LC_LOAD_DYLIB 的 name 字段就是引用路径（otool -L 显示的是 install_name，
+  # 不是引用路径，所以不能用它）
+  refs=$(otool -l "$lib" 2>/dev/null | awk '
+    /cmd LC_LOAD_DYLIB/ { inload=1; next }
+    inload && /^ *name /{ print $2; inload=0 }
+    /^ *cmd /{ if (inload) inload=0 }
+  ')
+  while read -r ref; do
+    [ -z "$ref" ] && continue
+    case "$ref" in
+      /*)  # 绝对路径：只有系统目录是安全的
+        case "$ref" in
+          /usr/lib/*|/usr/libexec/*|/System/Library/*|/System/iOSSupport/*) ;;
+          *) echo "    ✗ $(basename "$lib") → $ref"; EXTERNAL_FOUND=1 ;;
+        esac
+        ;;
+    esac
+  done <<< "$refs"
+done < <(find "$DEST" -type f -name "*.dylib" -print0)
+
+if [[ $EXTERNAL_FOUND -eq 1 ]]; then
+  echo ""
+  echo "=== External dylib references found ==="
+  echo "这些引用指向 Homebrew 等外部路径，在没有安装 Homebrew 的用户机器上"
+  echo "会导致 'Library not loaded'。必须全部改写为 @loader_path/。"
+  exit 1
+fi
+echo "  ✅ No external dylib references — tools are self-contained."
+
 echo ""
 echo "✅ Done."
