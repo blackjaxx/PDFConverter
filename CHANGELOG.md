@@ -55,6 +55,17 @@
   `Referrer-Policy` 响应头、一次性下载票据、未设置访问令牌时的启动告警
 
 ### 修复
+- **⚠️ 已发布版本的核心功能全部失效**：打包脚本把 CLI 工具的 dylib 依赖重定位到
+  `@executable_path/`——它指向主可执行文件目录（App Bundle 的 `Contents/MacOS/`），
+  而 dylib 实际在 `Contents/Resources/tools/<工具>/`。dyld 因此找不到库，
+  工具一启动就 `Abort trap: 6`。
+  **v0.5.2 的 DMG 里，PDF→图片、PDF→文本、OCR、压缩等功能全部无法使用**
+  （5 个打包工具中 4 个崩溃，只有依赖较少的 qpdf 侥幸可用）。
+  这被发布流程掩盖了：打包脚本与 release.yml 此前遇到工具验证失败时
+  只打印警告就继续，最后还无条件输出「All tools verified OK.」——
+  工具坏了也照样发版。
+  现改用 `@loader_path/`（指向加载者所在目录），并让两处验证在失败时真正中断。
+  **如果你用的是 v0.5.2 或更早版本，请升级到本版本。**
 - **Web 版开启访问令牌后前端完全不可用**：前端此前**从不发送令牌**
   （`EventSource` 无法设置自定义请求头，下载链接也无法带 header），
   设置 `PDFCONV_ACCESS_TOKEN` 后所有 API 返回 401、页面直接失效。

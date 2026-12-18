@@ -145,7 +145,7 @@ COPIED = {}
 
 
 def copy_dylib(src, subdir_path):
-    """Copy dylib to dest/subdir/, set @executable_path/ID, record in cache."""
+    """Copy dylib to dest/subdir/, set @loader_path/ID, record in cache."""
     src = src.resolve()
     if src in COPIED:
         return COPIED[src]
@@ -174,8 +174,16 @@ def copy_dylib(src, subdir_path):
         os.chmod(str(dest_short), 0o755)
         print(f"  dylib (alias): {short_name} -> {subdir_path.name}/")
 
-    # Dylib 自身 ID 用短名
-    new_id = f"@executable_path/{short_name}"
+    # Dylib 自身 ID 用短名。
+    #
+    # v0.6.0 关键修复：此前用的是 `@executable_path/`。
+    # `@executable_path` 展开为**主可执行文件所在目录**（App Bundle 里的
+    # `Contents/MacOS/`），而 dylib 实际躺在 `Contents/Resources/tools/<工具>/`。
+    # 于是 dyld 找不到库，工具一启动就 Abort trap: 6。
+    #
+    # `@loader_path` 展开为**加载者所在目录** —— 工具和它的 dylib 在同一层，
+    # 正好能正确解析。
+    new_id = f"@loader_path/{short_name}"
     subprocess.run(
         ["install_name_tool", "-id", new_id, str(dest_full)],
         check=False, capture_output=True
@@ -186,13 +194,13 @@ def copy_dylib(src, subdir_path):
             check=False, capture_output=True
         )
 
-    # v0.4.8 关键修复：dylib 内部对其他 dylib 的引用也要改成 @executable_path/...
+    # v0.4.8 关键修复：dylib 内部对其他 dylib 的引用也要改成 @loader_path/...
     # 否则 libpoppler.161.0.0.dylib 加载时会找不到 libfontconfig
-    # 这里我们会逐个检查 dylib 自己的 deps，把绝对路径和 @rpath 都改成 @executable_path/short_name
+    # 这里我们会逐个检查 dylib 自己的 deps，把绝对路径和 @rpath 都改成 @loader_path/short_name
     # 但这一步依赖 COPIED 缓存，所以放在 copy_dylib 之后由 process_binary 的递归自然处理
     # （因为 dylib 的 deps 被加进 queue 时 relink_binary_to_dylib 会改它）
 
-    # v0.4.8：清理 LC_RPATH，强制 dyld 用 @executable_path 解析
+    # v0.4.8：清理 LC_RPATH —— 依赖已改写为 @loader_path，不再需要 rpath 搜索
     # install_name_tool -delete_rpath <path> <file>
     for d in [dest_full, dest_short]:
         if d is None:
@@ -213,9 +221,13 @@ def copy_dylib(src, subdir_path):
 
 
 def relink_binary_to_dylib(binary, original_dep, new_dep_name):
-    """把 binary 的 original_dep 引用改为 @executable_path/<dylib 短名>.
+    """把 binary 的 original_dep 引用改为 @loader_path/<dylib 短名>.
 
     new_dep_name 是 dylib 的 basename (libfoo.A.B.C.dylib 或 libfoo.A.dylib).
+
+    v0.6.0 关键修复：此前用的是 `@executable_path/`，它指向主可执行文件目录
+    （App Bundle 的 `Contents/MacOS/`），而 dylib 在 `Contents/Resources/tools/` 下，
+    导致工具启动即 Abort trap。`@loader_path` 指向加载者所在目录，才是正确的。
     """
     parts = new_dep_name.replace(".dylib", "").split(".")
     if len(parts) >= 3:
@@ -223,7 +235,7 @@ def relink_binary_to_dylib(binary, original_dep, new_dep_name):
     else:
         short_name = new_dep_name
 
-    new_dep = f"@executable_path/{short_name}"
+    new_dep = f"@loader_path/{short_name}"
     subprocess.run(
         ["install_name_tool", "-change", original_dep, new_dep, str(binary)],
         check=False, capture_output=True

@@ -84,7 +84,11 @@ done
 
 if [[ $FAILED -eq 1 ]]; then
   echo ""
-  echo "⚠️  验证失败（继续构建，App 启动后会有更详细错误）"
+  echo "=== One or more tools FAILED verification ==="
+  # v0.6.0：此前这里只打印警告就继续，最后还无条件输出 "✅ Done."——
+  # 工具根本跑不起来也照样打包发版，用户拿到手才发现 PDF 转图片、OCR 全废。
+  # 现在真正失败即中断，让问题在打包阶段就暴露。
+  exit 1
 fi
 echo ""
 echo "✅ Done."
