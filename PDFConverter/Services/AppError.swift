@@ -97,7 +97,7 @@ public struct AppError: Identifiable, Sendable, Equatable {
     }
 
     // Equatable 仅基于 id（actions 包含不可比较的回调）
-    public static func == (lhs: AppError, rhs: AppError) -> Bool {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.id == rhs.id
     }
 

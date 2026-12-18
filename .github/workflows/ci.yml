@@ -95,7 +95,15 @@ jobs:
       # 存量代码里有一些历史告警，直接卡死 CI 只会让人绕过检查；
       # 这里以「报告」的方式跑，先让问题可见，再逐步收紧。
       - name: Run SwiftLint
-        run: swiftlint lint --reporter github-actions-formatter
+        # 用默认 reporter —— `github-actions-formatter` 在 SwiftLint 0.65.x 里
+        # 没有这个 reporter（会 abort trap，exit 134）。GitHub Actions 本来就能
+        # 解析 swiftlint 的标准输出。
+        #
+        # 退出码语义（已在 0.65.1 上实测）：只有 error 级违规才返回非零，
+        # 纯 warning 返回 0。所以这里不加 --strict：存量代码有少量 warning
+        # 级告警（三元组返回值、for-where 等代码形态偏好），卡死 CI 只会
+        # 让人绕过检查；error 级违规（如 force_try）仍然会拦住提交。
+        run: swiftlint lint
 
   web-tests:
     name: Web tests

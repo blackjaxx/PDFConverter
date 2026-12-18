@@ -44,6 +44,7 @@ opt_in_rules:
   - empty_string
   - explicit_init
   - fatal_error_message
+  - force_unwrapping
   - first_where
   - flatmap_over_map_reduce
   - identical_operands

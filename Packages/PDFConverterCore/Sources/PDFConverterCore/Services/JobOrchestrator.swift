@@ -210,7 +210,20 @@ public actor JobOrchestrator {
             result = .failure(error)
         }
 
-        var updated = jobsByID[job.id] ?? job
+        // v0.6.3 修复：任务在执行期间被用户移除（removeJob / clearAllJobs /
+        // clearCompletedJobs）后，executeJob 结束时会把任务**写回**字典，
+        // 让它"复活"——用户明明删掉了，队列里又冒出来。
+        //
+        // 这里先判断任务是否还在字典里：不在就说明已被移除，
+        // 只做收尾（释放并发计数、清理 Task 句柄），不再写回。
+        guard let existing = jobsByID[job.id] else {
+            running -= 1
+            runningTasks[job.id] = nil
+            broadcastUpdate()
+            return
+        }
+
+        var updated = existing
 
         if updated.status != .cancelled {
             switch result {

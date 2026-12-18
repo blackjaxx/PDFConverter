@@ -477,6 +477,39 @@ final class JobHistoryTrimTests: XCTestCase {
         XCTAssertEqual(all.count, 10)
     }
 
+    /// 执行中的任务被移除后，不应在完成后"复活"。
+    ///
+    /// v0.6.3 修复：executeJob 结束时无条件 `jobsByID[updated.id] = updated`，
+    /// 任务在执行期间被用户删除后，完成时又会被写回字典 —— 用户明明删掉了，
+    /// 队列里却又冒出来。
+    func testRemovedJobDoesNotResurrectWhenItFinishes() async throws {
+        // 用一个会稍微延迟才结束的引擎，确保任务还在 running 时被移除
+        let orchestrator = JobOrchestrator(
+            registry: EngineRegistry(engines: [SlowEngine()]),
+            maxConcurrent: 1,
+            maxHistoryCount: 0
+        )
+
+        await orchestrator.enqueue(ConversionJob(type: .pdfToPNG, inputURLs: []))
+        try await Task.sleep(for: .milliseconds(50))
+
+        let all = await orchestrator.allJobs()
+        XCTAssertEqual(all.count, 1)
+        let id = all[0].id
+
+        // 任务执行中，把它移除
+        await orchestrator.removeJob(id: id)
+        let rightAfter = await orchestrator.allJobs()
+        XCTAssertTrue(rightAfter.isEmpty, "移除后不应有残留")
+
+        // 等任务真正跑完
+        try await Task.sleep(for: .milliseconds(300))
+
+        let after = await orchestrator.allJobs()
+        XCTAssertTrue(after.isEmpty,
+                      "已移除的任务完成后不应复活，实际残留：\(after.count) 个")
+    }
+
     /// clearCompletedJobs 应清掉所有已结束任务。
     ///
     /// 用 maxHistoryCount = 0（不自动淘汰）来隔离「自动淘汰」的影响，
