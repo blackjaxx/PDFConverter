@@ -16,13 +16,14 @@ included:
   - Packages
 
 excluded:
-  # SwiftLint 的 excluded 按 glob 匹配，`.build` 只会匹配顶层目录。
-  # 构建产物在 `Packages/*/.build` 下，必须用 `**/` 前缀才能排除掉。
+  # 构建产物目录。SwiftLint 的 excluded 按 glob 匹配，单纯的 `.build`
+  # 只会匹配顶层目录 —— 构建产物实际在 `Packages/*/.build` 下，
+  # 所以必须用 `**/` 前缀才能排除干净。
   - "**/.build/**"
   - "**/build/**"
   - "**/DerivedData/**"
   - "**/.venv/**"
-  - web
+  - "web/**"
 
 disabled_rules:
   # trailing_whitespace 在中文注释里容易误报，且编辑器默认会处理
@@ -42,7 +43,6 @@ opt_in_rules:
   - empty_count
   - empty_string
   - explicit_init
-  - force_unwrapping            # opt-in 规则（下面有对应配置段）
   - fatal_error_message
   - first_where
   - flatmap_over_map_reduce
@@ -75,7 +75,7 @@ line_length:
 # 注意：SwiftLint 新版已把旧的 `indentation` 规则拆分为独立的
 # `indentation_width` / `closure_end_indentation` 等规则，
 # 配置里不再写 `indentation:` 段（写了会被当成未知配置而报错）。
-#
+# 下面用 `indentation_width` 单独配置缩进宽度。
 # 本项目**不启用** `indentation_width`：它不接受「续行对齐到括号内」
 # 的写法（如 `Label(` 的参数缩进到 `Label` 后一格），而这正是 Swift
 # 社区与 SwiftFormat 的主流风格。启用它会在既有代码上刷出 29 条告警，
@@ -116,15 +116,17 @@ identifier_name:
   max_length:
     warning: 45
     error: 60
-  # 短名与协议惯用名豁免
+  # 允许下划线：DeepSeek API 的 JSON 字段名是 max_tokens，
+  # 改名会破坏请求格式。下划线在 Swift 标识符里少见但完全合法。
+  allowed_symbols:
+    - "_"
+  # 短名与协议惯用名豁免（注意 excluded 走的是正则匹配）
   excluded:
     - id
     - to
     - up
     - x
     - y
-    # DeepSeek API 的 JSON 字段名，改名会破坏请求格式
-    - max_tokens
 
 # 中文注释与文案较多，放宽行尾空白与强制解包相关的默认严格度
 force_unwrapping:

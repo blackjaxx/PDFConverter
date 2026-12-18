@@ -1,4 +1,5 @@
 import SwiftUI
+import PDFConverterCore
 
 /// 错误横幅列表 - 在 ContentView 顶部叠加显示所有活动错误。
 ///

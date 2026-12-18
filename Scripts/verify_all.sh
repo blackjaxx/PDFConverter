@@ -2,9 +2,10 @@
 #
 # PDFConverter —— 本地化资产一致性总校验
 #
-# 依次串行运行五个独立校验脚本。五个脚本各自的判定口径不同
+# 依次串行运行六个独立校验脚本。各脚本的判定口径不同
 # （门面页无占位符但有结构符号与硬 token，Web 版有 {n} 插值且 token 集合不同，
-# 产物后缀需跨 Swift/Python 两种语言比对），因此**不合并规则**，只做统一入口。
+# 产物后缀需跨 Swift/Python 两种语言比对，App 层 import 需跨模块边界判定），
+# 因此**不合并规则**，只做统一入口。
 #
 # 用法：
 #   Scripts/verify_all.sh              # 校验全部
@@ -27,6 +28,7 @@ CHECKS=(
   "Web 版语言包|Scripts/verify_web_lang.py|web/static/lang/*.js（11 语种 × 139 key）"
   "产物布局|Scripts/verify_lproj_layout.py|project.pbxproj 的 .lproj 拷贝布局"
   "产物后缀|Scripts/verify_output_suffix.py|桌面端 ConversionType.outputSuffix ↔ Web 端 OUTPUT_SUFFIX"
+  "模块导入|Scripts/verify_app_imports.py|App 层文件是否正确 import PDFConverterCore"
 )
 
 failed=0
@@ -55,7 +57,7 @@ for entry in "${CHECKS[@]}"; do
 done
 
 echo
-echo "═══════ 本地化资产校验汇总 ═══════"
+echo "═══════ 资产一致性校验汇总 ═══════"
 for r in "${RESULTS[@]}"; do
   echo "  $r"
 done

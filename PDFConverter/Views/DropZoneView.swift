@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import PDFConverterCore
 
 /// DropZoneView - 拖拽文件区域。
 ///

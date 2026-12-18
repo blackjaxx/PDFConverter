@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import PDFConverterCore
 
 /// 日志存储的 SwiftUI 包装 - 让 SettingsView 能响应日志更新。
 ///
