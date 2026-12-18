@@ -39,6 +39,10 @@ opt_in_rules:
   - empty_count
   - empty_string
   - explicit_init
+  - explicit_type_interface      # opt-in 规则（下面有对应配置段）
+  - attributes                  # opt-in 规则（下面有对应配置段）
+  - force_unwrapping            # opt-in 规则（下面有对应配置段）
+  - indentation_width           # opt-in 规则（下面有对应配置段）
   - fatal_error_message
   - first_where
   - flatmap_over_map_reduce

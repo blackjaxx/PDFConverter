@@ -95,7 +95,10 @@ jobs:
       # 存量代码里有一些历史告警，直接卡死 CI 只会让人绕过检查；
       # 这里以「报告」的方式跑，先让问题可见，再逐步收紧。
       - name: Run SwiftLint
-        run: swiftlint lint --reporter github-actions-formatter
+        # 用默认 reporter —— `github-actions-formatter` 在部分 SwiftLint 版本里
+        # 不存在，会导致 "No reporter with identifier" 并 abort。
+        # GitHub Actions 本来就能解析 swiftlint 的标准输出。
+        run: swiftlint lint
 
   web-tests:
     name: Web tests

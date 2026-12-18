@@ -171,8 +171,45 @@ final class ToolLocatorCacheTests: XCTestCase {
     }
 }
 
+/// 测试用的本地化 provider —— 把关键文案写死，不依赖 App Bundle。
+///
+/// v0.6.3：这些测试此前一直失败（4 个）。原因是 `swift test` 环境没有
+/// App Bundle，`L10n.provider` 回退到 `PassthroughProvider`（原样返回 key），
+/// 而测试断言的是中文文案——于是 `errorDescription` 返回的是
+/// "error.missingTool" 而不是 "未找到工具: soffice"。
+///
+/// 修法：在测试里注入一个确定性的 provider，既不依赖 Bundle，
+/// 又能验证「文案 key → 实际文案」的映射正确。
+private struct TestLocalizationProvider: StringLocalizationProvider {
+    static let table: [String: String] = [
+        "error.missingTool": "未找到工具: {0}",
+        "error.libreOfficeMissing": "未找到 LibreOffice，请先安装后再试",
+        "error.invalidInput": "输入无效: {0}",
+        "error.unsupportedType": "不支持的转换类型: {0}",
+        "error.outputMissing": "未生成输出文件: {0}",
+        "error.processFailed": "命令失败（退出码 {0}）",
+        "error.aiRequestFailed": "AI 请求失败: {0}",
+        "type.pdfToPNG": "PDF → PNG",
+    ]
+
+    func string(forKey key: String) -> String {
+        TestLocalizationProvider.table[key] ?? key
+    }
+}
+
 /// 测试 ConversionError 的 LocalizedError 描述
 final class ConversionErrorDescriptionTests: XCTestCase {
+
+    override func setUp() {
+        super.setUp()
+        // 注入测试 provider，让断言不依赖 App Bundle
+        L10n.provider = TestLocalizationProvider()
+    }
+
+    override func tearDown() {
+        L10n.provider = PassthroughProvider()
+        super.tearDown()
+    }
 
     func testMissingToolDescriptionForSoffice() {
         let error = ConversionError.missingTool("soffice")
