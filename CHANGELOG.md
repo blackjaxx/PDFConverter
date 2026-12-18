@@ -2,7 +2,7 @@
 
 所有对本项目有重大变更的版本都记录于此。格式基于 [Keep a Changelog](https://keepachangelog.com/)。
 
-## [0.6.0] - 2026-12-18
+## [0.6.1] - 2026-12-18
 
 本版本是项目的第一个「双形态」版本：除 macOS 桌面版外，新增了可直接在浏览器
 里使用的 Web 版（B/S 架构，Docker 一键部署）。两端共用同一套转换引擎、同一份
@@ -55,6 +55,20 @@
   `Referrer-Policy` 响应头、一次性下载票据、未设置访问令牌时的启动告警
 
 ### 修复
+- **⚠️ v0.6.0 的 CLI 工具在真实机器上仍无法启动**：v0.6.0 修好了 dylib 的
+  重定位方式，但 `copy_dylib` 会为同一个 dylib 创建「全名 / 短名 / SONAME 名」
+  多个副本，而 `install_name_tool -change` 只改写了其中一个副本的依赖条目，
+  其余副本仍保留着 `/opt/homebrew/...` 的绝对路径引用。
+  **CI 恰好掩盖了这个问题**——CI 上刚 `brew install` 过，那些路径真实存在，
+  所以 dry-run 全绿；真实用户机器上没有 Homebrew，一启动就
+  `Library not loaded: /opt/homebrew/opt/freetype/lib/libfreetype.6.dylib`。
+  现改为对同族的所有副本一起改写，并扩大收口范围（任何形式的目标，
+  只要同目录存在对应文件就改写）。
+- **OCR 完全无法使用**：`TESSDATA_PREFIX` 此前指向 tessdata 目录的**父目录**，
+  于是 `--list-langs` 列出 `tessdata/eng` 看着正常，真正加载时却去找
+  `<prefix>/eng.traineddata`（少了一层），报
+  `Error opening data file`。该前缀必须指向 tessdata 目录本身。
+  已修正并新增单元测试锁定这一语义。
 - **⚠️ 已发布版本的核心功能全部失效**：打包脚本把 CLI 工具的 dylib 依赖重定位到
   `@executable_path/`——它指向主可执行文件目录（App Bundle 的 `Contents/MacOS/`），
   而 dylib 实际在 `Contents/Resources/tools/<工具>/`。dyld 因此找不到库，

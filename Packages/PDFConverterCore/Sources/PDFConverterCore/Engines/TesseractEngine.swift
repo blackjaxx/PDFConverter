@@ -52,14 +52,21 @@ public struct TesseractEngine: ConversionEngine {
 
         let tool = try ToolLocator.shared.require(tesseract)
 
-        // 关键修复（v0.4.2）：TESSDATA_PREFIX 必须以 "/" 结尾
-        // Tesseract 4.x 行为：TESSDATA_PREFIX 是 tessdata 目录的**父目录**
-        // 即：PREFIX/tessdata/chi_sim.traineddata 这种结构
-        // 我们打包的目录结构是 Resources/tools/tesseract/tessdata/*.traineddata
-        // 所以 PREFIX 应为 tesseract 目录的路径（包含末尾斜杠）
-        let tessdataParent = tool.deletingLastPathComponent()  // .../tools/tesseract/
+        // TESSDATA_PREFIX 必须指向 **tessdata 目录本身**，且以 "/" 结尾。
+        //
+        // 实测（v0.6.1 修复）：此前指向的是它的**父目录**，于是
+        //   --list-langs 列出 "tessdata/eng" 看着正常，
+        //   真正加载时却去找 <prefix>/eng.traineddata（少了 tessdata/ 一层），
+        //   结果是 OCR 完全无法使用：
+        //     Error opening data file .../tools/tesseract/eng.traineddata
+        //
+        // 正确指向 tessdata 目录后，列表与加载行为一致：
+        //   List of available languages in ".../tools/tesseract/tessdata/" (2)
+        //
+        // 打包结构：Resources/tools/tesseract/tessdata/*.traineddata
+        let tessdataDir = tool.deletingLastPathComponent().appendingPathComponent("tessdata")
         let env: [String: String] = [
-            "TESSDATA_PREFIX": tessdataParent.path + "/"
+            "TESSDATA_PREFIX": tessdataDir.path + "/"
         ]
 
         // 用 input stem 命名输出（避免与其他转换任务冲突）

@@ -17,14 +17,14 @@
 # PDF Converter
 
 > [!WARNING]
-> **⚠️ Usi v0.5.2 o versioni precedenti? Aggiorna subito a v0.6.0**
+> **⚠️ Usi v0.6.0 o versioni precedenti? Aggiorna subito a v0.6.1**
 >
 > Il DMG di v0.5.2 ha un difetto di packaging: gli strumenti CLI inclusi non
 > si avviano a causa di un percorso errato delle librerie dinamiche, il che
 > rompe **PDF→immagine, PDF→testo, OCR e compressione** (funzionano solo
 > unione, divisione e cifratura). v0.6.0 risolve il problema.
 >
-> [⬇️ Scarica v0.6.0](https://github.com/blackjaxx/PDFConverter/releases/latest)
+> [⬇️ Scarica v0.6.1](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
 **Convertitore PDF dual-form: app desktop nativo per macOS + versione web, 23 tipi di conversione, utilizzabile offline.**
 

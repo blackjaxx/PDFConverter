@@ -27,5 +27,5 @@ public enum CoreInfo {
     /// 那才是对用户可见的真值。这里的常量供 package 内部与测试使用，
     /// 发布时需与 `MARKETING_VERSION` 保持一致——
     /// `Scripts/verify_version.py` 会在 CI 里检查两者是否漂移。
-    public static let version = "0.6.0"
+    public static let version = "0.6.1"
 }

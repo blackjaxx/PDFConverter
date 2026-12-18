@@ -17,14 +17,14 @@
 # PDF Converter
 
 > [!WARNING]
-> **⚠️ v0.5.2 以前をお使いですか？ v0.6.0 へすぐにアップグレードしてください**
+> **⚠️ v0.6.0 以前をお使いですか？ v0.6.1 へすぐにアップグレードしてください**
 >
 > v0.5.2 の DMG にはパッケージングの不具合があります。同梱の CLI ツールが
 > 动态ライブラリの不適切なパスにより起動せず、**PDF→画像・PDF→テキスト・OCR・
 > 圧縮機能がすべて使用できません**（結合・分割・暗号化のみ動作します）。
 > v0.6.0 で修正されました。
 >
-> [⬇️ v0.6.0 をダウンロード](https://github.com/blackjaxx/PDFConverter/releases/latest)
+> [⬇️ v0.6.1 をダウンロード](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
 **2 つの形態を備えた PDF コンバーター：ネイティブ macOS デスクトップ版 + Web 版、23 種類の変換形式、オフラインで使用可能。**
 
