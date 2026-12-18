@@ -131,6 +131,46 @@ def resolve_dep(dep, binary):
                 if candidate.exists():
                     return candidate.resolve()
 
+        # 3) 扫描 Homebrew 的各个 keg。
+        #
+        # v0.6.0 修复：ghostscript 链接的是 openjpeg **2.7**
+        #（libopenjp2.7.dylib），而系统里常规路径下只有 poppler 带来的
+        # openjpeg 2.5.4（libopenjp2.2.5.4.dylib）。版本化的依赖只存在于
+        # 自己的 keg 里（如 /opt/homebrew/opt/openjpeg@2.7/lib/），
+        # 不扫 keg 就找不到 —— 于是依赖名与实际拷进来的文件名对不上，
+        # dyld 报 "Library not loaded: @loader_path/libopenjp2.7.dylib"。
+        for opt_root in ("/opt/homebrew/opt", "/usr/local/opt"):
+            opt_dir = Path(opt_root)
+            if not opt_dir.is_dir():
+                continue
+            try:
+                kegs = sorted(p for p in opt_dir.iterdir() if p.is_dir())
+            except OSError:
+                continue
+
+            # 优先找版本匹配的 keg。
+            #
+            # 依赖名里的 ABI 版本与 Homebrew 的 formula 版本写法不同：
+            #   libopenjp2.7.dylib  →  keg openjpeg@2.7
+            #   libtesseract.5.dylib →  keg tesseract@5
+            # 所以不能用「keg 名里含 @<ABI版本>」来匹配（那是 "@7" 而不是
+            # "@2.7"），而应判断 **formula 版本号是否出现在依赖文件名里**。
+            # 字典序第一个命中未必是 ABI 兼容的那个，所以分两档。
+            exact, fuzzy = [], []
+            for keg in kegs:
+                candidate = keg / "lib" / rel
+                if not candidate.exists():
+                    continue
+                formula_ver = keg.name.split("@", 1)[1] if "@" in keg.name else None
+                if formula_ver and formula_ver in rel:
+                    exact.append(candidate)
+                else:
+                    fuzzy.append(candidate)
+            if exact:
+                return exact[0].resolve()
+            if fuzzy:
+                return fuzzy[0].resolve()
+
         return None
 
     return None
@@ -223,11 +263,18 @@ def copy_dylib(src, subdir_path):
 def relink_binary_to_dylib(binary, original_dep, new_dep_name):
     """把 binary 的 original_dep 引用改为 @loader_path/<dylib 短名>.
 
-    new_dep_name 是 dylib 的 basename (libfoo.A.B.C.dylib 或 libfoo.A.dylib).
+    new_dep_name 是原始依赖的 basename (libfoo.A.B.C.dylib 或 libfoo.A.dylib)。
 
     v0.6.0 关键修复：此前用的是 `@executable_path/`，它指向主可执行文件目录
-    （App Bundle 的 `Contents/MacOS/`），而 dylib 在 `Contents/Resources/tools/` 下，
-    导致工具启动即 Abort trap。`@loader_path` 指向加载者所在目录，才是正确的。
+    （App Bundle 的 `Contents/MacOS/`），而 dylib 在
+    `Contents/Resources/tools/` 下，导致工具启动即 Abort trap。
+    `@loader_path` 指向加载者所在目录，才是正确的。
+
+    注意这里用的是**原始依赖名**推导短名，而不是实际拷到磁盘上的文件名。
+    两者不一致说明 resolve_dep 找到了版本不同的同名库（比如 gs 要
+    libopenjp2.7.dylib，却解析到了 openjpeg 2.5.4 的 libopenjp2.2.5.4.dylib）——
+    那是 ABI 不兼容的，硬指向过去只会换来符号缺失。
+    正确做法是让 resolve_dep 找到真正匹配的那个版本（见其 keg 扫描分支）。
     """
     parts = new_dep_name.replace(".dylib", "").split(".")
     if len(parts) >= 3:
