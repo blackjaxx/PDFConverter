@@ -185,6 +185,36 @@ def resolve_dep(dep, binary):
     return None
 
 
+def otool_load_paths(binary):
+    """返回 LC_LOAD_DYLIB 条目的**原始引用路径**。
+
+    `otool -L` 显示的是被依赖库自己的 install_name，改写引用路径并不会
+    改变它的显示内容 —— 所以不能用它来判断 relink 是否生效。
+    这里从 `otool -l` 里读 LC_LOAD_DYLIB 的 name 字段，那才是引用本身。
+    """
+    try:
+        out = subprocess.run(
+            ["otool", "-l", str(binary)], capture_output=True, text=True
+        ).stdout
+    except OSError:
+        return []
+
+    paths = []
+    in_load = False
+    for line in out.split("\n"):
+        s = line.strip()
+        if s.startswith("cmd LC_LOAD_DYLIB"):
+            in_load = True
+            continue
+        if in_load:
+            if s.startswith("name "):
+                # name @rpath/libfoo.dylib (offset 24)
+                paths.append(s[len("name "):].split(" ")[0])
+            elif s.startswith("cmd ") and "LC_LOAD_DYLIB" not in s:
+                in_load = False
+    return paths
+
+
 def otool_install_name(path):
     """读出 dylib 的 install_name（SONAME）。
 
@@ -326,10 +356,13 @@ def copy_dylib(src, subdir_path):
     if soname_base and soname_base != full_name:
         id_targets.append(subdir_path / soname_base)
     for target in id_targets:
-        subprocess.run(
+        id_res = subprocess.run(
             ["install_name_tool", "-id", new_id, str(target)],
             check=False, capture_output=True
         )
+        if id_res.returncode != 0:
+            err = id_res.stderr.decode(errors="replace").strip().replace("\n", " ")
+            print(f"  warn: 设置 dylib ID 失败 {target.name}: {err}")
 
     # v0.4.8 关键修复：dylib 内部对其他 dylib 的引用也要改成 @loader_path/...
     # 否则 libpoppler.161.0.0.dylib 加载时会找不到 libfontconfig
@@ -389,7 +422,7 @@ def relink_binary_to_dylib(binary, original_dep, new_dep_name):
         # 依赖没被改写却毫无声息，直到运行期 dyld 报错才暴露。
         err = res.stderr.decode(errors="replace").strip().replace("\n", " ")
         print(f"  warn: relink 失败 {binary.name}: {original_dep} -> {new_dep} ({err})")
-    elif original_dep not in otool_L(binary):
+    elif original_dep in otool_load_paths(binary):
         # install_name_tool 有时返回 0 却没实际改写（比如路径含 .. 时
         # 某些版本会静默跳过），所以复查一次依赖列表确认真的生效了。
         print(f"  warn: relink 未生效 {binary.name}: {original_dep} -> {new_dep}")
@@ -404,6 +437,12 @@ def process_binary(binary, subdir_path):
         target_bin, dep = queue.pop(0)
         dep_name = os.path.basename(dep)
 
+        if is_system_lib(dep):
+            # 系统自带（/usr/lib、/System/Library/…），不需要打包。
+            # 注意要在解析之前判断：macOS 的 dyld 共享缓存让
+            # /usr/lib/libSystem.B.dylib 在文件系统上并不存在，
+            # 先解析再判断会把它误当成「未解析」。
+            continue
         src = resolve_dep(dep, target_bin)
         if src is None:
             # 解析不了的非系统依赖，运行期必然 dyld 报错。
