@@ -60,7 +60,7 @@ public final class LanguageManager: ObservableObject {
             self.current = lang
             applyToSystem(lang)
             // 启动时就把文案查找指向已保存的语言，避免界面先闪一下系统语言。
-            if let localized = bundle(for: lang) {
+            if let localized = localizedBundle(for: lang) {
                 L10n.provider = BundleLocalizationProvider(bundle: localized)
             }
         }
@@ -87,7 +87,7 @@ public final class LanguageManager: ObservableObject {
             defaults.set(language.rawValue, forKey: Self.languageKey)
             applyToSystem(language)
             // 显式切换文案查找目标，让切换立即生效——不依赖系统偏好缓存的刷新时机。
-            if let localized = bundle(for: language) {
+            if let localized = localizedBundle(for: language) {
                 L10n.provider = BundleLocalizationProvider(bundle: localized)
             }
         } else {
@@ -134,7 +134,7 @@ public final class LanguageManager: ObservableObject {
     ///
     /// 找不到时返回 `nil`，此时 `BundleLocalizationProvider` 会回退到宿主 bundle，
     /// 由系统按自身规则决定语言（通常是开发语言）。
-    func bundle(for language: AppLanguage) -> Bundle? {
+    func localizedBundle(for language: AppLanguage) -> Bundle? {
         guard let path = bundle.path(forResource: language.rawValue, ofType: "lproj") else {
             return nil
         }

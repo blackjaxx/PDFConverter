@@ -19,15 +19,15 @@ import XCTest
 final class CancellationTests: XCTestCase {
 
     /// 构造一个会一直睡下去的假 CLI 脚本，用来模拟长时间运行的转换。
-    private func makeSleepingScript(in dir: URL) -> URL {
+    private func makeSleepingScript(in dir: URL) throws -> URL {
         let script = dir.appendingPathComponent("sleep_forever.sh")
         let content = """
         #!/bin/sh
         # 模拟长时间运行的转换（如 OCR / 压缩）
         sleep 60
         """
-        try! content.write(to: script, atomically: true, encoding: .utf8)
-        try! FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        try content.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         return script
     }
 
@@ -38,7 +38,7 @@ final class CancellationTests: XCTestCase {
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
 
-        let script = makeSleepingScript(in: work)
+        let script = try makeSleepingScript(in: work)
 
         // 启动一个会睡 60 秒的进程
         let task = Task {
@@ -74,7 +74,7 @@ final class CancellationTests: XCTestCase {
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
 
-        let script = makeSleepingScript(in: work)
+        let script = try makeSleepingScript(in: work)
 
         let task = Task {
             try await ProcessRunner.run(executable: script, arguments: [])
@@ -106,8 +106,8 @@ final class CancellationTests: XCTestCase {
         #!/bin/sh
         echo "hello from tool"
         """
-        try! content.write(to: script, atomically: true, encoding: .utf8)
-        try! FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        try content.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
 
         let result = try await ProcessRunner.run(executable: script, arguments: [])
         XCTAssertEqual(result.exitCode, 0)
@@ -506,7 +506,6 @@ final class JobHistoryTrimTests: XCTestCase {
     }
 }
 
-
 /// 一个永不返回的引擎，用于让任务停留在 running 状态。
 private struct HangingEngine: ConversionEngine {
     let kind: EngineKind = .poppler
@@ -604,11 +603,11 @@ final class UnifiedLoggerTests: XCTestCase {
 /// 用户只能强杀整个 App。Web 侧早有 `PDFCONV_TOOL_TIMEOUT`，两端现在对齐。
 final class ProcessTimeoutTests: XCTestCase {
 
-    private func makeSleepingScript(in dir: URL, seconds: Int = 60) -> URL {
+    private func makeSleepingScript(in dir: URL, seconds: Int = 60) throws -> URL {
         let script = dir.appendingPathComponent("sleep_forever.sh")
         let content = "#!/bin/sh\nsleep \(seconds)\n"
-        try! content.write(to: script, atomically: true, encoding: .utf8)
-        try! FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        try content.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         return script
     }
 
@@ -619,7 +618,7 @@ final class ProcessTimeoutTests: XCTestCase {
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
 
-        let script = makeSleepingScript(in: work)
+        let script = try makeSleepingScript(in: work)
 
         let start = Date()
         do {
@@ -649,7 +648,7 @@ final class ProcessTimeoutTests: XCTestCase {
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
 
-        let script = makeSleepingScript(in: work)
+        let script = try makeSleepingScript(in: work)
 
         do {
             _ = try await ProcessRunner.run(executable: script, arguments: [], timeout: 1)

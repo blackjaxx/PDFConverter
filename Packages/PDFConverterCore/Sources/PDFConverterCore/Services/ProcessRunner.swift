@@ -50,7 +50,7 @@ public enum ProcessRunner {
         arguments: [String],
         environment: [String: String] = [:],
         currentDirectory: URL? = nil,
-        timeout: TimeInterval? = ProcessRunner.defaultTimeout
+        timeout: TimeInterval? = Self.defaultTimeout
     ) async throws -> (stdout: String, stderr: String, exitCode: Int32) {
         // v0.6.2 修复：取消功能此前完全失效。
         //
@@ -152,7 +152,7 @@ public enum ProcessRunner {
                         continuation.resume(throwing: ConversionError.processFailed(
                             command: ([executable.path] + arguments).joined(separator: " "),
                             exitCode: -1,
-                            stderr: "命令超时（\(Int(timeout ?? ProcessRunner.defaultTimeout)) 秒）"
+                            stderr: "命令超时（\(Int(timeout ?? Self.defaultTimeout)) 秒）"
                         ))
                     } else {
                         continuation.resume(returning: (stdout, stderr, proc.terminationStatus))
@@ -198,7 +198,7 @@ public enum ProcessRunner {
         arguments: [String],
         environment: [String: String] = [:],
         currentDirectory: URL? = nil,
-        timeout: TimeInterval? = ProcessRunner.defaultTimeout
+        timeout: TimeInterval? = Self.defaultTimeout
     ) async throws -> String {
         let result = try await run(
             executable: executable,

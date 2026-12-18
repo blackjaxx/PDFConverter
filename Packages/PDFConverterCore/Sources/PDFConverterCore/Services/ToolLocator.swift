@@ -39,7 +39,7 @@ public final class ToolLocator: @unchecked Sendable {
         lock.withLock {
             self.toolsRoot = toolsRoot
             cache.removeAll()
-            blacklisted.removeAll()
+            excluded.removeAll()
         }
     }
 
@@ -49,7 +49,7 @@ public final class ToolLocator: @unchecked Sendable {
     /// 1. 先查缓存（有锁保护的 O(1) 字典查询）
     /// 2. 再查 App 内打包的目录（`toolsRoot/relativePath`）
     ///    - 注意：仅当工具能真正执行（`canExecute()` 返回 true）时才认为可用
-    ///    - 否则把坏路径加入黑名单，跳到下一步
+    ///    - 否则把坏路径加入排除名单，跳到下一步
     /// 3. 最后查找系统 PATH（通过 `findOnPATH` 搜索每个路径）
     ///
     /// 找到的路径会写入缓存，后续调用直接命中缓存。
@@ -72,7 +72,7 @@ public final class ToolLocator: @unchecked Sendable {
         // 现在改为「锁内只读写状态，锁外做探测」：
         //   1. 锁内查缓存 → 命中直接返回
         //   2. 锁外探测候选路径
-        //   3. 锁内写回缓存 / 黑名单
+        //   3. 锁内写回缓存 / 排除名单
         //
         // 这样即使探测卡住，也只是这一次调用慢，不会拖垮整个定位器。
 
@@ -81,20 +81,20 @@ public final class ToolLocator: @unchecked Sendable {
             return cached
         }
 
-        // 捆绑路径是否已被拉黑（此前探测失败）
-        let isBlacklisted = lock.withLock({ blacklisted.contains(tool.name) })
+        // 捆绑路径是否已被排除（此前探测失败）
+        let isExcluded = lock.withLock({ excluded.contains(tool.name) })
 
         // 优先查找 App 内捆绑的工具——但必须真的能执行。
-        // v0.5.1：blacklist 此前只写不读，捆绑路径损坏时每次查找都会
-        // 重复执行 canExecute 子进程；现在黑名单生效，直接跳到 PATH 回退
-        if let root = toolsRoot, !isBlacklisted {
+        // v0.5.1：排除名单此前只写不读，捆绑路径损坏时每次查找都会
+        // 重复执行 canExecute 子进程；现在排除名单生效，直接跳到 PATH 回退
+        if let root = toolsRoot, !isExcluded {
             let bundled = root.appendingPathComponent(tool.relativePath)
             if FileManager.default.isExecutableFile(atPath: bundled.path), canExecute(bundled) {
                 lock.withLock { cache[tool.name] = bundled }
                 return bundled
             }
-            // 把坏路径加入黑名单（避免重复尝试）
-            lock.withLock { blacklisted.insert(tool.name) }
+            // 把坏路径加入排除名单（避免重复尝试）
+            lock.withLock { excluded.insert(tool.name) }
         }
 
         // App 内工具不可用 → 回退到系统 PATH
@@ -106,8 +106,8 @@ public final class ToolLocator: @unchecked Sendable {
         return nil
     }
 
-    /// 黑名单：捆绑工具路径不可用的工具名，避免下次继续尝试
-    private var blacklisted: Set<String> = []
+    /// 排除名单：捆绑工具路径不可用的工具名，避免下次继续尝试
+    private var excluded: Set<String> = []
 
     /// 真正执行 `--version` 测试能否启动（解决 dyld 加载失败被漏检的 bug）。
     ///

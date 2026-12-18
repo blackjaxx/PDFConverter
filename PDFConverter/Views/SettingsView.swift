@@ -15,9 +15,8 @@ struct SettingsView: View {
     @EnvironmentObject private var languageManager: LanguageManager
     @ObservedObject private var logStore = LogStore.shared
     @State private var showLogs = false
-    @State private var tempFileCount: Int? = nil
+    @State private var tempFileCount: Int?
     @State private var isCleaningTemp = false
-
 
     /// 语言下拉框的双向绑定。
     ///
@@ -284,7 +283,7 @@ enum TempCleaner {
 struct LogViewerSheet: View {
     @Binding var isPresented: Bool
     @ObservedObject private var logStore = LogStore.shared
-    @State private var filterLevel: AppLogger.LogEntry.LogLevel? = nil
+    @State private var filterLevel: AppLogger.LogEntry.LogLevel?
     @State private var searchText: String = ""
 
     var filteredEntries: [AppLogger.LogEntry] {

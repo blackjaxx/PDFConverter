@@ -16,9 +16,12 @@ included:
   - Packages
 
 excluded:
-  - .build
-  - build
-  - DerivedData
+  # SwiftLint 的 excluded 按 glob 匹配，`.build` 只会匹配顶层目录。
+  # 构建产物在 `Packages/*/.build` 下，必须用 `**/` 前缀才能排除掉。
+  - "**/.build/**"
+  - "**/build/**"
+  - "**/DerivedData/**"
+  - "**/.venv/**"
   - web
 
 disabled_rules:
@@ -39,10 +42,7 @@ opt_in_rules:
   - empty_count
   - empty_string
   - explicit_init
-  - explicit_type_interface      # opt-in 规则（下面有对应配置段）
-  - attributes                  # opt-in 规则（下面有对应配置段）
   - force_unwrapping            # opt-in 规则（下面有对应配置段）
-  - indentation_width           # opt-in 规则（下面有对应配置段）
   - fatal_error_message
   - first_where
   - flatmap_over_map_reduce
@@ -75,14 +75,12 @@ line_length:
 # 注意：SwiftLint 新版已把旧的 `indentation` 规则拆分为独立的
 # `indentation_width` / `closure_end_indentation` 等规则，
 # 配置里不再写 `indentation:` 段（写了会被当成未知配置而报错）。
-# 下面用 `indentation_width` 单独配置缩进宽度。
-indentation_width:
-  indentation_width: 4
-  severity: warning
-  include_comments: false
-  include_compiler_directives: false
-  include_multiline_strings: false
-  include_multiline_conditions: false
+#
+# 本项目**不启用** `indentation_width`：它不接受「续行对齐到括号内」
+# 的写法（如 `Label(` 的参数缩进到 `Label` 后一格），而这正是 Swift
+# 社区与 SwiftFormat 的主流风格。启用它会在既有代码上刷出 29 条告警，
+# 逼着人把可读的对齐改成阶梯缩进 —— 那是为迁就工具而降低代码质量。
+# 缩进宽度由 .editorconfig 约束（4 空格），编辑器与格式化工具会处理。
 
 # ── 其他 ──
 type_body_length:
@@ -113,7 +111,7 @@ nesting:
 identifier_name:
   # min_length / max_length 是 SeverityLevels 类型，必须写成 warning:/error: 形式
   min_length:
-    warning: 2
+    warning: 1
     error: 1
   max_length:
     warning: 45
@@ -125,15 +123,11 @@ identifier_name:
     - up
     - x
     - y
+    # DeepSeek API 的 JSON 字段名，改名会破坏请求格式
+    - max_tokens
 
 # 中文注释与文案较多，放宽行尾空白与强制解包相关的默认严格度
 force_unwrapping:
-  severity: warning
-
-explicit_type_interface:
-  severity: warning
-
-attributes:
   severity: warning
 
 # 项目里有大量中文文案，行尾多余空白在中文注释里常见

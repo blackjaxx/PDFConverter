@@ -58,7 +58,8 @@ public struct QpdfEngine: ConversionEngine {
         let tempDir = tempBase.deletingLastPathComponent()
         let tempOutputs = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix(tempBase.deletingPathExtension().lastPathComponent)
-                   && $0.pathExtension == "pdf" }
+                   && $0.pathExtension == "pdf" 
+            }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
         guard !tempOutputs.isEmpty else {

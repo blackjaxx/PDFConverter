@@ -34,14 +34,14 @@ public struct OfficeAutomationEngine: ConversionEngine {
     private let msOfficeBundleIDs: [ConversionType: String] = [
         .wordToPDF: "com.microsoft.Word",
         .excelToPDF: "com.microsoft.Excel",
-        .pptToPDF: "com.microsoft.Powerpoint",
+        .pptToPDF: "com.microsoft.Powerpoint"
     ]
 
     /// Apple iWork 套件的 Bundle Identifier 映射表
     private let iWorkBundleIDs: [ConversionType: String] = [
         .wordToPDF: "com.apple.iWork.Pages",
         .excelToPDF: "com.apple.iWork.Numbers",
-        .pptToPDF: "com.apple.iWork.Keynote",
+        .pptToPDF: "com.apple.iWork.Keynote"
     ]
 
     public func supportedTypes() -> Set<ConversionType> {

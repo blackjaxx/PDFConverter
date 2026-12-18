@@ -189,11 +189,11 @@ private struct TestLocalizationProvider: StringLocalizationProvider {
         "error.outputMissing": "未生成输出文件: {0}",
         "error.processFailed": "命令失败（退出码 {0}）",
         "error.aiRequestFailed": "AI 请求失败: {0}",
-        "type.pdfToPNG": "PDF → PNG",
+        "type.pdfToPNG": "PDF → PNG"
     ]
 
     func string(forKey key: String) -> String {
-        TestLocalizationProvider.table[key] ?? key
+        Self.table[key] ?? key
     }
 }
 
@@ -264,7 +264,7 @@ final class OutputSuffixTests: XCTestCase {
         .ocrSearchablePDF: "_ocr",
         .pdfAISummary: "_summary",
         .pdfAITranslate: "_translated",
-        .pdfAIToMarkdown: "_md",
+        .pdfAIToMarkdown: "_md"
     ]
 
     func testAllTypesHaveExpectedSuffix() {
@@ -318,7 +318,6 @@ final class AppleScriptEscapeTests: XCTestCase {
         XCTAssertTrue(types.contains(.pdfToExcel))
     }
 }
-
 
 /// 测试 MVP 可用性标记的正确性
 final class ConversionTypeMVPAvailabilityTests: XCTestCase {
