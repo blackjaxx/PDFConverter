@@ -177,11 +177,7 @@ struct SettingsView: View {
             Section {
                 LabeledContent("渠道", value: "直接分发（非 Mac App Store）")
                 LabeledContent("沙盒", value: "已关闭，可调用捆绑 CLI")
-                LabeledContent {
-                    Text("版本")
-                } value: {
-                    Text(appVersion)
-                }
+                LabeledContent("版本", value: appVersion)
             } header: {
                 Text(L10n.text("settings.about"))
             }
