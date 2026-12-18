@@ -130,6 +130,15 @@ def resolve_dep(dep, binary):
                 candidate = Path(sys_root) / subdir / rel
                 if candidate.exists():
                     return candidate.resolve()
+            # rel 可能自带 "../"（Homebrew 常见的 @rpath/../lib/xxx 写法），
+            # 与 sys_root 组合后要归一化，否则路径不对。
+            for prefix in ["..", "../.."]:
+                candidate = Path(sys_root) / prefix / rel
+                try:
+                    if candidate.exists():
+                        return candidate.resolve()
+                except OSError:
+                    pass
 
         # 3) 按 install_name（SONAME）匹配。
         #
@@ -431,7 +440,15 @@ def relink_binary_to_dylib(binary, original_dep, new_dep_name):
 def process_binary(binary, subdir_path):
     """Recursively resolve and copy all dylib dependencies of binary."""
     processed = set()
-    queue = [(binary, dep) for dep in otool_L(binary)]
+    # 必须用 otool_load_paths（LC_LOAD_DYLIB 的**引用路径**），
+    # 不能用 otool_L —— 后者显示的是被依赖库自己的 install_name。
+    #
+    # 两者不同时，install_name_tool -change 匹配不到实际引用，会
+    # **静默失效**（返回 0 却什么都没改）。Homebrew 正是这种情形：
+    # 引用路径是 @rpath/../lib/libfoo.dylib，而 install_name 是
+    # @rpath/libfoo.dylib —— 结果依赖没被改写，运行时 dyld 报
+    # "Library not loaded: @rpath/libfoo.dylib"。
+    queue = [(binary, dep) for dep in otool_load_paths(binary)]
 
     while queue:
         target_bin, dep = queue.pop(0)
@@ -476,11 +493,11 @@ def process_binary(binary, subdir_path):
         # 实测：libarchive.13.dylib 依赖的 libsharpyuv 就是这种情况。
         relink_binary_to_dylib(target_bin, dep, dep_name)
 
-        queue.extend((local_copy, d) for d in otool_L(local_copy))
+        queue.extend((local_copy, d) for d in otool_load_paths(local_copy))
         processed.add(src_resolved)
 
     # Final pass: relink the top-level binary to all its locally-copied deps
-    for dep in otool_L(binary):
+    for dep in otool_load_paths(binary):
         dep_name = os.path.basename(dep)
         src = resolve_dep(dep, binary)
         if src is None or is_system_lib(src):
