@@ -71,7 +71,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -252,13 +251,30 @@ def commit_and_push_cask(version: str) -> bool:
     token = get_token()
     url = f"https://blackjaxx:{token}@github.com/{REPO}.git"
     code, out = git("push", url, "HEAD:master")
-    if code != 0:
-        print(f"⚠ git push 失败：{out}")
-        print("  可改用 Scripts/push_via_api.py 兜底")
+    if code == 0:
+        print("✓ cask 已提交并推送")
+        return True
+
+    # `git push` 失败多半是本地与远端历史分叉（用 API 重建 commit 会造成 SHA 不同）
+    # 或网络通道不稳。改走 Git Data API——它按 tree 比对，与历史结构无关。
+    print(f"⚠ git push 失败，改走 Git Data API：{out.splitlines()[0] if out else ''}")
+    helper = REPO_ROOT / "Scripts" / "push_via_api.py"
+    if not helper.exists():
+        print(f"  兜底脚本不存在：{helper}")
         return False
 
-    print("✓ cask 已提交并推送")
-    return True
+    result = subprocess.run(
+        [sys.executable, str(helper), "master", "master"],
+        cwd=REPO_ROOT,
+    )
+    if result.returncode == 0:
+        print("✓ cask 已通过 Git Data API 推送")
+        return True
+    if result.returncode == 2:
+        print("⚠ 主体已推送，但有 workflow 文件未推送（详见上方提示）")
+        return True
+    print(f"⚠ Git Data API 推送失败（退出码 {result.returncode}）")
+    return False
 
 
 # ────────────────────────────── 主流程 ──────────────────────────────
@@ -271,6 +287,8 @@ def main() -> int:
                         help="只计算与展示，不上传资产、不改 cask")
     parser.add_argument("--skip-upload", action="store_true", help="不上传 SHA256SUMS")
     parser.add_argument("--skip-cask", action="store_true", help="不更新 cask")
+    parser.add_argument("--dmg-path", type=Path,
+                        help="复用本地已下载的 DMG（跳过下载，网络慢时省时间）")
     parser.add_argument("--repo", default=REPO, help="仓库（owner/name）")
     args = parser.parse_args()
 
@@ -302,7 +320,15 @@ def main() -> int:
     # 2) 下载并计算校验和
     workdir = Path(tempfile.mkdtemp(prefix="pdfconv-postrelease-"))
     try:
-        dmg_path = download_asset(gh, asset, workdir / asset["name"])
+        if args.dmg_path:
+            # 复用本地已下载的 DMG——网络慢时不必再下一遍
+            dmg_path = args.dmg_path.expanduser().resolve()
+            if not dmg_path.exists():
+                print(f"❌ 找不到指定的 DMG：{dmg_path}")
+                return 1
+            print(f"复用本地 DMG：{dmg_path}（{dmg_path.stat().st_size / 1048576:.1f} MB）")
+        else:
+            dmg_path = download_asset(gh, asset, workdir / asset["name"])
         sha256 = sha256_of(dmg_path)
         print(f"SHA-256：{sha256}")
 
@@ -325,26 +351,26 @@ def main() -> int:
                 )
                 print("  已删除旧的 SHA256SUMS，准备重新上传")
 
+            # upload_url 形如 https://uploads.github.com/.../assets{?name,label}
+            # ——那个 {…} 是 URI 模板标记，必须替换成真实的查询参数。
+            #
+            # **资产名放查询串**（?name=…），请求体直接是文件原始字节。
+            #
+            # 两个坑都踩过：
+            #   · 把 name 放进 multipart → 400 "Invalid name for request"
+            #     （报错完全指不到真正的原因上）
+            #   · 用 multipart 包一层再 POST → GitHub **把整个 multipart body
+            #     当成文件内容存下来**，文件里会多出 boundary 与头部行，
+            #     `shasum -c` 会报「improperly formatted」
             upload_url = gh.get(f"/repos/{args.repo}/releases/{release['id']}")["upload_url"]
-            boundary = f"----PDFConverterPostRelease{os.getpid()}{int(time.time())}"
-            body = (
-                f"--{boundary}\r\n"
-                'Content-Disposition: form-data; name="name"\r\n\r\n'
-                "SHA256SUMS\r\n"
-                f"--{boundary}\r\n"
-                'Content-Disposition: form-data; name="file"; filename="SHA256SUMS"\r\n'
-                "Content-Type: text/plain\r\n\r\n"
-                f"{sums_content}\r\n"
-                f"--{boundary}--\r\n"
-            ).encode("utf-8")
+            upload_url = upload_url.split("{", 1)[0]
+            upload_url = f"{upload_url}?name=SHA256SUMS"
 
-            request = urllib.request.Request(
-                upload_url,
-                data=body,
-                method="POST",
-            )
+            body = sums_content.encode("utf-8")
+
+            request = urllib.request.Request(upload_url, data=body, method="POST")
             request.add_header("Authorization", f"Bearer {gh.token}")
-            request.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+            request.add_header("Content-Type", "text/plain")
             try:
                 with urllib.request.urlopen(request, timeout=120) as response:
                     response.read()
