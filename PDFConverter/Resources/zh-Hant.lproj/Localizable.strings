@@ -151,3 +151,17 @@
 "preview.cannotRender" = "無法預覽此檔案";
 "tip.previewFile" = "點擊預覽此檔案（再次點擊取消）";
 "tip.chainOutput" = "用這個產物繼續下一步轉換";
+"param.signMode" = "簽名方式";
+"param.signMode.image" = "簽名圖片";
+"param.signMode.text" = "文字簽名";
+"param.signImage" = "簽名圖片";
+"param.signImage.ph" = "選擇圖片";
+"param.signText" = "簽名文字";
+"param.signerName" = "簽名人";
+"param.signDate" = "簽名日期";
+"param.signPage" = "簽名頁碼";
+"param.signPosition" = "簽名位置";
+"param.signPosition.br" = "右下";
+"param.signPosition.bl" = "左下";
+"param.signPosition.tr" = "右上";
+"param.signPosition.tl" = "左上";

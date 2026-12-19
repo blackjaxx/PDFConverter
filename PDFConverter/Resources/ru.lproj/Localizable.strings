@@ -151,3 +151,17 @@
 "preview.cannotRender" = "Этот файл нельзя просмотреть";
 "tip.previewFile" = "Нажмите для предпросмотра (повторное нажатие — закрыть)";
 "tip.chainOutput" = "Использовать этот результат как вход для следующего шага";
+"param.signMode" = "Тип подписи";
+"param.signMode.image" = "Изображение подписи";
+"param.signMode.text" = "Текстовая подпись";
+"param.signImage" = "Изображение подписи";
+"param.signImage.ph" = "Выберите изображение";
+"param.signText" = "Текст подписи";
+"param.signerName" = "Подписант";
+"param.signDate" = "Дата";
+"param.signPage" = "Страница";
+"param.signPosition" = "Положение";
+"param.signPosition.br" = "Справа внизу";
+"param.signPosition.bl" = "Слева внизу";
+"param.signPosition.tr" = "Справа вверху";
+"param.signPosition.tl" = "Слева вверху";

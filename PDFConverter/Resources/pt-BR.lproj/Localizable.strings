@@ -151,3 +151,17 @@
 "preview.cannotRender" = "Não é possível pré-visualizar este arquivo";
 "tip.previewFile" = "Clique para pré-visualizar (clique de novo para fechar)";
 "tip.chainOutput" = "Usar este resultado como entrada da próxima etapa";
+"param.signMode" = "Tipo de assinatura";
+"param.signMode.image" = "Imagem da assinatura";
+"param.signMode.text" = "Assinatura em texto";
+"param.signImage" = "Imagem da assinatura";
+"param.signImage.ph" = "Escolher imagem";
+"param.signText" = "Texto da assinatura";
+"param.signerName" = "Signatário";
+"param.signDate" = "Data";
+"param.signPage" = "Página";
+"param.signPosition" = "Posição";
+"param.signPosition.br" = "Inferior direito";
+"param.signPosition.bl" = "Inferior esquerdo";
+"param.signPosition.tr" = "Superior direito";
+"param.signPosition.tl" = "Superior esquerdo";

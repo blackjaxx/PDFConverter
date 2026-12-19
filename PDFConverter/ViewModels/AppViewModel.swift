@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Foundation
 import PDFConverterCore
+import UniformTypeIdentifiers
 
 @MainActor
 final class AppViewModel: ObservableObject {
@@ -20,6 +21,8 @@ final class AppViewModel: ObservableObject {
     @Published var showSettingsWindow: Bool = false
     /// 当前正在预览的文件（nil = 不显示预览）
     @Published var previewURL: URL?
+    /// 当前选中的签名图片文件名（仅用于界面回显）
+    @Published var signatureImageName: String?
 
     private let registry: EngineRegistry
     private var jobsObserverTask: Task<Void, Never>?
@@ -180,6 +183,27 @@ final class AppViewModel: ObservableObject {
         if previewURL == url {
             previewURL = nil
         }
+    }
+
+    /// 选签名图片（`.signPDF` 的图片模式）
+    ///
+    /// 图片以原始字节存在 `parameters.signImage` 里——
+    /// `Data` 本身实现了 `Codable`，编码时自动转 Base64，
+    /// 因此跨端传输时与 Web 端的字符串形态一致。
+    func pickSignatureImage() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.png, .jpeg, .tiff]
+        panel.message = L10n.text("param.signImage.ph")
+
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let data = try? Data(contentsOf: url) else {
+            ErrorCenter.shared.reportError("无法读取签名图片")
+            return
+        }
+        parameters.signImage = data
+        signatureImageName = url.lastPathComponent
     }
 
     /// 链式处理：把某个产物直接作为下一步的输入。

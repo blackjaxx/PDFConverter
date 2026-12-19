@@ -151,3 +151,17 @@
 "preview.cannotRender" = "Este archivo no se puede previsualizar";
 "tip.previewFile" = "Haz clic para previsualizar (haz clic otra vez para cerrar)";
 "tip.chainOutput" = "Usar este resultado como entrada del siguiente paso";
+"param.signMode" = "Tipo de firma";
+"param.signMode.image" = "Imagen de firma";
+"param.signMode.text" = "Firma de texto";
+"param.signImage" = "Imagen de firma";
+"param.signImage.ph" = "Elegir imagen";
+"param.signText" = "Texto de firma";
+"param.signerName" = "Firmante";
+"param.signDate" = "Fecha";
+"param.signPage" = "Página";
+"param.signPosition" = "Posición";
+"param.signPosition.br" = "Abajo a la derecha";
+"param.signPosition.bl" = "Abajo a la izquierda";
+"param.signPosition.tr" = "Arriba a la derecha";
+"param.signPosition.tl" = "Arriba a la izquierda";

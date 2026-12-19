@@ -151,3 +151,17 @@
 "preview.cannotRender" = "无法预览该文件";
 "tip.previewFile" = "点击预览该文件（再次点击取消）";
 "tip.chainOutput" = "用这个产物继续下一步转换";
+"param.signMode" = "签名方式";
+"param.signMode.image" = "签名图片";
+"param.signMode.text" = "文字签名";
+"param.signImage" = "签名图片";
+"param.signImage.ph" = "选择图片";
+"param.signText" = "签名文字";
+"param.signerName" = "签名人";
+"param.signDate" = "签名日期";
+"param.signPage" = "签名页码";
+"param.signPosition" = "签名位置";
+"param.signPosition.br" = "右下";
+"param.signPosition.bl" = "左下";
+"param.signPosition.tr" = "右上";
+"param.signPosition.tl" = "左上";

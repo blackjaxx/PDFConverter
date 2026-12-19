@@ -151,3 +151,17 @@
 "preview.cannotRender" = "This file cannot be previewed";
 "tip.previewFile" = "Click to preview this file (click again to close)";
 "tip.chainOutput" = "Use this output as the next input";
+"param.signMode" = "Signature type";
+"param.signMode.image" = "Signature image";
+"param.signMode.text" = "Text signature";
+"param.signImage" = "Signature image";
+"param.signImage.ph" = "Choose an image";
+"param.signText" = "Signature text";
+"param.signerName" = "Signer";
+"param.signDate" = "Date";
+"param.signPage" = "Page";
+"param.signPosition" = "Position";
+"param.signPosition.br" = "Bottom right";
+"param.signPosition.bl" = "Bottom left";
+"param.signPosition.tr" = "Top right";
+"param.signPosition.tl" = "Top left";

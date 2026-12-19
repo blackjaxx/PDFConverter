@@ -2,7 +2,7 @@
 #
 # PDFConverter —— 本地化资产一致性总校验
 #
-# 依次串行运行八个独立校验脚本。各脚本的判定口径不同
+# 依次串行运行九个独立校验脚本。各脚本的判定口径不同
 # （门面页无占位符但有结构符号与硬 token，Web 版有 {n} 插值且 token 集合不同，
 # 产物后缀与输入扩展名需跨 Swift/Python 两种语言比对，App 层 import 需跨模块边界判定），
 # 因此**不合并规则**，只做统一入口。
@@ -29,6 +29,7 @@ CHECKS=(
   "产物布局|Scripts/verify_lproj_layout.py|project.pbxproj 的 .lproj 拷贝布局"
   "产物后缀|Scripts/verify_output_suffix.py|桌面端 ConversionType.outputSuffix ↔ Web 端 OUTPUT_SUFFIX"
   "输入扩展名|Scripts/verify_type_accept.py|桌面端 ConversionType.acceptedExtensions ↔ Web 端 accept"
+  "界面覆盖|Scripts/verify_ui_coverage.py|参数面板是否覆盖全部 ConversionCategory"
   "模块导入|Scripts/verify_app_imports.py|App 层文件是否正确 import PDFConverterCore"
   "版本号|Scripts/verify_version.py|Info.plist / pbxproj / CoreInfo 三处版本是否一致"
 )

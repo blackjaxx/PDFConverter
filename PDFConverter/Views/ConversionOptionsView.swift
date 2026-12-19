@@ -135,6 +135,81 @@ struct ConversionOptionsView: View {
                             .foregroundStyle(.secondary)
                     }
 
+                case .sign:
+                    VStack(alignment: .leading, spacing: 8) {
+                        parameterRow(label: L10n.text("param.signMode")) {
+                            Picker("", selection: $viewModel.parameters.signMode) {
+                                Text(L10n.text("param.signMode.image")).tag("image")
+                                Text(L10n.text("param.signMode.text")).tag("text")
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                            .frame(maxWidth: 220)
+                        }
+
+                        if viewModel.parameters.signMode == "image" {
+                            parameterRow(label: L10n.text("param.signImage")) {
+                                HStack(spacing: 6) {
+                                    Text(viewModel.signatureImageName ?? L10n.text("param.signImage.ph"))
+                                        .font(.caption)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    Button(L10n.text("action.choose")) {
+                                        viewModel.pickSignatureImage()
+                                    }
+                                    .controlSize(.small)
+                                }
+                            }
+                        } else {
+                            parameterRow(label: L10n.text("param.signText")) {
+                                TextField("", text: Binding(
+                                    get: { viewModel.parameters.signText ?? "" },
+                                    set: { viewModel.parameters.signText = $0.isEmpty ? nil : $0 }
+                                ))
+                                .textFieldStyle(.roundedBorder)
+                                .frame(maxWidth: 220)
+                            }
+                        }
+
+                        parameterRow(label: L10n.text("param.signerName")) {
+                            TextField("", text: Binding(
+                                get: { viewModel.parameters.signerName ?? "" },
+                                set: { viewModel.parameters.signerName = $0.isEmpty ? nil : $0 }
+                            ))
+                            .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: 220)
+                        }
+
+                        parameterRow(label: L10n.text("param.signDate")) {
+                            TextField("", text: Binding(
+                                get: { viewModel.parameters.signDate ?? "" },
+                                set: { viewModel.parameters.signDate = $0.isEmpty ? nil : $0 }
+                            ))
+                            .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: 160)
+                        }
+
+                        parameterRow(label: L10n.text("param.signPage")) {
+                            Text("\(viewModel.parameters.signPage)")
+                                .font(.body.monospacedDigit())
+                                .frame(width: 40, alignment: .trailing)
+                            Stepper("", value: $viewModel.parameters.signPage, in: 0...9999)
+                                .labelsHidden()
+                        }
+
+                        parameterRow(label: L10n.text("param.signPosition")) {
+                            Picker("", selection: $viewModel.parameters.signPosition) {
+                                Text(L10n.text("param.signPosition.br")).tag("br")
+                                Text(L10n.text("param.signPosition.bl")).tag("bl")
+                                Text(L10n.text("param.signPosition.tr")).tag("tr")
+                                Text(L10n.text("param.signPosition.tl")).tag("tl")
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .frame(maxWidth: 160)
+                        }
+                    }
+
                 case .htmlToPDF:
                     Text(L10n.text("html.localHint"))
                         .font(.caption)

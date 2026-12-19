@@ -151,3 +151,17 @@
 "preview.cannotRender" = "このファイルはプレビューできません";
 "tip.previewFile" = "クリックしてプレビュー（もう一度クリックで解除）";
 "tip.chainOutput" = "この出力結果を次の変換の入力にします";
+"param.signMode" = "署名方法";
+"param.signMode.image" = "署名画像";
+"param.signMode.text" = "テキスト署名";
+"param.signImage" = "署名画像";
+"param.signImage.ph" = "画像を選択";
+"param.signText" = "署名テキスト";
+"param.signerName" = "署名者";
+"param.signDate" = "日付";
+"param.signPage" = "ページ";
+"param.signPosition" = "位置";
+"param.signPosition.br" = "右下隅";
+"param.signPosition.bl" = "左下隅";
+"param.signPosition.tr" = "右上隅";
+"param.signPosition.tl" = "左上隅";

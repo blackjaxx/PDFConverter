@@ -151,3 +151,17 @@
 "preview.cannotRender" = "Diese Datei kann nicht in der Vorschau angezeigt werden";
 "tip.previewFile" = "Klicken zum Anzeigen der Vorschau (erneut klicken zum Schließen)";
 "tip.chainOutput" = "Dieses Ergebnis als Eingabe für den nächsten Schritt verwenden";
+"param.signMode" = "Signaturart";
+"param.signMode.image" = "Signaturbild";
+"param.signMode.text" = "Textsignatur";
+"param.signImage" = "Signaturbild";
+"param.signImage.ph" = "Bild auswählen";
+"param.signText" = "Signaturtext";
+"param.signerName" = "Unterzeichner";
+"param.signDate" = "Datum";
+"param.signPage" = "Seite";
+"param.signPosition" = "Position";
+"param.signPosition.br" = "Unten rechts";
+"param.signPosition.bl" = "Unten links";
+"param.signPosition.tr" = "Oben rechts";
+"param.signPosition.tl" = "Oben links";
