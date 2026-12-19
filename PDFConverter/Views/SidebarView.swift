@@ -30,7 +30,7 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         // v0.5.0 关键修复：侧边栏列必须有 navigationTitle，
         // 否则 List 内容会顶到窗口标题栏，与红绿灯按钮重叠
-        .navigationTitle("转换类型")
+        .navigationTitle(L10n.text("sidebar.title"))
         .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -62,9 +62,9 @@ private struct ConversionTypeRow: View {
     @ViewBuilder
     private var statusBadge: some View {
         if !type.isAvailableInMVP {
-            BadgeLabel(text: "预览", color: .orange)
+            BadgeLabel(text: L10n.text("badge.preview"), color: .orange)
         } else if !isBackendAvailable {
-            BadgeLabel(text: "需安装", color: .red)
+            BadgeLabel(text: L10n.text("badge.needInstall"), color: .red)
         }
     }
 }

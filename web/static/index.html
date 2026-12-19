@@ -158,6 +158,11 @@
                     color: var(--accent-deep); text-decoration: none; padding: 4px 0; }
   .job .outputs a:hover { text-decoration: underline; }
   .job .outputs .size { color: var(--faint); }
+  .job .outputs .output-row { display: flex; align-items: center; gap: 8px; }
+  .job .outputs .output-row > a { flex: 1; min-width: 0; }
+  .job .outputs .output-row select.mini { max-width: 150px; font-size: 12px; }
+  .job .outputs .output-row img.thumb { width: 34px; height: 44px; object-fit: cover;
+    border: 1px solid var(--border); border-radius: 3px; background: #fff; flex: none; }
   .empty { text-align: center; color: var(--faint); padding: 46px 14px; font-size: 13px; }
   .empty .icon { font-size: 34px; margin-bottom: 10px; opacity: .5; }
 
@@ -560,7 +565,12 @@ function renderParams() {
   const t = typeByKey(selectedType);
   const panel = $('paramsPanel');
   panel.innerHTML = `<h3><span>${esc(tr('section.parameters'))}</span><a class="link" onclick="resetParams()">${esc(tr('action.reset'))}</a></h3>`;
-  const defs = t.params.filter(d => !d.onlyFor || d.onlyFor === selectedType);
+  // onlyFor 既可以是单个类型，也可以是类型数组（如删除页与提取页共用「页码」参数）
+  const defs = t.params.filter(d => {
+    if (!d.onlyFor) return true;
+    if (Array.isArray(d.onlyFor)) return d.onlyFor.includes(selectedType);
+    return d.onlyFor === selectedType;
+  });
   if (!defs.length) {
     panel.insertAdjacentHTML('beforeend', `<p class="note" style="margin:0">${esc(tr('param.noParams'))}</p>`);
     return;
@@ -614,6 +624,34 @@ function renderParams() {
       syncChips();
       wrap.appendChild(chips);
       row.appendChild(wrap);
+    } else if (def.type === 'image') {
+      // 图片参数：选择本地图片后读成 dataURL，转换时随参数一起提交
+      const picked = document.createElement('span');
+      picked.className = 'sep';
+      picked.textContent = saved ? (saved.name || tr('param.signImage.done')) : tr(def.placeholderKey, def.placeholder || '');
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.onchange = () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          paramState[def.key] = { dataUrl: reader.result, name: file.name };
+          picked.textContent = file.name;
+        };
+        reader.readAsDataURL(file);
+      };
+      const wrap = document.createElement('div'); wrap.style.flex = '1';
+      wrap.appendChild(picked);
+      row.appendChild(wrap);
+      row.appendChild(input);
+    } else if (def.type === 'date') {
+      const input = document.createElement('input');
+      input.type = 'date';
+      input.value = saved ?? def.default ?? '';
+      input.oninput = () => setParam(def.key, input.value);
+      row.appendChild(input);
     } else {
       const input = document.createElement('input');
       input.type = def.type === 'password' ? 'password' : 'text';
@@ -647,8 +685,18 @@ function resetParams() { paramState = {}; renderParams(); toast(tr('toast.params
 function collectParams() {
   const out = {};
   for (const def of typeByKey(selectedType).params) {
-    if (def.onlyFor && def.onlyFor !== selectedType) continue;
-    if (def.type !== 'range') out[def.key] = paramState[def.key] ?? def.default ?? null;
+    if (def.onlyFor) {
+      const allowed = Array.isArray(def.onlyFor) ? def.onlyFor : [def.onlyFor];
+      if (!allowed.includes(selectedType)) continue;
+    }
+    if (def.type === 'range') continue;
+    if (def.type === 'image') {
+      // 图片参数只提交 dataURL 字符串，文件名仅用于界面回显
+      const v = paramState[def.key];
+      out[def.key] = v ? (v.dataUrl || null) : null;
+      continue;
+    }
+    out[def.key] = paramState[def.key] ?? def.default ?? null;
   }
   const start = parseInt($('rangeStart')?.value), end = parseInt($('rangeEnd')?.value);
   if (start) out.pageRange = { start, end: end || null };
@@ -850,7 +898,29 @@ function renderQueue() {
     }
     if (j.outputs?.length) {
       const outs = document.createElement('div'); outs.className = 'outputs';
+      // 链式处理：产物还能接着做哪些转换（服务端算好，避免前端重复维护规则）
+      const chainMap = {};
+      for (const na of (j.nextActions || [])) chainMap[na.file] = na.actions;
       for (const o of j.outputs) {
+        const row = document.createElement('div'); row.className = 'output-row';
+        // 产物缩略图：不必下载就能确认产物长什么样。
+        // 图片请求要带令牌头，因此用 fetch + blob URL，而不是直接写进 img.src。
+        if (o.name.toLowerCase().endsWith('.pdf')) {
+          const thumb = document.createElement('img');
+          thumb.className = 'thumb';
+          thumb.alt = o.name;
+          row.appendChild(thumb);
+          (async () => {
+            try {
+              const r = await apiFetch(
+                `/api/jobs/${j.id}/files/${encodeURIComponent(o.name)}/preview`);
+              const blob = await r.blob();
+              thumb.src = URL.createObjectURL(blob);
+            } catch (err) {
+              thumb.remove();
+            }
+          })();
+        }
         // v0.6.3：下载链接无法带自定义头，改为先取一次性票据再下载
         const a = document.createElement('a');
         a.href = '#';
@@ -874,7 +944,43 @@ function renderQueue() {
             toast(tr('toast.downloadFailed', null, { detail: String(err) }));
           }
         };
-        outs.appendChild(a);
+        row.appendChild(a);
+
+        // 链式处理：把当前产物直接作为下一个任务的输入，无需下载再上传
+        const actions = chainMap[o.name];
+        if (actions && actions.length) {
+          const sel = document.createElement('select');
+          sel.className = 'mini';
+          for (const act of actions) {
+            const opt = document.createElement('option');
+            opt.value = act.type;
+            opt.textContent = act.display;
+            sel.appendChild(opt);
+          }
+          const btn = document.createElement('button');
+          btn.className = 'btn small secondary';
+          btn.textContent = tr('action.chain');
+          btn.onclick = async () => {
+            btn.disabled = true;
+            const label = sel.options[sel.selectedIndex].text;
+            try {
+              const fd = new FormData();
+              fd.append('type', sel.value);
+              fd.append('file', o.name);
+              await apiFetch(`/api/jobs/${j.id}/chain`, { method: 'POST', body: fd });
+              toast(tr('toast.chained', null, { type: label }));
+              await refresh();
+            } catch (err) {
+              if (err && err.unauthorized) { promptForToken(); return; }
+              toast(tr('toast.chainFailed', null, { detail: String(err) }));
+            } finally {
+              btn.disabled = false;
+            }
+          };
+          row.appendChild(sel);
+          row.appendChild(btn);
+        }
+        outs.appendChild(row);
       }
       el.appendChild(outs);
     }

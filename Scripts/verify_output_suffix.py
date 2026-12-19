@@ -11,7 +11,7 @@
     （Packages/PDFConverterCore/Sources/PDFConverterCore/Models/ConversionType.swift）
   · Python：`OUTPUT_SUFFIX`（web/app/catalog.py）
 
-本脚本解析两个来源，校验 key 集合一致、后缀值一致、且覆盖全部 23 种转换类型。
+本脚本解析两个来源，校验 key 集合一致、后缀值一致、且覆盖全部 28 种转换类型。
 
 退出码 0 表示通过，非 0 表示有失败项。
 """
@@ -40,6 +40,13 @@ EXPECTED_TYPES = [
     "encryptPDF", "decryptPDF",
     "ocrSearchablePDF",
     "pdfAISummary", "pdfAITranslate", "pdfAIToMarkdown",
+    "deletePages", "extractPages", "reorderPages",
+    "redactPDF", "signPDF",
+]
+
+# 仅 Web 端提供的类型（受平台 API 限制，须显式登记，理由见下方注释）
+WEB_ONLY_TYPES = [
+    "redactPDF", "signPDF",
 ]
 
 
@@ -93,16 +100,29 @@ def main() -> int:
 
     errors: list[str] = []
 
-    # 1. key 集合必须一致
-    only_swift = sorted(set(swift) - set(py))
-    only_py = sorted(set(py) - set(swift))
+    # 0. 仅 Web 端提供的类型
+    #
+    # 绝大多数转换类型两端都有，但少数类型受平台 API 限制只在 Web 端提供，
+    # 必须**显式登记**在这里，而不是悄悄放过——否则「两端能力一致」这句话
+    # 就变成了无法验证的口号。
+    #
+    # 当前登记项：
+    #   redactPDF —— 涂黑脱敏。PDFKit 的公开 API 没有 redaction 支持
+    #              （已实测确认 PDFPage / PDFDocument 均无相关方法），
+    #              桌面端用「画黑框」冒充涂黑会给出错误的安全承诺，
+    #              因此仅在 Web 端用 PyMuPDF 的真删除实现。
+    only_web_allowed = set(WEB_ONLY_TYPES)
+
+    # 1. key 集合必须一致（允许登记在册的 Web-only 类型）
+    only_swift = sorted(set(swift) - set(py) - only_web_allowed)
+    only_py = sorted(set(py) - set(swift) - only_web_allowed)
     if only_swift:
         errors.append(f"仅 Swift 端定义：{', '.join(only_swift)}")
     if only_py:
         errors.append(f"仅 Python 端定义：{', '.join(only_py)}")
 
     # 2. 必须覆盖全部转换类型
-    missing_swift = [t for t in EXPECTED_TYPES if t not in swift]
+    missing_swift = [t for t in EXPECTED_TYPES if t not in swift and t not in only_web_allowed]
     missing_py = [t for t in EXPECTED_TYPES if t not in py]
     if missing_swift:
         errors.append(f"Swift 端缺少类型：{', '.join(missing_swift)}")
@@ -120,11 +140,14 @@ def main() -> int:
             print(f"   · {e}")
         return 1
 
-    print(f"✓ 两侧后缀定义一致，覆盖全部 {len(EXPECTED_TYPES)} 种转换类型\n")
+    note = f"（其中 {len(only_web_allowed)} 种仅 Web 端提供）" if only_web_allowed else ""
+    print(f"✓ 两侧后缀定义一致，覆盖全部 {len(EXPECTED_TYPES)} 种转换类型{note}\n")
     print(f"{'类型':<22}{'后缀':<16}")
     print("─" * 38)
     for t in EXPECTED_TYPES:
-        print(f"{t:<22}{swift[t] or '(空)':<16}")
+        suffix = swift.get(t) or py.get(t) or ""
+        marker = "  (仅 Web)" if t in only_web_allowed else ""
+        print(f"{t:<22}{suffix or '(空)':<16}{marker}")
     return 0
 
 

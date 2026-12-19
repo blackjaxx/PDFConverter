@@ -15,6 +15,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .catalog import next_actions_for
 from .config import CLEANUP_INTERVAL_SECONDS, JOB_TTL_HOURS, MAX_CONCURRENT, MAX_DISK_GB, OUTPUT_DIR
 from .engines import ENGINES, JobContext
 from .tools import ConversionError, ToolMissing
@@ -30,9 +31,13 @@ class Job:
     status: str = "pending"       # pending/running/completed/failed/cancelled
     progress: float = 0.0
     outputs: list[dict] = field(default_factory=list)  # [{name, size}]
+    # 链式处理：产物还能拿去做什么（[{type, display}]），完成后计算
+    next_actions: list[dict] = field(default_factory=list)
     error: str | None = None
     details: str | None = None
     error_tool: str | None = None   # 缺失的 CLI 工具名（结构化，前端无需解析文案）
+    # 任务归属：签发该任务的令牌哈希（空串 = 匿名部署下的公共任务）
+    owner: str = ""
     task: asyncio.Task | None = field(default=None, repr=False)
 
     def to_json(self) -> dict:
@@ -41,9 +46,11 @@ class Job:
             "type": self.type,
             "display": self.display,
             "inputNames": self.input_names,
+            "owner": self.owner,
             "status": self.status,
             "progress": round(self.progress, 3),
             "outputs": self.outputs,
+            "nextActions": self.next_actions,
             "error": self.error,
             "errorTool": self.error_tool,
             "details": self.details,
@@ -55,7 +62,7 @@ class Orchestrator:
     def __init__(self):
         self.jobs: dict[str, Job] = {}
         self.queue: asyncio.Queue[str] = asyncio.Queue()
-        self.subscribers: set[asyncio.Queue] = set()
+        self.subscribers: dict[asyncio.Queue, object] = {}
         self._workers: list[asyncio.Task] = []
         self._cleanup_task: asyncio.Task | None = None
 
@@ -76,35 +83,46 @@ class Orchestrator:
 
     # ── SSE 订阅 ──
 
-    def subscribe(self) -> asyncio.Queue:
+    def subscribe(self, identity=None) -> asyncio.Queue:
+        """订阅任务更新。
+
+        `identity` 决定这个订阅者能看到谁的任务——
+        多用户部署下不能把 A 的任务推给 B。
+        """
         q: asyncio.Queue = asyncio.Queue(maxsize=64)
-        self.subscribers.add(q)
+        self.subscribers[q] = identity
         return q
 
     def unsubscribe(self, q: asyncio.Queue):
-        self.subscribers.discard(q)
+        self.subscribers.pop(q, None)
 
     def broadcast(self):
-        snapshot = json.dumps(self.snapshot(), ensure_ascii=False)
-        for q in list(self.subscribers):
+        # 每个订阅者按自己的身份单独生成快照
+        for q, ident in list(self.subscribers.items()):
             try:
-                q.put_nowait(snapshot)
+                owner = getattr(ident, "token_hash", "") or None
+                is_admin = bool(getattr(ident, "is_admin", False))
+                payload = json.dumps(self.snapshot(owner, is_admin), ensure_ascii=False)
+                q.put_nowait(payload)
             except asyncio.QueueFull:
                 pass
 
-    def snapshot(self) -> list[dict]:
-        return [j.to_json() for j in
-                sorted(self.jobs.values(), key=lambda j: j.created_at, reverse=True)]
+    def snapshot(self, owner: str | None = None, is_admin: bool = False) -> list[dict]:
+        """任务快照。普通用户只看得到自己的任务，管理员看得到全部。"""
+        items = sorted(self.jobs.values(), key=lambda j: j.created_at, reverse=True)
+        if not is_admin and owner is not None:
+            items = [j for j in items if j.owner == owner]
+        return [j.to_json() for j in items]
 
     # ── 任务操作 ──
 
     def enqueue(self, type_key: str, display: str, input_names: list[str],
                 params: dict, input_paths: list[Path],
-                job_id: str | None = None) -> Job:
+                job_id: str | None = None, owner: str = "") -> Job:
         """job_id：调用方已按此 ID 建好目录并存好输入文件时必须传入，
         否则 worker 会去一个空目录找输入（对齐 bug 教训）。"""
         job = Job(id=job_id or uuid.uuid4().hex, type=type_key, display=display,
-                  input_names=input_names, params=params)
+                  input_names=input_names, params=params, owner=owner)
         self.jobs[job.id] = job
         self.queue.put_nowait(job.id)
         self.broadcast()
@@ -157,18 +175,22 @@ class Orchestrator:
         finally:
             shutil.rmtree(self._job_dir(job.id), ignore_errors=True)
 
-    def clear_completed(self) -> int:
+    def clear_completed(self, owner: str | None = None, is_admin: bool = False) -> int:
         targets = [j.id for j in self.jobs.values()
-                   if j.status in ("completed", "failed", "cancelled")]
+                   if j.status in ("completed", "failed", "cancelled")
+                   and (is_admin or owner is None or j.owner == owner)]
         for jid in targets:
             self.remove(jid)
         return len(targets)
 
-    def clear_all(self) -> int:
-        count = len(self.jobs)
-        for jid in list(self.jobs):
+    def clear_all(self, owner: str | None = None, is_admin: bool = False) -> int:
+        if is_admin or owner is None:
+            targets = list(self.jobs)
+        else:
+            targets = [jid for jid, j in self.jobs.items() if j.owner == owner]
+        for jid in targets:
             self.remove(jid)
-        return count
+        return len(targets)
 
     def retry(self, job_id: str) -> Job | None:
         """对应 retryJob：以原参数重新入队一份新任务（输入文件从旧任务目录拷贝）。"""
@@ -185,7 +207,7 @@ class Orchestrator:
                 shutil.copy2(src, dst)
                 paths.append(dst)
         job = self.enqueue(old.type, old.display, list(old.input_names),
-                           dict(old.params), paths)
+                           dict(old.params), paths, owner=old.owner)
         return job
 
     def job_output_file(self, job_id: str, name: str) -> Path | None:
@@ -262,6 +284,12 @@ class Orchestrator:
             engine = ENGINES[job.type]
             outputs = await engine(ctx)
             job.outputs = [{"name": p.name, "size": p.stat().st_size} for p in outputs]
+            # 链式处理：算出每个产物还能接着做哪些转换
+            job.next_actions = []
+            for item in job.outputs:
+                actions = next_actions_for(item["name"])
+                if actions:
+                    job.next_actions.append({"file": item["name"], "actions": actions})
             job.status = "completed"
             job.progress = 1.0
         except (ConversionError, ToolMissing) as e:

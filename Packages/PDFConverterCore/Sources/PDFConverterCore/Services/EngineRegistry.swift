@@ -31,6 +31,8 @@ public final class EngineRegistry: @unchecked Sendable {
     public init(engines: [any ConversionEngine]? = nil) {
         let list = engines ?? [
             PDFKitEngine(),
+            PageToolsEngine(),
+            SignatureEngine(),
             PopplerEngine(),
             QpdfEngine(),
             GhostscriptEngine(),

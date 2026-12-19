@@ -264,7 +264,11 @@ final class OutputSuffixTests: XCTestCase {
         .ocrSearchablePDF: "_ocr",
         .pdfAISummary: "_summary",
         .pdfAITranslate: "_translated",
-        .pdfAIToMarkdown: "_md"
+        .pdfAIToMarkdown: "_md",
+        .deletePages: "_pagesRemoved",
+        .extractPages: "_extracted",
+        .reorderPages: "_reordered",
+        .signPDF: "_signed"
     ]
 
     func testAllTypesHaveExpectedSuffix() {
@@ -274,7 +278,7 @@ final class OutputSuffixTests: XCTestCase {
         }
     }
 
-    /// 所有 23 种转换类型都必须有定义，避免新增类型时漏配后缀。
+    /// 所有 27 种转换类型都必须有定义，避免新增类型时漏配后缀。
     func testEveryTypeIsCovered() {
         XCTAssertEqual(Set(expected.keys), Set(ConversionType.allCases),
                        "outputSuffix 测试未覆盖全部转换类型")

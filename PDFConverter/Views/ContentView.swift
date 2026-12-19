@@ -142,9 +142,14 @@ struct ConversionPanelView: View {
                 if !viewModel.inputURLs.isEmpty {
                     FileListView(
                         urls: viewModel.inputURLs,
+                        selectedURL: viewModel.previewURL,
+                        onSelect: { url in viewModel.selectPreview(url) },
                         onRemove: { url in viewModel.removeInputURL(url) },
                         onClearAll: { viewModel.clearInputURLs() }
                     )
+
+                    // 预览面板：点击文件列表里的文件名即可预览
+                    PDFPreviewView(url: viewModel.previewURL)
                 }
 
                 ConversionOptionsView(onReset: { viewModel.resetCurrentParameters() })
@@ -208,6 +213,10 @@ struct ConversionPanelView: View {
 /// v0.4.9 文件列表：色彩更柔和、间距更紧凑
 struct FileListView: View {
     let urls: [URL]
+    /// 当前正在预览的文件（用于高亮）
+    var selectedURL: URL?
+    /// 点击文件名时的回调
+    var onSelect: ((URL) -> Void)?
     let onRemove: (URL) -> Void
     let onClearAll: () -> Void
 
@@ -247,6 +256,17 @@ struct FileListView: View {
                     .help(L10n.text("tip.removeFromList"))
                 }
                 .padding(.vertical, 2)
+                .padding(.horizontal, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(selectedURL == url ? Color.accentColor.opacity(0.16) : Color.clear)
+                )
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    guard let onSelect else { return }
+                    onSelect(url)
+                }
+                .help(L10n.text("tip.previewFile"))
             }
         }
         .padding(12)

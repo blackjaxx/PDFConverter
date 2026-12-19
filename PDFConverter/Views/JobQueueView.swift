@@ -147,6 +147,14 @@ struct JobRowView: View {
                         .font(.caption)
                         .lineLimit(1)
                         Spacer()
+                        // 链式处理：把产物直接作为下一步的输入
+                        Button {
+                            viewModel.chainOutput(url)
+                        } label: {
+                            Image(systemName: "arrow.turn.down.right")
+                        }
+                        .buttonStyle(.borderless)
+                        .help(L10n.text("tip.chainOutput"))
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(.green)
                             .font(.caption)

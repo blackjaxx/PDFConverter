@@ -10,6 +10,7 @@
     因此「语言包未加载」也能正常显示（不破坏既有 API 契约，仅新增字段）。
 """
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 # 各分类显示名（对应 ConversionCategory.displayName）
@@ -29,6 +30,8 @@ CATEGORIES: list[tuple[str, str]] = [
     ("decrypt", "安全"),
     ("ocr", "OCR"),
     ("ai", "AI (DeepSeek)"),
+    ("pageManage", "页面管理"),
+    ("sign", "签名"),
 ]
 
 # 分类 → 语言包 key（前端据此翻译；缺失时回退 display 原文）
@@ -48,6 +51,8 @@ CATEGORY_NAME_KEYS: dict[str, str] = {
     "decrypt": "cat.decrypt",
     "ocr": "cat.ocr",
     "ai": "cat.ai",
+    "pageManage": "cat.pageManage",
+    "sign": "cat.sign",
 }
 
 
@@ -102,6 +107,19 @@ PARAM_DEFS: dict[str, list[dict[str, Any]]] = {
                  "type": "password"}],
     "decrypt": [{"key": "password", "label": "密码", "labelKey": "param.password",
                  "type": "password"}],
+    "security": [
+        {"key": "redactMode", "label": "脱敏方式", "labelKey": "param.redactMode",
+         "type": "select", "onlyFor": "redactPDF",
+         "options": [["text", "按关键词"], ["rects", "按坐标"]],
+         "optionKeys": {"text": "param.redactMode.text", "rects": "param.redactMode.rects"},
+         "default": "text"},
+        {"key": "redactText", "label": "脱敏关键词", "labelKey": "param.redactText",
+         "type": "text", "onlyFor": "redactPDF",
+         "placeholder": "身份证号,手机号", "placeholderKey": "param.redactText.ph"},
+        {"key": "redactRects", "label": "矩形坐标", "labelKey": "param.redactRects",
+         "type": "text", "onlyFor": "redactPDF",
+         "placeholder": "每行一个 x0,y0,x1,y1", "placeholderKey": "param.redactRects.ph"},
+    ],
     "ocr": [{"key": "ocrLanguages", "label": "OCR 语言", "labelKey": "param.ocrLanguages",
              "type": "chips",
              "default": "chi_sim+eng", "placeholder": "chi_sim+eng",
@@ -111,6 +129,44 @@ PARAM_DEFS: dict[str, list[dict[str, Any]]] = {
                             "eng": "param.ocrLanguages.enOnly",
                             "chi_tra+eng": "param.ocrLanguages.zhTwEn",
                             "jpn+eng": "param.ocrLanguages.jaEn"}}],
+    "sign": [
+        {"key": "signMode", "label": "签名方式", "labelKey": "param.signMode",
+         "type": "select", "onlyFor": "signPDF",
+         "options": [["image", "签名图片"], ["text", "文字签名"]],
+         "optionKeys": {"image": "param.signMode.image", "text": "param.signMode.text"},
+         "default": "image"},
+        {"key": "signImage", "label": "签名图片", "labelKey": "param.signImage",
+         "type": "image", "onlyFor": "signPDF",
+         "placeholderKey": "param.signImage.ph"},
+        {"key": "signText", "label": "签名文字", "labelKey": "param.signText",
+         "type": "text", "onlyFor": "signPDF",
+         "placeholder": "张三", "placeholderKey": "param.signText.ph"},
+        {"key": "signerName", "label": "签名人", "labelKey": "param.signerName",
+         "type": "text", "onlyFor": "signPDF",
+         "placeholder": "张三", "placeholderKey": "param.signerName.ph"},
+        {"key": "signDate", "label": "签名日期", "labelKey": "param.signDate",
+         "type": "date", "onlyFor": "signPDF"},
+        {"key": "signPage", "label": "签名页码", "labelKey": "param.signPage",
+         "type": "stepper", "onlyFor": "signPDF",
+         "min": 1, "max": 9999, "step": 1, "default": 0},
+        {"key": "signPosition", "label": "签名位置", "labelKey": "param.signPosition",
+         "type": "select", "onlyFor": "signPDF",
+         "options": [["br", "右下"], ["bl", "左下"], ["tr", "右上"], ["tl", "左上"]],
+         "optionKeys": {"br": "param.signPosition.br", "bl": "param.signPosition.bl",
+                        "tr": "param.signPosition.tr", "tl": "param.signPosition.tl"},
+         "default": "br"},
+    ],
+    "pageManage": [
+        {"key": "pageSelection", "label": "页码", "labelKey": "param.pageSelection",
+         "type": "text", "placeholder": "1-3,5",
+         "placeholderKey": "param.pageSelection.ph",
+         # onlyFor 支持列表：删除页与提取页共用同一个「页码」参数
+         "onlyFor": ["deletePages", "extractPages"]},
+        {"key": "pageOrder", "label": "页面顺序", "labelKey": "param.pageOrder",
+         "type": "text", "placeholder": "5,1,3",
+         "placeholderKey": "param.pageOrder.ph",
+         "onlyFor": "reorderPages"},
+    ],
     "ai": [
         {"key": "aiTargetLanguage", "label": "翻译语言", "labelKey": "param.aiTargetLanguage",
          "type": "select",
@@ -176,6 +232,11 @@ TYPES: list[ConversionType] = [
     ConversionType("pdfAISummary", "ai", "AI 摘要 (DeepSeek)", "deepSeek", "DeepSeek", needs_key=True, accept=[".pdf"]),
     ConversionType("pdfAITranslate", "ai", "AI 翻译 (DeepSeek)", "deepSeek", "DeepSeek", needs_key=True, accept=[".pdf"]),
     ConversionType("pdfAIToMarkdown", "ai", "AI → Markdown (DeepSeek)", "deepSeek", "DeepSeek", needs_key=True, accept=[".pdf"]),
+    ConversionType("deletePages", "pageManage", "删除页面", "pymupdf", "PyMuPDF", accept=[".pdf"]),
+    ConversionType("extractPages", "pageManage", "提取页面", "pymupdf", "PyMuPDF", accept=[".pdf"]),
+    ConversionType("reorderPages", "pageManage", "重排页面", "pymupdf", "PyMuPDF", accept=[".pdf"]),
+    ConversionType("redactPDF", "security", "涂黑脱敏", "pymupdf", "PyMuPDF", accept=[".pdf"]),
+    ConversionType("signPDF", "sign", "添加签名", "pymupdf", "PyMuPDF", accept=[".pdf"]),
 ]
 
 TYPES_BY_KEY = {t.key: t for t in TYPES}
@@ -219,6 +280,11 @@ OUTPUT_SUFFIX: dict[str, str] = {
     "pdfAISummary": "_summary",
     "pdfAITranslate": "_translated",
     "pdfAIToMarkdown": "_md",
+    "deletePages": "_pagesRemoved",
+    "extractPages": "_extracted",
+    "reorderPages": "_reordered",
+    "redactPDF": "_redacted",
+    "signPDF": "_signed",
 }
 
 
@@ -264,3 +330,20 @@ def type_brief(t: ConversionType, tool_status: dict[str, bool], has_server_key: 
         "accept": t.accept,
         "params": t.params(),
     }
+
+
+def next_actions_for(filename: str) -> list[dict[str, Any]]:
+    """列出「这个产物还能拿去做什么」——链式处理的可选目标类型。
+
+    规则很简单：产物的扩展名落在目标类型的 ``accept`` 列表里，就能作为它的输入。
+    例如产物是 ``报告_compressed.pdf``，那么所有接受 ``.pdf`` 的类型
+    （转图片、转文本、压缩、加密、OCR、涂黑、签名……）都能接着用。
+
+    前端据此在产物旁给出「继续转换」的下拉选项，
+    省去用户「下载 → 再上传」这一轮往返。
+    """
+    ext = Path(filename).suffix.lower()
+    if not ext:
+        return []
+    return [{"type": t.key, "display": t.display}
+            for t in TYPES if ext in t.accept]

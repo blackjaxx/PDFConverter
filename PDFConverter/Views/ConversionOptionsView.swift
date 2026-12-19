@@ -18,7 +18,7 @@ struct ConversionOptionsView: View {
 
                 switch viewModel.selectedType.category {
                 case .pdfToImage:
-                    parameterRow(label: "DPI") {
+                    parameterRow(label: L10n.text("param.dpi")) {
                         Text("\(Int(viewModel.parameters.dpi))")
                             .font(.body.monospacedDigit())
                             .frame(width: 56, alignment: .trailing)
@@ -49,7 +49,7 @@ struct ConversionOptionsView: View {
                     }
 
                 case .compress:
-                    parameterRow(label: "压缩档位") {
+                    parameterRow(label: L10n.text("param.compressionLevel")) {
                         Picker("", selection: $viewModel.parameters.compressionLevel) {
                             Text(L10n.text("ocr.screen")).tag("screen")
                             Text(L10n.text("ocr.ebook")).tag("ebook")
@@ -62,7 +62,7 @@ struct ConversionOptionsView: View {
                     }
 
                 case .rotate:
-                    parameterRow(label: "旋转角度") {
+                    parameterRow(label: L10n.text("param.rotationDegrees")) {
                         Picker("", selection: $viewModel.parameters.rotationDegrees) {
                             Text("90°").tag(90)
                             Text("180°").tag(180)
@@ -74,7 +74,7 @@ struct ConversionOptionsView: View {
                     }
 
                 case .watermark:
-                    parameterRow(label: "水印文字") {
+                    parameterRow(label: L10n.text("param.watermarkText")) {
                         TextField("", text: Binding(
                             get: { viewModel.parameters.watermarkText ?? "" },
                             set: { viewModel.parameters.watermarkText = $0.isEmpty ? nil : $0 }
@@ -84,7 +84,7 @@ struct ConversionOptionsView: View {
                     }
 
                 case .encrypt, .decrypt:
-                    parameterRow(label: "密码") {
+                    parameterRow(label: L10n.text("param.password")) {
                         SecureField("", text: Binding(
                             get: { viewModel.parameters.password ?? "" },
                             set: { viewModel.parameters.password = $0.isEmpty ? nil : $0 }
@@ -94,7 +94,7 @@ struct ConversionOptionsView: View {
                     }
 
                 case .ocr:
-                    parameterRow(label: "OCR 语言") {
+                    parameterRow(label: L10n.text("param.ocrLanguages")) {
                         TextField("chi_sim+eng", text: Binding(
                             get: { viewModel.parameters.ocrLanguages.joined(separator: "+") },
                             set: {
@@ -108,6 +108,33 @@ struct ConversionOptionsView: View {
                         .frame(maxWidth: 160)
                     }
 
+                case .pageManage:
+                    VStack(alignment: .leading, spacing: 8) {
+                        parameterRow(label: L10n.text(viewModel.selectedType == .reorderPages
+                                                       ? "param.pageOrder"
+                                                       : "param.pageSelection")) {
+                            TextField("", text: Binding(
+                                get: {
+                                    viewModel.selectedType == .reorderPages
+                                        ? (viewModel.parameters.pageOrder ?? "")
+                                        : (viewModel.parameters.pageSelection ?? "")
+                                },
+                                set: { newValue in
+                                    if viewModel.selectedType == .reorderPages {
+                                        viewModel.parameters.pageOrder = newValue.isEmpty ? nil : newValue
+                                    } else {
+                                        viewModel.parameters.pageSelection = newValue.isEmpty ? nil : newValue
+                                    }
+                                }
+                            ))
+                            .textFieldStyle(.roundedBorder)
+                            .frame(maxWidth: 220)
+                        }
+                        Text(L10n.text("options.pageManageHint"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+
                 case .htmlToPDF:
                     Text(L10n.text("html.localHint"))
                         .font(.caption)
@@ -116,7 +143,7 @@ struct ConversionOptionsView: View {
 
                 case .ai:
                     VStack(alignment: .leading, spacing: 8) {
-                        parameterRow(label: "翻译语言") {
+                        parameterRow(label: L10n.text("param.aiTargetLanguage")) {
                             Picker("", selection: $viewModel.parameters.aiTargetLanguage) {
                                 Text(L10n.text("ocr.lang.zhHans")).tag(L10n.text("ocr.lang.zhHans"))
                                 Text("English").tag("English")
@@ -126,14 +153,14 @@ struct ConversionOptionsView: View {
                             .disabled(viewModel.selectedType != .pdfAITranslate)
                             .frame(maxWidth: 160)
                         }
-                        parameterRow(label: "字符上限") {
+                        parameterRow(label: L10n.text("param.aiMaxInputChars")) {
                             Text("\(viewModel.parameters.aiMaxInputChars)")
                                 .font(.body.monospacedDigit())
                                 .frame(width: 60, alignment: .trailing)
                             Stepper("", value: $viewModel.parameters.aiMaxInputChars, in: 2000...50000, step: 1000)
                                 .labelsHidden()
                         }
-                        parameterRow(label: "附加指令") {
+                        parameterRow(label: L10n.text("param.aiCustomInstruction")) {
                             TextField("", text: Binding(
                                 get: { viewModel.parameters.aiCustomInstruction ?? "" },
                                 set: { viewModel.parameters.aiCustomInstruction = $0.isEmpty ? nil : $0 }

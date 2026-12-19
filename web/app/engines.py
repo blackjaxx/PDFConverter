@@ -21,6 +21,7 @@ try:                      # PyMuPDF >= 1.26 推荐新包名
 except ImportError:
     import fitz
 
+from . import page_selection
 from .catalog import output_suffix
 from .config import DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL
 from .tools import ConversionError, ToolMissing, require_tool, run_checked
@@ -246,6 +247,263 @@ async def _fitz_watermark(ctx: JobContext) -> list[Path]:
     return [out]
 
 
+# ────────────────────────── 页面管理引擎（PyMuPDF） ──────────────────────────
+#
+# 对应桌面版 `PageToolsEngine`：删除页 / 提取页 / 重排页。
+# 语义与 Swift 端完全一致，页码语法由 `page_selection.py` 定义。
+
+
+def _resolve_selection(spec, page_count: int) -> list[int]:
+    """解析并校验页码表达式，返回去重后的页码（保持书写顺序）。"""
+    pages = page_selection.parse(spec)
+    if not pages:
+        raise ConversionError("请填写页码，例如 1-3,5")
+    out_of_range = [p for p in pages if p > page_count]
+    if out_of_range:
+        raise ConversionError(f"页码 {out_of_range[0]} 超出文档范围（共 {page_count} 页）")
+    return pages
+
+
+async def _fitz_delete_pages(ctx: JobContext) -> list[Path]:
+    """删除指定页，输出剩余页组成的新 PDF。"""
+    input = _need_input(ctx, "PDF")
+    with fitz.open(input) as doc:
+        total = doc.page_count
+        pages = set(_resolve_selection(ctx.param("pageSelection"), total))
+        keep = [i for i in range(total) if (i + 1) not in pages]
+        if not keep:
+            raise ConversionError("所有页面都被删除，无法生成结果")
+        out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
+        new = fitz.open()
+        for pno in keep:
+            new.insert_pdf(doc, from_page=pno, to_page=pno)
+        new.save(str(out))
+        new.close()
+    return [out]
+
+
+async def _fitz_extract_pages(ctx: JobContext) -> list[Path]:
+    """把指定页抽取成一份新的 PDF，原文件保持不变。"""
+    input = _need_input(ctx, "PDF")
+    with fitz.open(input) as doc:
+        pages = _resolve_selection(ctx.param("pageSelection"), doc.page_count)
+        out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
+        new = fitz.open()
+        # 按文档顺序插入，保证产物里的页序与原文件一致
+        for pno in sorted(pages):
+            new.insert_pdf(doc, from_page=pno - 1, to_page=pno - 1)
+        new.save(str(out))
+        new.close()
+    return [out]
+
+
+async def _fitz_reorder_pages(ctx: JobContext) -> list[Path]:
+    """按用户指定的顺序重新排列页面。
+
+    语义与删除 / 提取不同：**顺序本身就是内容**。
+    用户写 `"5,1,3"`，产物就是第 5 页 → 第 1 页 → 第 3 页。
+    未在表达式中出现的页面会按原相对顺序追加到末尾。
+    """
+    input = _need_input(ctx, "PDF")
+    with fitz.open(input) as doc:
+        total = doc.page_count
+        ordered = _resolve_selection(ctx.param("pageOrder"), total)
+        listed = set(ordered)
+        final_order = ordered + [i for i in range(1, total + 1) if i not in listed]
+        out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
+        new = fitz.open()
+        for pno in final_order:
+            new.insert_pdf(doc, from_page=pno - 1, to_page=pno - 1)
+        new.save(str(out))
+        new.close()
+    return [out]
+
+
+# ────────────────────────── 涂黑脱敏引擎（PyMuPDF） ──────────────────────────
+#
+# 「真删除」而不是「画黑框」：
+#   画黑框只是视觉遮挡，底层文字仍在文件里，复制粘贴即可还原——
+#   拿它做脱敏是危险的。因此这里用 PyMuPDF 的 redaction 流程：
+#   标记矩形 → apply_redactions() 重写页面内容流，把文字与图像真正抹掉。
+#
+# 桌面版暂不提供此功能：PDFKit 的公开 API 没有 redaction 支持
+# （已实测确认 PDFPage / PDFDocument 均无相关方法），
+# 用「画黑框」冒充涂黑会给出错误的安全承诺。
+
+
+def _parse_rect_specs(raw: str, page) -> list:
+    """解析矩形坐标串，每行一个 `x0,y0,x1,y1`（PDF 点坐标系，左上角为原点）。
+
+    坐标会被裁剪到页面范围内；无法解析的行被静默忽略。
+    """
+    rects = []
+    for line in raw.splitlines():
+        parts = [p.strip() for p in line.replace("，", ",").split(",") if p.strip() != ""]
+        if len(parts) != 4:
+            continue
+        try:
+            x0, y0, x1, y1 = (float(p) for p in parts)
+        except ValueError:
+            continue
+        rect = fitz.Rect(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+        clipped = rect & page.rect          # 与页面范围求交集
+        if clipped.is_empty or clipped.is_infinite:
+            continue
+        rects.append(clipped)
+    return rects
+
+
+async def _fitz_redact(ctx: JobContext) -> list[Path]:
+    """按关键词或坐标涂黑敏感内容，输出真正不可还原的 PDF。"""
+    input = _need_input(ctx, "PDF")
+    mode = str(ctx.param("redactMode", "text") or "text")
+    keywords = [k.strip() for k in str(ctx.param("redactText") or "").split(",") if k.strip()]
+    raw_rects = str(ctx.param("redactRects") or "")
+
+    if mode == "text":
+        if not keywords:
+            raise ConversionError("请填写要脱敏的关键词，多个关键词用英文逗号分隔")
+    elif not raw_rects.strip():
+        raise ConversionError("请填写要涂黑的矩形坐标，每行一个：x0,y0,x1,y1")
+
+    total = 0
+    with fitz.open(input) as doc:
+        for page in doc:
+            rects: list = []
+            if mode == "text":
+                for word in keywords:
+                    rects.extend(page.search_for(word))
+            else:
+                rects.extend(_parse_rect_specs(raw_rects, page))
+            if not rects:
+                continue
+            for rect in rects:
+                # fill 为黑色：被覆盖的图像区域会被替换为黑色像素
+                page.add_redact_annot(rect, fill=(0, 0, 0))
+            page.apply_redactions(
+                images=fitz.PDF_REDACT_IMAGE_PIXELS,
+                graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+                text=fitz.PDF_REDACT_TEXT_REMOVE,
+            )
+            total += len(rects)
+
+        if total == 0:
+            if mode == "text":
+                raise ConversionError(
+                    "没有找到要脱敏的文本。若文件是扫描件（没有文本层），"
+                    "请先用「OCR 可搜索 PDF」生成带文本层的副本再脱敏")
+            raise ConversionError("没有解析到有效的矩形坐标")
+
+        out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
+        doc.save(str(out), garbage=4, deflate=True)
+    return [out]
+
+
+# ────────────────────────── 签名引擎（PyMuPDF） ──────────────────────────
+#
+# 「可见签名」：把签名图片或签名文字写到指定页的指定位置，并把签名人 / 日期
+# 写进 PDF 元数据。
+#
+# 明确不做的事：**不提供 PKCS#7 数字证书签名**。那需要证书导入、密钥管理、
+# 时间戳服务与合规验证，是一个独立量级的工程；与其做一个半吊子的，不如把
+# 「可见签名，非数字证书签名」在文档里写清楚。
+
+
+def _decode_image_payload(payload: str) -> bytes:
+    """把前端传来的图片参数解成二进制。
+
+    接受两种形态：完整 data URL（`data:image/png;base64,....`）
+    与裸 base64 串。返回原始字节，失败时抛 ``ConversionError``。
+    """
+    import base64
+
+    raw = (payload or "").strip()
+    if not raw:
+        raise ConversionError("请提供签名图片")
+    if raw.startswith("data:"):
+        _, _, raw = raw.partition(",")
+    try:
+        return base64.b64decode(raw, validate=False)
+    except Exception as exc:  # noqa: BLE001 —— 统一转成用户可读的错误
+        raise ConversionError("签名图片解析失败", details=str(exc))
+
+
+def _sign_rect(page, position: str, custom: str, width: float, height: float):
+    """根据位置标识计算签名矩形（PDF 坐标系，左上角为原点）。
+
+    位置标识：`br`（右下，默认）/ `bl` / `tr` / `tl` / `custom`（用 `signRect`）。
+    `custom` 的格式为 `x,y,w,h`，单位是 PDF 点。
+    """
+    pr = page.rect
+    if position == "custom":
+        parts = [p.strip() for p in (custom or "").replace("，", ",").split(",") if p.strip()]
+        if len(parts) != 4:
+            raise ConversionError("自定义坐标格式应为 x,y,w,h")
+        try:
+            x, y, w, h = (float(p) for p in parts)
+        except ValueError as exc:
+            raise ConversionError("自定义坐标含有非数字", details=str(exc))
+        rect = fitz.Rect(x, y, x + w, y + h)
+        clipped = rect & pr
+        if clipped.is_empty:
+            raise ConversionError("自定义坐标落在页面之外")
+        return clipped
+
+    margin_x = pr.width * 0.06
+    margin_y = pr.height * 0.06
+    x = pr.width - margin_x - width if position in ("br", "tr") else margin_x
+    # PyMuPDF 的 y 轴向下（原点左上角），因此「顶部」是较小的 y
+    y = margin_y if position in ("tl", "tr") else pr.height - margin_y - height
+    return fitz.Rect(x, y, x + width, y + height)
+
+
+async def _fitz_sign(ctx: JobContext) -> list[Path]:
+    """在 PDF 上写入可见签名。"""
+    input = _need_input(ctx, "PDF")
+    mode = str(ctx.param("signMode", "text") or "text")
+    signer = str(ctx.param("signerName") or "").strip()
+    sign_date = str(ctx.param("signDate") or "").strip()
+
+    if mode == "image":
+        payload = _decode_image_payload(str(ctx.param("signImage") or ""))
+    else:
+        if not str(ctx.param("signText") or "").strip():
+            raise ConversionError("请输入签名文字")
+        if not signer:
+            raise ConversionError("请填写签名人姓名")
+
+    with fitz.open(input) as doc:
+        total = doc.page_count
+        page_no = int(ctx.param("signPage") or total)
+        if page_no < 1 or page_no > total:
+            raise ConversionError(f"页码 {page_no} 超出文档范围（共 {total} 页）")
+        page = doc[page_no - 1]
+
+        if mode == "image":
+            rect = _sign_rect(page, str(ctx.param("signPosition", "br") or "br"),
+                              str(ctx.param("signRect") or ""), 120, 45)
+            page.insert_image(rect, stream=payload, keep_proportion=True, overlay=True)
+        else:
+            text = str(ctx.param("signText") or "").strip()
+            rect = _sign_rect(page, str(ctx.param("signPosition", "br") or "br"),
+                              str(ctx.param("signRect") or ""), 160, 40)
+            page.insert_textbox(rect, text, fontsize=18,
+                                fontname="china-s" if not text.isascii() else "helv",
+                                align=fitz.TEXT_ALIGN_CENTER, overlay=True)
+
+        # 签名人 / 日期写进 PDF 元数据，方便后续追溯
+        meta = dict(doc.metadata or {})
+        if signer:
+            meta["author"] = signer
+        if sign_date:
+            meta["keywords"] = f"signed:{sign_date}"
+        doc.set_metadata(meta)
+
+        out = ctx.output(_stem(input), output_suffix(ctx.type), "pdf")
+        doc.save(str(out), garbage=4, deflate=True)
+    return [out]
+
+
 # ────────────────────────── LibreOffice 引擎 ──────────────────────────
 
 async def _soffice_convert(ctx: JobContext) -> list[Path]:
@@ -427,4 +685,9 @@ ENGINES: dict[str, Callable[[JobContext], Awaitable[list[Path]]]] = {
     "pdfAISummary": _deepseek_ai,
     "pdfAITranslate": _deepseek_ai,
     "pdfAIToMarkdown": _deepseek_ai,
+    "deletePages": _fitz_delete_pages,
+    "extractPages": _fitz_extract_pages,
+    "reorderPages": _fitz_reorder_pages,
+    "redactPDF": _fitz_redact,
+    "signPDF": _fitz_sign,
 }

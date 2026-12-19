@@ -25,7 +25,7 @@
 >
 > [⬇️ 下载 v0.6.1](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
-**双形态 PDF 转换器：原生 macOS 桌面版 + Web 版，23 种转换类型，离线可用。**
+**双形态 PDF 转换器：原生 macOS 桌面版 + Web 版，27 种转换类型（Web 版 28 种），离线可用。**
 
 拖进一个 PDF，导出图片、文本、Word、Excel、可搜索 PDF、Markdown——桌面版全程不联网。
 
@@ -67,7 +67,13 @@ Docker 镜像已内置 Poppler / qpdf / Ghostscript / Tesseract / LibreOffice，
 
 Web 版是 B/S 架构移植，转换引擎与桌面版一一对应；macOS 专属的 PDFKit 与 WebKit 分别由 PyMuPDF 与 Chromium (Playwright) 替代。Web 版同时是一个 PWA，可安装到手机桌面。
 
-Web 版额外提供：任务队列（并发上限、SSE 实时进度、失败重试）、逐类型参数面板（DPI / 页码范围 / 压缩档位 / 水印字号 / OCR 语言预设）、缺工具时给出可复制的安装命令、访问令牌鉴权。
+Web 版额外提供：任务队列（并发上限、SSE 实时进度、失败重试）、逐类型参数面板（DPI / 页码范围 / 压缩档位 / 水印字号 / OCR 语言预设）、缺工具时给出可复制的安装命令、**多用户账号体系**（管理员签发子账号令牌，任务按人隔离）、**产物缩略图预览**、**涂黑脱敏（真删除）**。
+
+桌面版额外提供：**PDF / 图片预览面板**（点文件名即可预览，转换前就能确认要转的页）、**产物一键接续下一步转换**（不用下载再上传）。
+
+> 涂黑脱敏只在 Web 版提供：PDFKit 的公开 API 没有 redaction 支持（实测 `PDFPage` / `PDFDocument` 均无相关方法），
+> 桌面端用「画黑框」冒充涂黑会给出错误的安全承诺，因此不做——**脱敏必须是真删除**。
+> 其余 27 种类型两端都支持，产物命名与扩展名白名单由跨端校验脚本锁定一致。
 
 ![工具箱](docs/web-toolbox.png)
 
@@ -79,6 +85,9 @@ Web 版额外提供：任务队列（并发上限、SSE 实时进度、失败重
 | `PDFCONV_ACCESS_TOKEN` | 空 | 设置后所有 API 需携带令牌（公网部署建议开启） |
 | `PDFCONV_UPLOAD_LIMIT_MB` | 100 | 单次上传大小上限 |
 | `PDFCONV_MAX_CONCURRENT` | 2 | 同时执行的转换任务数 |
+| `PDFCONV_JOB_TTL_HOURS` | 24 | 已结束任务保留时长（小时），0 = 不清理 |
+| `PDFCONV_MAX_DISK_GB` | 5 | 产物目录磁盘配额（GB），超限返回 507 |
+| `PDFCONV_TOOL_TIMEOUT` | 600 | 单个外部命令的超时（秒） |
 
 完整 API 一览与安全加固建议见 **[web/README.md](web/README.md)**。
 
@@ -93,9 +102,12 @@ Web 版额外提供：任务队列（并发上限、SSE 实时进度、失败重
 | PDF → Office | Word / Excel | 智能降级：Microsoft Office → Apple iWork → LibreOffice |
 | HTML → PDF | 网页转 PDF | WebKit（WKWebView） |
 | 页面操作 | 合并 / 拆分 / 旋转 | PDFKit + qpdf |
+| 页面管理 | 删除页 / 提取页 / 重排页 | PDFKit（Web 版为 PyMuPDF） |
 | 优化 | PDF 压缩 | Ghostscript |
 | 编辑 | 添加水印 | PDFKit |
 | 安全 | 加密 / 解密 | qpdf（256-bit AES） |
+| 脱敏 | 涂黑（真删除，非遮挡） | **仅 Web 版**（PyMuPDF） |
+| 签名 | 可见签名 | PDFKit（Web 版为 PyMuPDF） |
 | OCR | 可搜索 PDF | Tesseract |
 | AI | 摘要 / 翻译 / Markdown | DeepSeek Chat API |
 

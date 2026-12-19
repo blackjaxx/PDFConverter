@@ -12,10 +12,16 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from .auth import Identity, UserStore, hash_token
 from .catalog import CATEGORIES, TYPES_BY_KEY, category_name_key, type_brief
+
+try:                      # PyMuPDF >= 1.26 推荐新包名
+    import pymupdf as fitz
+except ImportError:
+    import fitz
 from .config import (
     ACCESS_TOKEN,
     DATA_DIR,
@@ -72,8 +78,16 @@ DOWNLOAD_TICKET_TTL = 300   # 5 分钟
 
 # ── 可选访问令牌 ──
 
-async def require_token(request: Request):
-    """校验访问令牌（设置了 `PDFCONV_ACCESS_TOKEN` 时才生效）。
+# 用户库：令牌只存哈希（SHA-256），明文仅在签发时返回一次
+users = UserStore(DATA_DIR / "users.db")
+
+async def require_token(request: Request) -> Identity:
+    """校验访问令牌，返回当前身份。
+
+    三种身份：
+    - `admin`：主令牌（环境变量 `PDFCONV_ACCESS_TOKEN`）——可管理用户、看全部任务
+    - `user`：子账号令牌（由管理员签发）——只看得到自己的任务
+    - `anonymous`：未启用鉴权时的匿名访问——行为与从前完全一致
 
     v0.6.3 加固：
     - 用 `secrets.compare_digest` 而非 `!=` 比较，避免时序侧信道
@@ -81,16 +95,37 @@ async def require_token(request: Request):
     - 令牌只从 `X-Access-Token` 头读取，不再接受 `?token=` 查询参数——
       URL 会被写进 access log、反向代理日志与浏览器历史
     """
-    if not ACCESS_TOKEN:
-        return
+    token = request.headers.get("X-Access-Token") or ""
 
-    token = request.headers.get("X-Access-Token")
+    # 未设置主令牌 → 匿名模式：不拦截，但也不做任务隔离（保持旧行为）
+    if not ACCESS_TOKEN:
+        return Identity(kind="anonymous", name="anonymous")
+
     if not token:
         raise HTTPException(status_code=401, detail="缺少访问令牌（X-Access-Token 头）")
 
     # 常量时间比较：无论是否匹配，耗时都相同
-    if not hmac.compare_digest(token, ACCESS_TOKEN):
-        raise HTTPException(status_code=401, detail="访问令牌无效")
+    if hmac.compare_digest(token, ACCESS_TOKEN):
+        return Identity(kind="admin", name="admin", token_hash=hash_token(token))
+
+    # 子账号令牌
+    identity = users.verify(token)
+    if identity is not None:
+        return identity
+
+    raise HTTPException(status_code=401, detail="访问令牌无效")
+
+
+def _owned_job(job_id: str, identity: Identity):
+    """取出任务并校验归属。
+
+    越权时返回 **404 而不是 403**——403 会泄露「这个任务确实存在」，
+    对多用户部署是不必要的信息披露。
+    """
+    job = orchestrator.jobs.get(job_id)
+    if job is None or not identity.owns(job.owner):
+        raise HTTPException(404, "任务不存在")
+    return job
 
 
 # ── 工具与类型目录 ──
@@ -111,14 +146,66 @@ async def health():
     return {"ok": True}
 
 
+@app.get("/api/me")
+async def whoami(identity: Identity = Depends(require_token)):
+    """返回当前身份。
+
+    前端用它显示「当前以谁的身份登录」，也让用户确认令牌是否生效。
+    """
+    return {
+        "kind": identity.kind,
+        "name": identity.name,
+        "isAdmin": identity.is_admin,
+        "userCount": users.count_active() if identity.is_admin else 0,
+    }
+
+
+@app.get("/api/users")
+async def list_users(identity: Identity = Depends(require_token)):
+    """列出全部用户（仅管理员）。"""
+    if not identity.is_admin:
+        raise HTTPException(403, "仅管理员可查看用户列表")
+    return {"users": users.list_users()}
+
+
+@app.post("/api/users")
+async def create_user(request: Request,
+                      identity: Identity = Depends(require_token)):
+    """签发一个新用户的令牌（仅管理员）。
+
+    请求体：`{"name": "张三"}`（name 可省略）。
+    响应里的 `token` **只出现这一次**——服务端只存哈希，之后无法再取回。
+    """
+    if not identity.is_admin:
+        raise HTTPException(403, "仅管理员可创建用户")
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001 —— 空 body 也允许
+        body = {}
+    name = str(body.get("name") or "").strip() if isinstance(body, dict) else ""
+    token, clean = users.create_user(name)
+    return {"name": clean, "token": token,
+            "note": "令牌仅显示这一次，请立即保存"}
+
+
+@app.delete("/api/users/{token}")
+async def revoke_user(token: str, identity: Identity = Depends(require_token)):
+    """撤销某个用户的令牌（仅管理员）。"""
+    if not identity.is_admin:
+        raise HTTPException(403, "仅管理员可撤销用户")
+    if not users.revoke(token):
+        raise HTTPException(404, "未找到该用户令牌")
+    return {"revoked": True}
+
+
 @app.get("/api/tools")
-async def api_tools(_: None = Depends(require_token)):
+async def api_tools(identity: Identity = Depends(require_token)):
     return {"tools": tool_status(), "hasServerKey": bool(DEEPSEEK_API_KEY),
             "install": INSTALL_INFO}
 
 
 @app.get("/api/types")
-async def api_types(_: None = Depends(require_token)):
+async def api_types(identity: Identity = Depends(require_token)):
     status = tool_status()
     result = []
     for cat_key, _ in CATEGORIES:
@@ -165,7 +252,7 @@ async def create_job(request: Request,
                      type: str = Form(...),
                      params: str = Form("{}"),
                      files: list[UploadFile] = File(...),
-                     _: None = Depends(require_token)):
+                     identity: Identity = Depends(require_token)):
     t = TYPES_BY_KEY.get(type)
     if not t:
         raise HTTPException(400, "未知的转换类型")
@@ -233,17 +320,71 @@ async def create_job(request: Request,
         shutil.rmtree(job_dir, ignore_errors=True)
         raise
 
-    job = orchestrator.enqueue(type, t.display, names, params_dict, saved, job_id=job_id)
+    job = orchestrator.enqueue(type, t.display, names, params_dict, saved,
+                             job_id=job_id, owner=identity.token_hash)
+    return JSONResponse({"id": job.id, "status": job.status})
+
+
+@app.post("/api/jobs/{job_id}/chain")
+async def chain_job(job_id: str,
+                    type: str = Form(...),
+                    file: str = Form(...),
+                    params: str = Form("{}"),
+                    identity: Identity = Depends(require_token)):
+    """链式处理：以某个任务的产物为输入，直接创建下一个转换任务。
+
+    用户不需要「先下载、再上传」往返一次——产物已经在服务器上，
+    直接把它复制进新任务的输入目录即可。
+
+    - `type`：目标转换类型（必须是接受该产物扩展名的类型）
+    - `file`：产物文件名（任务 outputs 里的 name）
+    """
+    t = TYPES_BY_KEY.get(type)
+    if not t:
+        raise HTTPException(400, "未知的转换类型")
+
+    _owned_job(job_id, identity)
+    src = orchestrator.job_output_file(job_id, file)
+    if not src or not src.exists():
+        raise HTTPException(404, "找不到该产物（可能已被清理）")
+
+    ext = src.suffix.lower()
+    if t.accept and ext not in t.accept:
+        raise HTTPException(
+            400, f"{t.display} 不支持 {ext or '无扩展名'} 文件（支持: {' '.join(t.accept)}）")
+
+    if orchestrator.disk_quota_exceeded():
+        used_gb = orchestrator.disk_usage_bytes() / (1024 ** 3)
+        raise HTTPException(
+            507, f"服务器存储空间不足（已用 {used_gb:.1f} GB），请清理历史任务后重试")
+
+    try:
+        params_dict = json.loads(params) if params else {}
+    except json.JSONDecodeError:
+        raise HTTPException(400, "参数格式错误")
+
+    new_id = uuid.uuid4().hex
+    inputs_dir = OUTPUT_DIR / new_id / "inputs"
+    inputs_dir.mkdir(parents=True, exist_ok=True)
+    dest = inputs_dir / src.name
+    try:
+        shutil.copy2(src, dest)
+    except OSError as exc:
+        shutil.rmtree(OUTPUT_DIR / new_id, ignore_errors=True)
+        raise HTTPException(500, f"复制产物失败: {exc}") from exc
+
+    job = orchestrator.enqueue(type, t.display, [dest.name], params_dict, [dest],
+                             job_id=new_id, owner=identity.token_hash)
     return JSONResponse({"id": job.id, "status": job.status})
 
 
 @app.get("/api/jobs")
-async def list_jobs(_: None = Depends(require_token)):
-    return orchestrator.snapshot()
+async def list_jobs(identity: Identity = Depends(require_token)):
+    return orchestrator.snapshot(identity.token_hash or None, identity.is_admin)
 
 
 @app.get("/api/storage")
-async def storage_status(_: None = Depends(require_token)):
+async def storage_status(identity: Identity = Depends(require_token)):
     """返回存储占用与配额状态。
 
     v0.6.3 新增：让运维/用户能直观看到服务器还剩多少空间，
@@ -261,40 +402,71 @@ async def storage_status(_: None = Depends(require_token)):
 
 
 @app.get("/api/jobs/{job_id}")
-async def get_job(job_id: str, _: None = Depends(require_token)):
-    job = orchestrator.jobs.get(job_id)
+async def get_job(job_id: str, identity: Identity = Depends(require_token)):
+    job = _owned_job(job_id, identity)
     if not job:
         raise HTTPException(404, "任务不存在")
     return job.to_json()
 
 
 @app.delete("/api/jobs/{job_id}")
-async def delete_job(job_id: str, _: None = Depends(require_token)):
+async def delete_job(job_id: str, identity: Identity = Depends(require_token)):
+    _owned_job(job_id, identity)
     orchestrator.remove(job_id)
     return {"ok": True}
 
 
 @app.post("/api/jobs/clear-completed")
-async def clear_completed(_: None = Depends(require_token)):
-    return {"removed": orchestrator.clear_completed()}
+async def clear_completed(identity: Identity = Depends(require_token)):
+    return {"removed": orchestrator.clear_completed(identity.token_hash or None, identity.is_admin)}
 
 
 @app.post("/api/jobs/clear-all")
-async def clear_all(_: None = Depends(require_token)):
-    return {"removed": orchestrator.clear_all()}
+async def clear_all(identity: Identity = Depends(require_token)):
+    return {"removed": orchestrator.clear_all(identity.token_hash or None, identity.is_admin)}
 
 
 @app.post("/api/jobs/{job_id}/retry")
-async def retry_job(job_id: str, _: None = Depends(require_token)):
+async def retry_job(job_id: str, identity: Identity = Depends(require_token)):
+    _owned_job(job_id, identity)
     job = orchestrator.retry(job_id)
     if not job:
         raise HTTPException(404, "任务不存在")
     return {"id": job.id}
 
 
+@app.get("/api/jobs/{job_id}/files/{name}/preview")
+async def output_preview(job_id: str, name: str, page: int = 1,
+                          identity: Identity = Depends(require_token)):
+    """返回某个产物指定页的缩略图（PNG）。
+
+    前端用它给任务产物显示缩略图——用户不必下载文件就能确认产物长什么样。
+    缩略图通过 fetch + blob URL 加载（图片请求要带令牌头，不能直接进 <img src>）。
+    """
+    _owned_job(job_id, identity)
+    path = orchestrator.job_output_file(job_id, name)
+    if not path or not path.exists():
+        raise HTTPException(404, "找不到该产物")
+    if path.suffix.lower() != ".pdf":
+        raise HTTPException(415, "只有 PDF 产物能生成缩略图")
+    try:
+        with fitz.open(path) as doc:
+            if page < 1 or page > doc.page_count:
+                raise HTTPException(404, "页码超出范围")
+            pix = doc[page - 1].get_pixmap(dpi=72)
+            png = pix.tobytes("png")
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 —— 统一转成用户可读的错误
+        raise HTTPException(500, f"生成缩略图失败: {exc}") from exc
+    return Response(content=png, media_type="image/png",
+                    headers={"Cache-Control": "private, max-age=60"})
+
+
 @app.get("/api/jobs/{job_id}/files/{name}")
 async def download(job_id: str, name: str, request: Request,
-                   _: None = Depends(require_token)):
+                   identity: Identity = Depends(require_token)):
+    _owned_job(job_id, identity)
     path = orchestrator.job_output_file(job_id, name)
     if not path:
         raise HTTPException(404, "文件不存在或任务未完成")
@@ -303,7 +475,7 @@ async def download(job_id: str, name: str, request: Request,
 
 @app.get("/api/jobs/{job_id}/files/{name}/ticketed")
 async def download_ticketed(job_id: str, name: str,
-                            _: None = Depends(require_token)):
+                            identity: Identity = Depends(require_token)):
     """签发一次性下载票据。
 
     v0.6.3：前端的下载链接是普通 `<a href>`，**无法携带自定义请求头**——
@@ -313,6 +485,7 @@ async def download_ticketed(job_id: str, name: str,
     前端用 `?ticket=xxx` 下载，避免把长期令牌写进 URL
     （URL 会进浏览器历史与 access log）。
     """
+    _owned_job(job_id, identity)
     path = orchestrator.job_output_file(job_id, name)
     if not path:
         raise HTTPException(404, "文件不存在或任务未完成")
@@ -321,6 +494,7 @@ async def download_ticketed(job_id: str, name: str,
     DOWNLOAD_TICKETS[ticket] = {
         "path": str(path),
         "name": name,
+        "owner": identity.token_hash,
         "expires": time.time() + DOWNLOAD_TICKET_TTL,
     }
     # 顺手清掉过期票据，避免字典无限增长
@@ -349,12 +523,15 @@ async def download_by_ticket(ticket: str):
 # ── SSE 实时推送 ──
 
 @app.get("/api/events")
-async def events(request: Request, _: None = Depends(require_token)):
-    queue = orchestrator.subscribe()
+async def events(request: Request, identity: Identity = Depends(require_token)):
+    queue = orchestrator.subscribe(identity)
 
     async def gen():
         try:
-            yield f"data: {json.dumps(orchestrator.snapshot(), ensure_ascii=False)}\n\n"
+            first = json.dumps(
+                orchestrator.snapshot(identity.token_hash or None, identity.is_admin),
+                ensure_ascii=False)
+            yield f"data: {first}\n\n"
             while True:
                 if await request.is_disconnected():
                     break
@@ -392,7 +569,9 @@ CSP = "; ".join([
     # 但仍然禁止外部脚本与 eval，挡住大部分注入手法
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    # blob: 用于产物缩略图——图片请求要带 X-Access-Token 头，
+    # 不能直接写进 <img src>，只能由前端 fetch 后转成 blob URL
+    "img-src 'self' data: blob:",
     "font-src 'self' data:",
     # 前端不连任何外部服务（AI 请求由服务端代发）
     "connect-src 'self'",

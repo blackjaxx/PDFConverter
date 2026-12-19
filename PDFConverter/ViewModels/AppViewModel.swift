@@ -18,6 +18,8 @@ final class AppViewModel: ObservableObject {
     @Published private(set) var isOfficeAutomationAvailable: Bool = false
     @Published var showOfficeInstallSheet: Bool = false
     @Published var showSettingsWindow: Bool = false
+    /// 当前正在预览的文件（nil = 不显示预览）
+    @Published var previewURL: URL?
 
     private let registry: EngineRegistry
     private var jobsObserverTask: Task<Void, Never>?
@@ -174,12 +176,43 @@ final class AppViewModel: ObservableObject {
     /// 删除单个已选文件
     func removeInputURL(_ url: URL) {
         inputURLs.removeAll { $0 == url }
+        // 删掉的正是当前预览的文件时，一并关掉预览
+        if previewURL == url {
+            previewURL = nil
+        }
+    }
+
+    /// 链式处理：把某个产物直接作为下一步的输入。
+    ///
+    /// 用户最高频的复合操作是「合并 → 压缩 → 加水印」这类组合。
+    /// 此前每一步都要手动把上一步的产物重新添加进来，
+    /// 现在点一下产物旁的按钮就能接上。
+    ///
+    /// 当前类型如果接受该产物就保持不变（用户可能已经选好了下一步），
+    /// 否则自动切到第一个能接受它的类型。
+    func chainOutput(_ url: URL) {
+        inputURLs = [url]
+        previewURL = url
+        if !selectedType.accepts(url),
+           let next = ConversionType.allCases.first(where: { $0.accepts(url) }) {
+            selectedType = next
+        }
+    }
+
+    /// 选中要预览的文件
+    ///
+    /// 再次点击同一个文件则取消预览——这样用户不需要额外的「关闭」按钮。
+    /// 不支持预览的文件（Office、压缩包等）直接忽略。
+    func selectPreview(_ url: URL) {
+        guard PreviewSupport.isPreviewable(url) else { return }
+        previewURL = (previewURL == url) ? nil : url
     }
 
     /// 清空所有已选文件
     func clearInputURLs() {
         let count = inputURLs.count
         inputURLs = []
+        previewURL = nil
         if count > 0 {
             ErrorCenter.shared.reportInfo("已清空 \(count) 个文件")
         }

@@ -152,6 +152,10 @@ class TestOutputSuffix:
         "decryptPDF": "_decrypted", "ocrSearchablePDF": "_ocr",
         "pdfAISummary": "_summary", "pdfAITranslate": "_translated",
         "pdfAIToMarkdown": "_md",
+        "deletePages": "_pagesRemoved", "extractPages": "_extracted",
+        "reorderPages": "_reordered", "signPDF": "_signed",
+        # redactPDF 仅 Web 端提供（PDFKit 无 redaction API），但后缀表两端一致
+        "redactPDF": "_redacted",
     }
 
     def test_all_types_defined(self):

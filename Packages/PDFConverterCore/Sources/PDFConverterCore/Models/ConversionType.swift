@@ -26,6 +26,10 @@ public enum ConversionCategory: String, CaseIterable, Codable, Sendable {
     case decrypt
     case ocr
     case ai
+    /// 页面管理（删除页 / 提取页 / 重排页）
+    case pageManage
+    /// 签名（可见签名）
+    case sign
 
     /// 分类在 UI 中的显示名称，为所有分类提供统一的本地化文案入口。
     public var displayName: String {
@@ -45,6 +49,8 @@ public enum ConversionCategory: String, CaseIterable, Codable, Sendable {
         case .decrypt: return L10n.text("type.security")
         case .ocr: return L10n.text("type.ocr")
         case .ai: return L10n.text("type.ai")
+        case .pageManage: return L10n.text("type.pageManage")
+        case .sign: return L10n.text("type.sign")
         }
     }
 }
@@ -83,6 +89,10 @@ public enum ConversionType: String, CaseIterable, Codable, Identifiable, Sendabl
     case pdfAISummary
     case pdfAITranslate
     case pdfAIToMarkdown
+    case deletePages
+    case extractPages
+    case reorderPages
+    case signPDF
 
     public var id: String { rawValue }
 
@@ -107,6 +117,8 @@ public enum ConversionType: String, CaseIterable, Codable, Identifiable, Sendabl
         case .decryptPDF: return .decrypt
         case .ocrSearchablePDF: return .ocr
         case .pdfAISummary, .pdfAITranslate, .pdfAIToMarkdown: return .ai
+        case .deletePages, .extractPages, .reorderPages: return .pageManage
+        case .signPDF: return .sign
         }
     }
 
@@ -136,6 +148,10 @@ public enum ConversionType: String, CaseIterable, Codable, Identifiable, Sendabl
         case .pdfAISummary: return L10n.text("type.pdfAISummary")
         case .pdfAITranslate: return L10n.text("type.pdfAITranslate")
         case .pdfAIToMarkdown: return L10n.text("type.pdfAIToMarkdown")
+        case .deletePages: return L10n.text("type.deletePages")
+        case .extractPages: return L10n.text("type.extractPages")
+        case .reorderPages: return L10n.text("type.reorderPages")
+        case .signPDF: return L10n.text("type.signPDF")
         }
     }
 
@@ -181,11 +197,52 @@ public enum ConversionType: String, CaseIterable, Codable, Identifiable, Sendabl
         case .pdfToPNG, .pdfToJPEG, .pdfToTIFF, .pngToPDF, .jpegToPDF, .mergePDF, .splitPDF, .rotatePDF,
              .pdfToText, .compressPDF, .wordToPDF, .excelToPDF, .pptToPDF, .ocrSearchablePDF,
              .pdfToWord, .pdfToExcel, .htmlToPDF,
-             .pdfAISummary, .pdfAITranslate, .pdfAIToMarkdown:
+             .pdfAISummary, .pdfAITranslate, .pdfAIToMarkdown,
+             .deletePages, .extractPages, .reorderPages, .signPDF:
             return true
         default:
             return false
         }
+    }
+
+    /// 该类型接受的输入文件扩展名（小写，含点）。
+    ///
+    /// 与 Web 端 `web/app/catalog.py` 里每个类型的 `accept` 列表一一对应，
+    /// 由 `Scripts/verify_type_accept.py` 校验两端一致。
+    ///
+    /// 这个列表有三个用途：
+    /// - 桌面端的拖拽 / 文件选择时过滤掉不支持的文件
+    /// - 链式处理时判断「这个产物能不能接着拿去转换」
+    /// - UI 提示用户该类型支持哪些格式
+    public var acceptedExtensions: [String] {
+        switch self {
+        case .pngToPDF:
+            return [".png"]
+        case .jpegToPDF:
+            return [".jpg", ".jpeg"]
+        case .wordToPDF:
+            return [".docx", ".doc", ".rtf", ".odt", ".txt"]
+        case .excelToPDF:
+            return [".xlsx", ".xls", ".csv", ".ods"]
+        case .pptToPDF:
+            return [".pptx", ".ppt", ".odp"]
+        case .htmlToPDF:
+            return [".html", ".htm"]
+        case .pdfToPNG, .pdfToJPEG, .pdfToTIFF, .pdfToText, .pdfToWord, .pdfToExcel,
+             .compressPDF, .mergePDF, .splitPDF, .rotatePDF, .watermarkPDF,
+             .encryptPDF, .decryptPDF, .ocrSearchablePDF,
+             .pdfAISummary, .pdfAITranslate, .pdfAIToMarkdown,
+             .deletePages, .extractPages, .reorderPages, .signPDF:
+            return [".pdf"]
+        }
+    }
+
+    /// 判断某个文件能否作为该类型的输入。
+    ///
+    /// - Parameter url: 输入文件 URL
+    /// - Returns: 扩展名在允许列表内时返回 true
+    public func accepts(_ url: URL) -> Bool {
+        acceptedExtensions.contains(url.pathExtension.lowercased())
     }
 
     /// 产物文件名后缀（跨端共用的唯一命名来源）。
@@ -224,6 +281,10 @@ public enum ConversionType: String, CaseIterable, Codable, Identifiable, Sendabl
         case .pdfAISummary: return "_summary"
         case .pdfAITranslate: return "_translated"
         case .pdfAIToMarkdown: return "_md"
+        case .deletePages: return "_pagesRemoved"
+        case .extractPages: return "_extracted"
+        case .reorderPages: return "_reordered"
+        case .signPDF: return "_signed"
         }
     }
 }

@@ -259,10 +259,33 @@ def strip_py_comments(src):
 
 
 def strip_js_comments(src):
-    """去掉 JS/HTML 注释；保留 https:// 之类协议串里的双斜杠。"""
-    src = re.sub(r"/\*[\s\S]*?\*/", "", src)
-    src = re.sub(r"<!--[\s\S]*?-->", "", src)
-    return re.sub(r"(?<!:)//[^\n]*", "", src)
+    """去掉 JS/HTML 注释；**引号内的内容原样保留**。
+
+    必须保护字符串。早期的实现直接用 `re.sub(r"/\\*[\\s\\S]*?\\*/", "", src)` 删块注释，
+    会把字符串里的 `/*`（例如 `input.accept = 'image/*'`）误当成块注释起点，
+    从此往后整段代码被吞掉——表现为「一批 key 突然变成死 key」，
+    而且是**静默**的：校验不报错，只是引用统计悄悄失真，
+    既会误报死 key，也会掩盖真正漏接线的 key。
+
+    为什么不是逐字符扫描？因为 index.html 是 HTML + JS 混合文件，
+    HTML 属性里的引号（`class='x'`）会让「当前是否在字符串内」的状态判断错乱，
+    反而吞掉更多内容。
+
+    因此采用「先摘出引号内容 → 剥注释 → 放回去」的三步法：
+    引号内容既不会被当成注释，也完整保留——死 key 检测本来就要在字符串里找 key。
+    """
+    store: list[str] = []
+
+    def _keep(m):
+        store.append(m.group(0))
+        return f"\x00{len(store) - 1}\x00"
+
+    # 单引号 / 双引号 / 反引号内容，以及 HTML 注释
+    protected = re.sub(r"'[^'\n]*'|\"[^\"\n]*\"|`[^`\n]*`", _keep, src)
+    protected = re.sub(r"/\*[\s\S]*?\*/", "", protected)
+    protected = re.sub(r"<!--[\s\S]*?-->", "", protected)
+    protected = re.sub(r"(?<!:)//[^\n]*", "", protected)
+    return re.sub(r"\x00(\d+)\x00", lambda m: store[int(m.group(1))], protected)
 
 
 def reference_files():

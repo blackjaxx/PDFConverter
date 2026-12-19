@@ -163,6 +163,41 @@ Web 版本身就是**可安装的 PWA**——安卓 Chrome 访问后会提示「
 > 所有 `/api/*` 请求都需携带 `X-Access-Token` 头。
 > ⚠️ `?token=` 查询参数**不再被接受**（URL 会进 access log 与浏览器历史）。
 
+## 多用户账号体系
+
+设置 `PDFCONV_ACCESS_TOKEN`（主令牌）后，可由管理员签发子账号令牌。
+每个用户有独立令牌，**任务按人隔离**：普通用户只看得到自己的任务，
+越权访问返回 404（不用 403，避免泄露「这个任务确实存在」）。
+
+```bash
+# 1) 管理员签发一个新用户（令牌只返回这一次，服务端只存哈希）
+curl -X POST http://localhost:8000/api/users \
+  -H "X-Access-Token: $PDFCONV_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "张三"}'
+# → {"name": "张三", "token": "…", "note": "令牌仅显示这一次，请立即保存"}
+
+# 2) 子账号用该令牌访问，只会看到自己的任务
+curl http://localhost:8000/api/jobs -H "X-Access-Token: <子账号令牌>"
+
+# 3) 撤销某个用户
+curl -X DELETE http://localhost:8000/api/users/<令牌> \
+  -H "X-Access-Token: $PDFCONV_ACCESS_TOKEN"
+
+# 4) 查看当前身份
+curl http://localhost:8000/api/me -H "X-Access-Token: <任意有效令牌>"
+```
+
+| 端点 | 说明 |
+|---|---|
+| `GET /api/me` | 当前身份（admin / user / anonymous） |
+| `GET /api/users` | 用户列表（仅管理员） |
+| `POST /api/users` | 签发新用户令牌（仅管理员） |
+| `DELETE /api/users/{token}` | 撤销用户令牌（仅管理员） |
+
+> 未设置 `PDFCONV_ACCESS_TOKEN` 时，行为与从前完全一致：匿名访问、不做任务隔离，
+> 个人自建场景不必多一步配置。
+
 ## 安全提示
 
 ### 已内置的防护（v0.6.3）

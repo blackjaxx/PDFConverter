@@ -68,6 +68,40 @@ public struct ConversionParameters: Codable, Sendable {
     /// 附加的自定义 AI 指令，会追加到 prompt 末尾。
     /// 例如 "请用表格形式呈现"、"突出关键数据" 等。
     public var aiCustomInstruction: String?
+    /// 页面选择表达式，用于 `.deletePages` / `.extractPages`。
+    ///
+    /// 语法见 ``PageSelectionParser``：逗号分隔的页码或区间，例如 `"1-3,5,8-10"`。
+    /// 语义是「要动哪些页」，与顺序无关；产物中的页面始终保持原文档顺序。
+    public var pageSelection: String?
+    /// 页面顺序表达式，用于 `.reorderPages`。
+    ///
+    /// 语法与 ``pageSelection`` 相同，但语义是「按什么顺序排」：
+    /// 用户写 `"5,1,3"`，产物就是第 5 页 → 第 1 页 → 第 3 页。
+    public var pageOrder: String?
+    /// 签名方式，`"image"`（签名图片）或 `"text"`（文字签名），用于 `.signPDF`。
+    ///
+    /// 这是**可见签名**，不是 PKCS#7 数字证书签名——证书签名需要证书导入、
+    /// 密钥管理与合规验证，是另一个量级的工程，项目明确不做。
+    public var signMode: String
+    /// 签名图片的原始数据（PNG / JPEG），用于 `.signPDF` 的 `"image"` 模式。
+    ///
+    /// 存 `Data` 而不是 Base64 字符串：`Data` 本身实现了 `Codable`，
+    /// 编码时会自动转成 Base64，因此跨端传输时与 Web 端的字符串形态一致。
+    public var signImage: Data?
+    /// 签名文字，用于 `.signPDF` 的 `"text"` 模式。
+    public var signText: String?
+    /// 签名人姓名，写入 PDF 元数据的 `/Author`。
+    public var signerName: String?
+    /// 签名日期（`YYYY-MM-DD`），写入 PDF 元数据的 `/Keywords`。
+    public var signDate: String?
+    /// 签名所在页码（从 1 开始）。0 表示最后一页。
+    public var signPage: Int
+    /// 签名位置：`"br"`（右下，默认）/ `"bl"` / `"tr"` / `"tl"`。
+    ///
+    /// 这里的取值指的是**视觉位置**。注意 PDFKit 的 y 轴向上（原点左下角），
+    /// 与 Web 端 PyMuPDF 的 y 轴向下（原点左上角）相反，
+    /// 两端各自换算，保证同名位置落在同一个角上。
+    public var signPosition: String
 
     public init(
         dpi: Int = 150,
@@ -80,7 +114,16 @@ public struct ConversionParameters: Codable, Sendable {
         watermarkText: String? = nil,
         aiTargetLanguage: String = "简体中文",
         aiMaxInputChars: Int = 12_000,
-        aiCustomInstruction: String? = nil
+        aiCustomInstruction: String? = nil,
+        pageSelection: String? = nil,
+        pageOrder: String? = nil,
+        signMode: String = "image",
+        signImage: Data? = nil,
+        signText: String? = nil,
+        signerName: String? = nil,
+        signDate: String? = nil,
+        signPage: Int = 0,
+        signPosition: String = "br"
     ) {
         self.dpi = dpi
         self.jpegQuality = jpegQuality
@@ -93,5 +136,14 @@ public struct ConversionParameters: Codable, Sendable {
         self.aiTargetLanguage = aiTargetLanguage
         self.aiMaxInputChars = aiMaxInputChars
         self.aiCustomInstruction = aiCustomInstruction
+        self.pageSelection = pageSelection
+        self.pageOrder = pageOrder
+        self.signMode = signMode
+        self.signImage = signImage
+        self.signText = signText
+        self.signerName = signerName
+        self.signDate = signDate
+        self.signPage = signPage
+        self.signPosition = signPosition
     }
 }
