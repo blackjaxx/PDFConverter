@@ -144,6 +144,8 @@ cd web && pytest tests/
 
 - [ ] `swift test` 通过（`Packages/PDFConverterCore`）
 - [ ] `Scripts/verify_all.sh` 通过 —— **本地化改动的必查项**
+- [ ] 涉及发版流程时，先读 [docs/RELEASING.md](docs/RELEASING.md)——
+      cask 的 `sha256` **不能手工维护**，由 `Scripts/post_release.py` 自动填入
 - [ ] 新增的 `.swift` 文件已登记进 `project.pbxproj`（`Scripts/verify_all.sh` 会检查）
 - [ ] 改过 `AppViewModel` 的成员名时，同步检查了所有视图引用（同样由脚本检查）
 - [ ] `cd web && pytest tests/` 通过
