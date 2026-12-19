@@ -157,7 +157,7 @@ extension AppError {
     }
 
     /// DeepSeek 未配置（用户点了 AI 转换）
-    static func deepSeekNotConfigured() -> AppError {
+    static func aiNotConfigured() -> AppError {
         AppError(
             severity: .warning,
             title: "DeepSeek 未配置",

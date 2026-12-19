@@ -84,7 +84,7 @@
 "type.edit" = "編集";
 "type.security" = "セキュリティ";
 "type.ocr" = "OCR";
-"type.ai" = "AI (DeepSeek)";
+"type.ai" = "AI";
 "type.compressPDF" = "PDF を圧縮";
 "type.mergePDF" = "PDF を結合";
 "type.splitPDF" = "PDF を分割";
@@ -93,9 +93,9 @@
 "type.encryptPDF" = "PDF を暗号化";
 "type.decryptPDF" = "PDF の暗号化を解除";
 "type.ocrSearchablePDF" = "OCR 検索可能 PDF";
-"type.pdfAISummary" = "AI 要約 (DeepSeek)";
-"type.pdfAITranslate" = "AI 翻訳 (DeepSeek)";
-"type.pdfAIToMarkdown" = "AI → Markdown (DeepSeek)";
+"type.pdfAISummary" = "AI 要約";
+"type.pdfAITranslate" = "AI 翻訳";
+"type.pdfAIToMarkdown" = "AI → Markdown";
 "type.pageManage" = "ページ操作";
 "type.deletePages" = "ページを削除";
 "type.extractPages" = "ページを抽出";
@@ -165,3 +165,14 @@
 "param.signPosition.bl" = "左下隅";
 "param.signPosition.tr" = "右上隅";
 "param.signPosition.tl" = "左上隅";
+"provider.deepseek" = "DeepSeek";
+"provider.openai" = "OpenAI";
+"provider.ollama" = "Ollama";
+"provider.custom" = "カスタム";
+"settings.aiTitle" = "AI プロバイダー";
+"settings.aiProvider" = "プロバイダー";
+"settings.probeModels" = "モデルを検出";
+"settings.availableModels" = "利用可能なモデル";
+"settings.noModelsFound" = "モデルが見つかりません";
+"settings.probeFailed" = "検出に失敗しました";
+"error.aiNotConfigured" = "「設定 → AI プロバイダー」で {0} の API Key を設定してください";

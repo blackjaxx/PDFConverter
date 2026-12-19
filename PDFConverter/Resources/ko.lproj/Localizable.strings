@@ -84,7 +84,7 @@
 "type.edit" = "편집";
 "type.security" = "보안";
 "type.ocr" = "OCR";
-"type.ai" = "AI (DeepSeek)";
+"type.ai" = "AI";
 "type.compressPDF" = "PDF 압축";
 "type.mergePDF" = "PDF 병합";
 "type.splitPDF" = "PDF 분할";
@@ -93,9 +93,9 @@
 "type.encryptPDF" = "PDF 암호화";
 "type.decryptPDF" = "PDF 암호화 해제";
 "type.ocrSearchablePDF" = "OCR 검색 가능 PDF";
-"type.pdfAISummary" = "AI 요약 (DeepSeek)";
-"type.pdfAITranslate" = "AI 번역 (DeepSeek)";
-"type.pdfAIToMarkdown" = "AI → Markdown (DeepSeek)";
+"type.pdfAISummary" = "AI 요약";
+"type.pdfAITranslate" = "AI 번역";
+"type.pdfAIToMarkdown" = "AI → Markdown";
 "type.pageManage" = "페이지 도구";
 "type.deletePages" = "페이지 삭제";
 "type.extractPages" = "페이지 추출";
@@ -165,3 +165,14 @@
 "param.signPosition.bl" = "왼쪽 아래";
 "param.signPosition.tr" = "오른쪽 위";
 "param.signPosition.tl" = "왼쪽 위";
+"provider.deepseek" = "DeepSeek";
+"provider.openai" = "OpenAI";
+"provider.ollama" = "Ollama";
+"provider.custom" = "사용자 지정";
+"settings.aiTitle" = "AI 제공자";
+"settings.aiProvider" = "제공자";
+"settings.probeModels" = "모델 감지";
+"settings.availableModels" = "사용 가능한 모델";
+"settings.noModelsFound" = "모델을 찾을 수 없습니다";
+"settings.probeFailed" = "감지 실패";
+"error.aiNotConfigured" = "「설정 → AI 제공자」에서 {0}의 API Key를 설정하세요";

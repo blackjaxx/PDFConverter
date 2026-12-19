@@ -81,7 +81,9 @@ Web 版额外提供：任务队列（并发上限、SSE 实时进度、失败重
 
 | 变量 | 默认 | 说明 |
 |------|------|------|
-| `DEEPSEEK_API_KEY` | 空 | AI 功能的服务端 Key（不设则前端本地填写） |
+| `LLM_API_KEY` | 空 | AI 功能的服务端 Key（不设则前端本地填写）。兼容别名：`DEEPSEEK_API_KEY` |
+| `LLM_BASE_URL` | `https://api.deepseek.com` | AI 端点地址（任意 OpenAI 兼容端点）。兼容别名：`DEEPSEEK_BASE_URL` |
+| `LLM_MODEL` | `deepseek-chat` | 模型名。兼容别名：`DEEPSEEK_MODEL` |
 | `PDFCONV_ACCESS_TOKEN` | 空 | 设置后所有 API 需携带令牌（公网部署建议开启） |
 | `PDFCONV_UPLOAD_LIMIT_MB` | 100 | 单次上传大小上限 |
 | `PDFCONV_MAX_CONCURRENT` | 2 | 同时执行的转换任务数 |
@@ -109,7 +111,7 @@ Web 版额外提供：任务队列（并发上限、SSE 实时进度、失败重
 | 脱敏 | 涂黑（真删除，非遮挡） | **仅 Web 版**（PyMuPDF） |
 | 签名 | 可见签名 | PDFKit（Web 版为 PyMuPDF） |
 | OCR | 可搜索 PDF | Tesseract |
-| AI | 摘要 / 翻译 / Markdown | DeepSeek Chat API |
+| AI | 摘要 / 翻译 / Markdown | 任意 OpenAI 兼容端点（含本地 Ollama） |
 
 > 💡 所有功能出错时都有清晰的错误提示 + 完整 stderr 详情。设置 → 查看日志可在 App 内查看最近 500 条日志。
 
@@ -136,7 +138,7 @@ App Bundle 与 Docker 镜像已捆绑以下 CLI 工具，**无需额外安装**�
 | **Microsoft Office 365** | Office → PDF 转换 | 已购买则自动使用 |
 | **Apple iWork**（Pages/Numbers/Keynote） | Office → PDF 转换 | 系统自带或 App Store 免费下载 |
 | **LibreOffice** | 当上述两个都未安装时 | `brew install --cask libreoffice` |
-| **DeepSeek API Key** | AI 摘要 / 翻译 / Markdown | 在「设置 → DeepSeek」中填写 |
+| **API Key** | AI 摘要 / 翻译 / Markdown | 在「设置 → AI 服务商」中填写（本地模型不需要） |
 
 > 💡 **Office 文档转换采用智能降级**：优先调用 Microsoft Office → 其次 Apple iWork → 最后 LibreOffice。绝大多数用户无需安装 LibreOffice。
 
@@ -148,7 +150,7 @@ App Bundle 与 Docker 镜像已捆绑以下 CLI 工具，**无需额外安装**�
 | 架构 | Apple Silicon (M1/M2/M3/M4) 或 Intel | 同左 |
 | 内存 | 2 GB RAM | 4 GB+ |
 | 磁盘空间 | 500 MB | 1 GB（包含 OCR 语言包） |
-| 网络 | 仅 AI 功能需要（DeepSeek API） | — |
+| 网络 | 仅 AI 功能需要（可指向本地模型，完全离线） | — |
 
 > ✅ **Release 提供 universal binary**（arm64 + x86_64），Apple Silicon 与 Intel Mac 均可直接下载使用。
 
@@ -191,15 +193,15 @@ Scripts/verify_all.sh
 | 功能 | 是否需要网络 |
 |------|------------|
 | PDF / 图片 / 文本 / OCR / Office / 页面操作 / 压缩 / 加密 | ❌ 完全离线 |
-| AI 摘要 / 翻译 / Markdown | ✅ 需联网（调用 DeepSeek API） |
+| AI 摘要 / 翻译 / Markdown | ✅ 需联网（也可指向本地模型，完全离线） |
 
 应用本身**不会主动联网**（除 AI 功能外），也无任何遥测或数据收集。AI 功能**不上传原始 PDF**，仅发送提取的纯文本。
 
 | 权限 | 用途 |
 |------|------|
 | **文件读写**（用户授权） | 选择输入 PDF / 图片，选择输出文件夹 |
-| **网络出站** | 仅 AI 功能访问 DeepSeek API |
-| **Keychain 访问** | 存储 DeepSeek API Key |
+| **网络出站** | 仅 AI 功能访问所选服务商（选本地模型时无出站） |
+| **Keychain 访问** | 存储各服务商的 API Key（按服务商分槽存放） |
 | **Helper 工具执行** | 调用 Bundle 内的 CLI（pdftoppm / qpdf 等） |
 
 应用**未启用沙盒**（关闭沙盒是为了允许执行捆绑的 CLI 工具）。如果你对安全有顾虑，建议仅从官方 Release 下载 DMG，不要运行来历不明的版本。
@@ -216,7 +218,8 @@ A: 表示你的系统没装 Microsoft Office / iWork / LibreOffice 三者任何�
 A: 检查设置中的 OCR 语言参数。中文用 `chi_sim`，繁体用 `chi_tra`，英文用 `eng`，多语言用 `+` 连接（如 `chi_sim+eng`）。
 
 **Q: AI 功能不能用？**
-A: 需要在「设置 → DeepSeek」配置 API Key。申请地址：https://platform.deepseek.com/api_keys
+A: 需要在「设置 → AI 服务商」配置 API Key。DeepSeek 申请地址：https://platform.deepseek.com/api_keys
+（也可以改用 OpenAI、Ollama 或任意 OpenAI 兼容端点；选本地模型时不需要 Key）
 
 **Q: 应用启动报错或闪退？**
 A: 打开「设置 → 调试日志 → 查看日志」查看最近错误，或在 macOS Console.app 中按 subsystem `com.local.pdfconverter` 过滤。
@@ -258,7 +261,7 @@ cd Packages/PDFConverterCore && swift test
 │   ├── Views/                      → UI 视图        │
 │   ├── ViewModels/AppViewModel.swift → 核心 ViewModel │
 │   ├── Services/AppWebKitEngine.swift → HTML→PDF    │
-│   └── Services/AI/                → DeepSeek 集成   │
+│   └── Services/AI/                → AI 集成（任意兼容端点）│
 └────────────────────┬─────────────────────────────┘
                      │ import PDFConverterCore
 ┌────────────────────▼─────────────────────────────┐

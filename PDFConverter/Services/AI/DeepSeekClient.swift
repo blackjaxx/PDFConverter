@@ -70,7 +70,10 @@ struct DeepSeekClient: Sendable {
         request.httpMethod = "POST"
         request.timeoutInterval = 120
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        // 本地服务商（Ollama 等）不校验 Key，此时不 Authorization 头
+        if !apiKey.isEmpty {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
 
         let body = ChatRequest(
             model: model,

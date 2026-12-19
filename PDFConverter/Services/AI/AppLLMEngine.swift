@@ -14,20 +14,23 @@ import PDFConverterCore
 ///
 /// 这是 App 层引擎，不依赖外部 CLI（除了 pdftotext），通过 HTTP 调用云端 AI。
 final class AppLLMEngine: ConversionEngine, @unchecked Sendable {
-    let kind: EngineKind = .deepSeek
+    let kind: EngineKind = .llm
 
     func supportedTypes() -> Set<ConversionType> {
         [.pdfAISummary, .pdfAITranslate, .pdfAIToMarkdown]
     }
 
     func convert(context: ConversionContext) async throws -> ConversionResult {
-        // 关键修复：在转换开始时一次性快照 DeepSeek 配置，避免在长任务过程中
+        // 关键修复：在转换开始时一次性快照大模型配置，避免在长任务过程中
         // 用户清除 Key 或修改 baseURL 导致读到不一致状态。
-        let snapshot = DeepSeekSettings.snapshot()
+        let snapshot = LLMSettings.snapshot()
 
-        guard let apiKey = snapshot.apiKey, !apiKey.isEmpty else {
+        // Ollama 等本地服务商不需要 API Key；
+        // 需要 Key 的服务商没配就明确报错，别让请求发出去再失败
+        let apiKey = snapshot.apiKey ?? ""
+        if snapshot.provider.requiresAPIKey && apiKey.isEmpty {
             throw ConversionError.aiNotConfigured(
-                "请先在设置 → DeepSeek 中填写 API Key（https://platform.deepseek.com）"
+                L10n.text("error.aiNotConfigured", snapshot.provider.displayName)
             )
         }
 
@@ -42,7 +45,7 @@ final class AppLLMEngine: ConversionEngine, @unchecked Sendable {
         let maxChars = max(1000, context.job.parameters.aiMaxInputChars)
         let (chunk, truncated) = PDFTextExtractor.truncate(rawText, maxChars: maxChars)
 
-        // 使用快照构造客户端，不直接访问 DeepSeekSettings.apiKey
+        // 使用快照构造客户端，不直接访问 LLMSettings.apiKey
         let client = DeepSeekClient(
             baseURL: snapshot.baseURL,
             apiKey: apiKey,
@@ -64,7 +67,7 @@ final class AppLLMEngine: ConversionEngine, @unchecked Sendable {
         try result.write(to: out, atomically: true, encoding: .utf8)
         try context.commitOutput(out, to: finalOut)
 
-        var logs = "DeepSeek model: \(snapshot.model)"
+        var logs = "\(snapshot.provider.displayName) model: \(snapshot.model)"
         if truncated { logs += "\n（原文已截断至 \(maxChars) 字符）" }
         return ConversionResult(outputURLs: [finalOut], logs: logs)
     }

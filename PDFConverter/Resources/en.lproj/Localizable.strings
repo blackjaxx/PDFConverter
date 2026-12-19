@@ -84,7 +84,7 @@
 "type.edit" = "Edit";
 "type.security" = "Security";
 "type.ocr" = "OCR";
-"type.ai" = "AI (DeepSeek)";
+"type.ai" = "AI";
 "type.compressPDF" = "Compress PDF";
 "type.mergePDF" = "Merge PDF";
 "type.splitPDF" = "Split PDF";
@@ -93,9 +93,9 @@
 "type.encryptPDF" = "Encrypt PDF";
 "type.decryptPDF" = "Decrypt PDF";
 "type.ocrSearchablePDF" = "OCR Searchable PDF";
-"type.pdfAISummary" = "AI Summary (DeepSeek)";
-"type.pdfAITranslate" = "AI Translation (DeepSeek)";
-"type.pdfAIToMarkdown" = "AI → Markdown (DeepSeek)";
+"type.pdfAISummary" = "AI Summary";
+"type.pdfAITranslate" = "AI Translate";
+"type.pdfAIToMarkdown" = "AI → Markdown";
 "type.pageManage" = "Page tools";
 "type.deletePages" = "Delete pages";
 "type.extractPages" = "Extract pages";
@@ -165,3 +165,14 @@
 "param.signPosition.bl" = "Bottom left";
 "param.signPosition.tr" = "Top right";
 "param.signPosition.tl" = "Top left";
+"provider.deepseek" = "DeepSeek";
+"provider.openai" = "OpenAI";
+"provider.ollama" = "Ollama";
+"provider.custom" = "Custom";
+"settings.aiTitle" = "AI provider";
+"settings.aiProvider" = "Provider";
+"settings.probeModels" = "Detect models";
+"settings.availableModels" = "Available models";
+"settings.noModelsFound" = "No models found";
+"settings.probeFailed" = "Detection failed";
+"error.aiNotConfigured" = "Please configure an API Key for {0} in Settings → AI provider";

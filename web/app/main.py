@@ -25,8 +25,8 @@ except ImportError:
 from .config import (
     ACCESS_TOKEN,
     DATA_DIR,
-    DEEPSEEK_API_KEY,
     JOB_TTL_HOURS,
+    LLM_API_KEY,
     MAX_DISK_GB,
     OUTPUT_DIR,
     UPLOAD_LIMIT_MB,
@@ -200,7 +200,7 @@ async def revoke_user(token: str, identity: Identity = Depends(require_token)):
 
 @app.get("/api/tools")
 async def api_tools(identity: Identity = Depends(require_token)):
-    return {"tools": tool_status(), "hasServerKey": bool(DEEPSEEK_API_KEY),
+    return {"tools": tool_status(), "hasServerKey": bool(LLM_API_KEY),
             "install": INSTALL_INFO}
 
 
@@ -211,7 +211,7 @@ async def api_types(identity: Identity = Depends(require_token)):
     for cat_key, _ in CATEGORIES:
         for t in TYPES_BY_KEY.values():
             if t.category == cat_key:
-                result.append(type_brief(t, status, bool(DEEPSEEK_API_KEY)))
+                result.append(type_brief(t, status, bool(LLM_API_KEY)))
     return {
         "categories": [
             {"key": k, "display": d, "nameKey": category_name_key(k)} for k, d in CATEGORIES

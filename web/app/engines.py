@@ -23,7 +23,7 @@ except ImportError:
 
 from . import page_selection
 from .catalog import output_suffix
-from .config import DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL
+from .config import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 from .tools import ConversionError, ToolMissing, require_tool, run_checked
 
 ProgressFn = Callable[[float], Awaitable[None]]
@@ -600,7 +600,7 @@ _PROMPTS = {
 }
 
 
-async def _deepseek_ai(ctx: JobContext) -> list[Path]:
+async def _llm_ai(ctx: JobContext) -> list[Path]:
     import httpx
 
     input = _need_input(ctx, "PDF")
@@ -608,9 +608,11 @@ async def _deepseek_ai(ctx: JobContext) -> list[Path]:
         raise ConversionError("AI 功能目前仅支持 PDF 文件")
 
     # 服务端 Key 优先，其次前端按次携带（桌面版 Keychain → 环境变量 / 前端输入）
-    api_key = DEEPSEEK_API_KEY or ctx.param("apiKey") or ""
+    api_key = LLM_API_KEY or ctx.param("apiKey") or ""
     if not api_key.strip():
-        raise ConversionError("请先配置 DeepSeek API Key（服务器环境变量 DEEPSEEK_API_KEY 或页面设置）")
+        raise ConversionError(
+            "请先配置 API Key（服务器环境变量 LLM_API_KEY 或页面设置）；"
+            "本地模型（Ollama 等）不需要 Key，可留空")
 
     pdftotext = require_tool("pdftotext")
     if not pdftotext:
@@ -638,10 +640,10 @@ async def _deepseek_ai(ctx: JobContext) -> list[Path]:
         user += f"\n\n用户附加要求：{extra}"
 
     await ctx.set_progress(0.4)
-    body = {"model": DEEPSEEK_MODEL, "temperature": 0.3, "max_tokens": 4096,
+    body = {"model": LLM_MODEL, "temperature": 0.3, "max_tokens": 4096,
             "messages": [{"role": "system", "content": system},
                          {"role": "user", "content": user}]}
-    root = DEEPSEEK_BASE_URL.rstrip("/")
+    root = LLM_BASE_URL.rstrip("/")
     async with httpx.AsyncClient(timeout=120) as client:
         resp = await client.post(f"{root}/v1/chat/completions", json=body,
                                  headers={"Authorization": f"Bearer {api_key}"})
@@ -682,9 +684,9 @@ ENGINES: dict[str, Callable[[JobContext], Awaitable[list[Path]]]] = {
     "encryptPDF": _qpdf_encrypt,
     "decryptPDF": _qpdf_decrypt,
     "ocrSearchablePDF": _tesseract_ocr,
-    "pdfAISummary": _deepseek_ai,
-    "pdfAITranslate": _deepseek_ai,
-    "pdfAIToMarkdown": _deepseek_ai,
+    "pdfAISummary": _llm_ai,
+    "pdfAITranslate": _llm_ai,
+    "pdfAIToMarkdown": _llm_ai,
     "deletePages": _fitz_delete_pages,
     "extractPages": _fitz_extract_pages,
     "reorderPages": _fitz_reorder_pages,

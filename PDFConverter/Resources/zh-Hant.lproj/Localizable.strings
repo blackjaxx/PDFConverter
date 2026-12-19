@@ -84,7 +84,7 @@
 "type.edit" = "編輯";
 "type.security" = "安全性";
 "type.ocr" = "OCR";
-"type.ai" = "AI (DeepSeek)";
+"type.ai" = "AI";
 "type.compressPDF" = "壓縮 PDF";
 "type.mergePDF" = "合併 PDF";
 "type.splitPDF" = "拆分 PDF";
@@ -93,9 +93,9 @@
 "type.encryptPDF" = "加密 PDF";
 "type.decryptPDF" = "解密 PDF";
 "type.ocrSearchablePDF" = "OCR 可搜尋 PDF";
-"type.pdfAISummary" = "AI 摘要 (DeepSeek)";
-"type.pdfAITranslate" = "AI 翻譯 (DeepSeek)";
-"type.pdfAIToMarkdown" = "AI → Markdown (DeepSeek)";
+"type.pdfAISummary" = "AI 摘要";
+"type.pdfAITranslate" = "AI 翻譯";
+"type.pdfAIToMarkdown" = "AI → Markdown";
 "type.pageManage" = "頁面管理";
 "type.deletePages" = "刪除頁面";
 "type.extractPages" = "擷取頁面";
@@ -165,3 +165,14 @@
 "param.signPosition.bl" = "左下";
 "param.signPosition.tr" = "右上";
 "param.signPosition.tl" = "左上";
+"provider.deepseek" = "DeepSeek";
+"provider.openai" = "OpenAI";
+"provider.ollama" = "Ollama";
+"provider.custom" = "自訂";
+"settings.aiTitle" = "AI 服務商";
+"settings.aiProvider" = "服務商";
+"settings.probeModels" = "探測模型";
+"settings.availableModels" = "可用模型";
+"settings.noModelsFound" = "未找到可用模型";
+"settings.probeFailed" = "探測失敗";
+"error.aiNotConfigured" = "請先在「設定 → AI 服務商」中設定 {0} 的 API Key";

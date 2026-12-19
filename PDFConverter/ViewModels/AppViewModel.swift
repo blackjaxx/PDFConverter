@@ -12,10 +12,15 @@ final class AppViewModel: ObservableObject {
     @Published var parameters = ConversionParameters()
     @Published var jobs: [ConversionJob] = []
     @Published var toolReport: [(tool: BundledTool, available: Bool, path: String?)] = []
-    @Published var deepSeekAPIKeyInput: String = ""
-    @Published var deepSeekBaseURL: String = DeepSeekSettings.baseURL
-    @Published var deepSeekModel: String = DeepSeekSettings.model
-    @Published var isDeepSeekConfigured: Bool = DeepSeekSettings.isConfigured
+    // 大模型配置（服务商可切换：DeepSeek / OpenAI / Ollama / 自定义兼容端点）
+    @Published var llmProvider: LLMProvider = LLMSettings.provider
+    @Published var llmAPIKeyInput: String = ""
+    @Published var llmBaseURL: String = LLMSettings.baseURL
+    @Published var llmModel: String = LLMSettings.model
+    @Published var isLLMConfigured: Bool = LLMSettings.isConfigured
+    /// 探测到的可用模型列表（本地模型尤其有用：不用去终端抄模型名）
+    @Published var llmAvailableModels: [String] = []
+    @Published var isProbingModels: Bool = false
     @Published private(set) var isOfficeAutomationAvailable: Bool = false
     @Published var showOfficeInstallSheet: Bool = false
     @Published var showSettingsWindow: Bool = false
@@ -78,7 +83,7 @@ final class AppViewModel: ObservableObject {
             }
         }
 
-        reloadDeepSeekSettings()
+        reloadLLMSettings()
         toolReport = ToolLocator.shared.availabilityReport()
         isOfficeAutomationAvailable = OfficeAvailability.check(forceRefresh: true)
 
@@ -147,7 +152,7 @@ final class AppViewModel: ObservableObject {
     func isBackendAvailable(for type: ConversionType) -> Bool {
         switch type.category {
         case .officeToPDF, .pdfToOffice: return isOfficeAutomationAvailable
-        case .ai: return isDeepSeekConfigured
+        case .ai: return isLLMConfigured
         default: return true
         }
     }
@@ -335,9 +340,9 @@ final class AppViewModel: ObservableObject {
             return
         }
 
-        if selectedType.requiresNetwork && !isDeepSeekConfigured {
+        if selectedType.requiresNetwork && !isLLMConfigured {
             AppLogger.shared.warning("AI conversion attempted but DeepSeek not configured")
-            ErrorCenter.shared.report(AppError.deepSeekNotConfigured())
+            ErrorCenter.shared.report(AppError.aiNotConfigured())
             return
         }
 
@@ -377,37 +382,72 @@ final class AppViewModel: ObservableObject {
         registry.engine(for: type)?.kind.rawValue ?? "—"
     }
 
-    var needsDeepSeekConfiguration: Bool {
-        selectedType.requiresNetwork && !isDeepSeekConfigured
+    var needsLLMConfiguration: Bool {
+        selectedType.requiresNetwork && !isLLMConfigured
     }
 
-    func reloadDeepSeekSettings() {
-        deepSeekBaseURL = DeepSeekSettings.baseURL
-        deepSeekModel = DeepSeekSettings.model
-        isDeepSeekConfigured = DeepSeekSettings.isConfigured
-        deepSeekAPIKeyInput = ""
+    func reloadLLMSettings() {
+        llmProvider = LLMSettings.provider
+        llmBaseURL = LLMSettings.baseURL
+        llmModel = LLMSettings.model
+        isLLMConfigured = LLMSettings.isConfigured
+        llmAPIKeyInput = ""
     }
 
-    func saveDeepSeekSettings() {
-        DeepSeekSettings.baseURL = deepSeekBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        DeepSeekSettings.model = deepSeekModel.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !deepSeekAPIKeyInput.isEmpty {
+    /// 保存大模型配置
+    ///
+    /// 切换服务商时会切到该服务商的默认 BaseURL 与模型名——
+    /// 直接沿用上一个服务商的地址几乎必然连不通。
+    func saveLLMSettings() {
+        LLMSettings.provider = llmProvider
+        LLMSettings.baseURL = llmBaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        LLMSettings.model = llmModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !llmAPIKeyInput.isEmpty {
             do {
-                try DeepSeekSettings.saveAPIKey(deepSeekAPIKeyInput)
+                try LLMSettings.saveAPIKey(llmAPIKeyInput, for: llmProvider)
             } catch {
                 ErrorCenter.shared.reportError(title: "无法保存 API Key", message: error.localizedDescription)
             }
         }
-        reloadDeepSeekSettings()
+        reloadLLMSettings()
     }
 
-    func clearDeepSeekAPIKey() {
+    func clearLLMAPIKey() {
         do {
-            try DeepSeekSettings.clearAPIKey()
+            try LLMSettings.clearAPIKey(for: llmProvider)
         } catch {
             ErrorCenter.shared.reportError(title: "无法清除 API Key", message: error.localizedDescription)
         }
-        reloadDeepSeekSettings()
+        reloadLLMSettings()
+    }
+
+    /// 切换服务商：同时把 BaseURL 与模型名换成该服务商的默认值
+    func selectLLMProvider(_ provider: LLMProvider) {
+        llmProvider = provider
+        llmBaseURL = provider.defaultBaseURL
+        llmModel = provider.defaultModel
+        llmAvailableModels = []
+    }
+
+    /// 探测端点上的可用模型
+    ///
+    /// 走 OpenAI 兼容的 `GET {baseURL}/v1/models`——
+    /// DeepSeek / OpenAI / Ollama / vLLM 都实现了这个接口。
+    /// 对本地模型尤其有用：用户不必去终端查模型名。
+    func probeAvailableModels() async {
+        isProbingModels = true
+        defer { isProbingModels = false }
+        do {
+            llmAvailableModels = try await LLMSettings.availableModels()
+            if llmAvailableModels.isEmpty {
+                ErrorCenter.shared.reportInfo(L10n.text("settings.noModelsFound"))
+            }
+        } catch {
+            llmAvailableModels = []
+            ErrorCenter.shared.reportError(
+                title: L10n.text("settings.probeFailed"),
+                message: error.localizedDescription)
+        }
     }
 
     // MARK: - v0.4.9 任务队列辅助方法

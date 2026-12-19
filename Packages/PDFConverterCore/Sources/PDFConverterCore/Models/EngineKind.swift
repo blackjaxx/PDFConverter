@@ -26,8 +26,11 @@ public enum EngineKind: String, CaseIterable, Codable, Sendable {
     case tesseract
     /// WebKit，用于 HTML 到 PDF 的转换
     case webKit
-    /// DeepSeek AI API，提供摘要、翻译、Markdown 转换等 AI 功能
-    case deepSeek
+    /// 任意 OpenAI 兼容的 AI 端点，提供摘要、翻译、Markdown 转换等 AI 功能
+    ///
+    /// 协议固定为 `POST {baseURL}/v1/chat/completions`，
+    /// 因此可以指向 DeepSeek、OpenAI、Ollama（本地模型）、vLLM 等任意兼容端点。
+    case llm
 }
 
 /// 封装一个捆绑的 CLI 工具的信息。

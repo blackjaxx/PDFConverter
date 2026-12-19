@@ -42,31 +42,80 @@ struct SettingsView: View {
                 .pickerStyle(.menu)
             }
 
-            // DeepSeek 配置
+            // AI 服务商配置
+            //
+            // 协议层一直是 OpenAI 兼容的，因此「换服务商」只是换地址与模型名，
+            // 这里显式把服务商列出来，并支持探测本机模型（Ollama 等）。
             Section {
-                Link(L10n.text("action.getApiKey"), destination: URL(string: "https://platform.deepseek.com/api_keys")!)
-                TextField(L10n.text("label.apiBaseUrl"), text: $viewModel.deepSeekBaseURL)
-                TextField(L10n.text("label.model"), text: $viewModel.deepSeekModel)
-                    .help(L10n.text("settings.defaultModelHint"))
-                SecureField(
-                    viewModel.isDeepSeekConfigured ? L10n.text("label.apiKeySaved") : L10n.text("label.apiKey"),
-                    text: $viewModel.deepSeekAPIKeyInput
-                )
+                Picker(L10n.text("settings.aiProvider"), selection: Binding(
+                    get: { viewModel.llmProvider },
+                    set: { viewModel.selectLLMProvider($0) }
+                )) {
+                    ForEach(LLMProvider.allCases) { provider in
+                        Text(provider.displayName).tag(provider)
+                    }
+                }
+                .pickerStyle(.menu)
+
+                if viewModel.llmProvider.allowsCustomEndpoint {
+                    TextField(L10n.text("label.apiBaseUrl"), text: $viewModel.llmBaseURL)
+                } else {
+                    HStack {
+                        Text(L10n.text("label.apiBaseUrl"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(viewModel.llmBaseURL)
+                            .font(.caption)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+
                 HStack {
-                    Button(L10n.text("action.save")) { viewModel.saveDeepSeekSettings() }
-                    Button(L10n.text("action.clearKey"), role: .destructive) { viewModel.clearDeepSeekAPIKey() }
+                    TextField(L10n.text("label.model"), text: $viewModel.llmModel)
+                        .help(L10n.text("settings.defaultModelHint"))
+                    Button(L10n.text("settings.probeModels")) {
+                        Task { await viewModel.probeAvailableModels() }
+                    }
+                    .disabled(viewModel.isProbingModels)
+                }
+
+                if !viewModel.llmAvailableModels.isEmpty {
+                    Picker(L10n.text("settings.availableModels"), selection: $viewModel.llmModel) {
+                        ForEach(viewModel.llmAvailableModels, id: \.self) { name in
+                            Text(name).tag(name)
+                        }
+                    }
+                }
+
+                if viewModel.llmProvider.requiresAPIKey {
+                    let keyURL = viewModel.llmProvider.apiKeyURL
+                    if !keyURL.isEmpty, let url = URL(string: keyURL) {
+                        Link(L10n.text("action.getApiKey"), destination: url)
+                    }
+                    SecureField(
+                        viewModel.isLLMConfigured ? L10n.text("label.apiKeySaved") : L10n.text("label.apiKey"),
+                        text: $viewModel.llmAPIKeyInput
+                    )
+                }
+
+                HStack {
+                    Button(L10n.text("action.save")) { viewModel.saveLLMSettings() }
+                    if viewModel.llmProvider.requiresAPIKey {
+                        Button(L10n.text("action.clearKey"), role: .destructive) { viewModel.clearLLMAPIKey() }
+                    }
                 }
                 HStack {
-                    Image(systemName: viewModel.isDeepSeekConfigured ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .foregroundStyle(viewModel.isDeepSeekConfigured ? .green : .secondary)
-                    Text(viewModel.isDeepSeekConfigured ? L10n.text("settings.deepSeekConfigured") : L10n.text("settings.notConfigured"))
+                    Image(systemName: viewModel.isLLMConfigured ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .foregroundStyle(viewModel.isLLMConfigured ? .green : .secondary)
+                    Text(viewModel.isLLMConfigured ? L10n.text("settings.deepSeekConfigured") : L10n.text("settings.notConfigured"))
                         .font(.caption)
                 }
                 Text(L10n.text("settings.aiKeyHint"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } header: {
-                Text(L10n.text("settings.deepSeekTitle"))
+                Text(L10n.text("settings.aiTitle"))
             }
 
             // 离线工具链

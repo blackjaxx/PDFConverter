@@ -11,7 +11,14 @@ import Security
 /// - **跨设备同步**：可通过 iCloud Keychain 在多设备间同步
 ///
 /// 这里使用通用密码类型（`kSecClassGenericPassword`），
-/// 通过 service（`com.local.pdfconverter.deepseek`）和 account（`apiKey`）标识唯一记录。
+/// 通过 service（`com.local.pdfconverter.deepseek`）和 account 标识唯一记录。
+///
+/// **account 现在按服务商区分**（`deepseek` / `openai` / `ollama` / `custom`），
+/// 这样切换服务商不会丢掉上一个服务商的 Key，切回来还能直接用。
+/// service 保持不变，因此旧版本存下的 account=`apiKey` 条目依然可读——
+///
+/// service 名字里带 `deepseek` 是历史遗留（初版只有 DeepSeek），
+/// 改名会导致已存的 Key 读不出来，因此保留原样。
 enum KeychainHelper {
     /// Keychain 中的 service 标识，用于区分不同应用的 Keychain 条目。
     /// 一般使用反向域名格式（如 `com.company.app.feature`）避免冲突。
@@ -23,13 +30,13 @@ enum KeychainHelper {
     /// 这是因为 Keychain 不允许同一个 service+account 组合有重复条目，
     /// 直接覆盖可能会导致 `errSecDuplicateItem` 错误。
     /// 先删后加是最简单可靠的解决方案。
-    static func saveAPIKey(_ key: String) throws {
+    static func saveAPIKey(_ key: String, for account: String = "apiKey") throws {
         let data = Data(key.utf8)
-        try deleteAPIKey()
+        try deleteAPIKey(for: account)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: "apiKey",
+            kSecAttrAccount as String: account,
             kSecValueData as String: data
         ]
         let status = SecItemAdd(query as CFDictionary, nil)
@@ -45,11 +52,11 @@ enum KeychainHelper {
     /// - `kSecMatchLimit: kSecMatchLimitOne`：只返回匹配的第一条记录
     ///
     /// 返回 nil 表示 Keychain 中没有对应的 API Key（用户尚未配置）。
-    static func loadAPIKey() -> String? {
+    static func loadAPIKey(for account: String = "apiKey") -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: "apiKey",
+            kSecAttrAccount as String: account,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
@@ -64,11 +71,11 @@ enum KeychainHelper {
     /// `SecItemDelete` 会删除所有匹配 service + account 的记录。
     /// 特殊处理 `errSecItemNotFound`——如果 Keychain 中没有对应的记录，
     /// 不作为错误处理（因为删除一个不存在的条目本身也是成功的结果）。
-    static func deleteAPIKey() throws {
+    static func deleteAPIKey(for account: String = "apiKey") throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: "apiKey"
+            kSecAttrAccount as String: account
         ]
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {

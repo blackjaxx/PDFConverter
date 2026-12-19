@@ -29,7 +29,7 @@ SRC = os.path.join(BASE, "zh-Hans.lproj", "Localizable.strings")
 VERBATIM = {
     "ocr.lang.zhHans": "简体中文",
     "ocr.lang.ja": "日本語",
-    "type.ai": "AI (DeepSeek)",
+    "type.ai": "AI",
     "type.ocr": "OCR",
 }
 
@@ -68,7 +68,7 @@ TOKENS = [
                  "clave de API", "clé API", "clé d'API", "clé d’API"]),
 ]
 
-# "AI" 是不可翻译的保留词：type.ai 必须逐字为 "AI (DeepSeek)"，
+# "AI" 是不可翻译的保留词：type.ai 必须逐字为 "AI"，
 # 其余文案也统一使用 "AI"（不引入 KI / IA 等各语言异写，避免同一界面表述不一致）。
 AI_FORMS = {"AI"}
 

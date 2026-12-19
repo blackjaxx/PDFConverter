@@ -84,7 +84,7 @@
 "type.edit" = "Редактирование";
 "type.security" = "Безопасность";
 "type.ocr" = "OCR";
-"type.ai" = "AI (DeepSeek)";
+"type.ai" = "AI";
 "type.compressPDF" = "Сжать PDF";
 "type.mergePDF" = "Объединить PDF";
 "type.splitPDF" = "Разделить PDF";
@@ -93,9 +93,9 @@
 "type.encryptPDF" = "Зашифровать PDF";
 "type.decryptPDF" = "Расшифровать PDF";
 "type.ocrSearchablePDF" = "PDF с распознанным текстом (OCR)";
-"type.pdfAISummary" = "AI-сводка (DeepSeek)";
-"type.pdfAITranslate" = "AI-перевод (DeepSeek)";
-"type.pdfAIToMarkdown" = "AI → Markdown (DeepSeek)";
+"type.pdfAISummary" = "AI-сводка";
+"type.pdfAITranslate" = "AI-перевод";
+"type.pdfAIToMarkdown" = "AI → Markdown";
 "type.pageManage" = "Работа со страницами";
 "type.deletePages" = "Удалить страницы";
 "type.extractPages" = "Извлечь страницы";
@@ -165,3 +165,14 @@
 "param.signPosition.bl" = "Слева внизу";
 "param.signPosition.tr" = "Справа вверху";
 "param.signPosition.tl" = "Слева вверху";
+"provider.deepseek" = "DeepSeek";
+"provider.openai" = "OpenAI";
+"provider.ollama" = "Ollama";
+"provider.custom" = "Пользовательский";
+"settings.aiTitle" = "AI-провайдер";
+"settings.aiProvider" = "Провайдер";
+"settings.probeModels" = "Найти модели";
+"settings.availableModels" = "Доступные модели";
+"settings.noModelsFound" = "Модели не найдены";
+"settings.probeFailed" = "Не удалось получить список моделей";
+"error.aiNotConfigured" = "Сначала настройте API Key для {0} в настройках → AI-провайдер";

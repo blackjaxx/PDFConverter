@@ -84,7 +84,7 @@
 "type.edit" = "Bearbeiten";
 "type.security" = "Sicherheit";
 "type.ocr" = "OCR";
-"type.ai" = "AI (DeepSeek)";
+"type.ai" = "AI";
 "type.compressPDF" = "PDF komprimieren";
 "type.mergePDF" = "PDFs zusammenführen";
 "type.splitPDF" = "PDF teilen";
@@ -93,9 +93,9 @@
 "type.encryptPDF" = "PDF verschlüsseln";
 "type.decryptPDF" = "PDF entschlüsseln";
 "type.ocrSearchablePDF" = "Durchsuchbares PDF (OCR)";
-"type.pdfAISummary" = "AI-Zusammenfassung (DeepSeek)";
-"type.pdfAITranslate" = "AI-Übersetzung (DeepSeek)";
-"type.pdfAIToMarkdown" = "AI → Markdown (DeepSeek)";
+"type.pdfAISummary" = "AI-Zusammenfassung";
+"type.pdfAITranslate" = "AI-Übersetzung";
+"type.pdfAIToMarkdown" = "AI → Markdown";
 "type.pageManage" = "Seitenwerkzeuge";
 "type.deletePages" = "Seiten löschen";
 "type.extractPages" = "Seiten extrahieren";
@@ -165,3 +165,14 @@
 "param.signPosition.bl" = "Unten links";
 "param.signPosition.tr" = "Oben rechts";
 "param.signPosition.tl" = "Oben links";
+"provider.deepseek" = "DeepSeek";
+"provider.openai" = "OpenAI";
+"provider.ollama" = "Ollama";
+"provider.custom" = "Benutzerdefiniert";
+"settings.aiTitle" = "AI-Anbieter";
+"settings.aiProvider" = "Anbieter";
+"settings.probeModels" = "Modelle erkennen";
+"settings.availableModels" = "Verfügbare Modelle";
+"settings.noModelsFound" = "Keine Modelle gefunden";
+"settings.probeFailed" = "Erkennung fehlgeschlagen";
+"error.aiNotConfigured" = "Bitte zuerst einen API Key für {0} in Einstellungen → AI-Anbieter konfigurieren";

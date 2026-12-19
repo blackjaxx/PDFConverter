@@ -25,6 +25,7 @@
 		B10000000000000000000002 /* DeepSeekSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* DeepSeekSettings.swift */; };
 		B10000000000000000000003 /* DeepSeekClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* DeepSeekClient.swift */; };
 		B10000000000000000000004 /* AppLLMEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* AppLLMEngine.swift */; };
+		B10000000000000000000021 /* LLMSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* LLMSettings.swift */; };
 		C10000000000000000000001 /* AppError.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000011 /* AppError.swift */; };
 		C10000000000000000000002 /* ErrorCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000012 /* ErrorCenter.swift */; };
 		C10000000000000000000003 /* ErrorBannerList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000013 /* ErrorBannerList.swift */; };
@@ -61,6 +62,7 @@
 		B10000000000000000000012 /* DeepSeekSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekSettings.swift; sourceTree = "<group>"; };
 		B10000000000000000000013 /* DeepSeekClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepSeekClient.swift; sourceTree = "<group>"; };
 		B10000000000000000000014 /* AppLLMEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLLMEngine.swift; sourceTree = "<group>"; };
+		B10000000000000000000022 /* LLMSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LLMSettings.swift; sourceTree = "<group>"; };
 		A100000000000000000000E1 /* zh-Hans.lproj */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		A100000000000000000000E2 /* zh-Hant.lproj */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		A100000000000000000000E3 /* en.lproj */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -162,6 +164,7 @@
 				B10000000000000000000012 /* DeepSeekSettings.swift */,
 				B10000000000000000000013 /* DeepSeekClient.swift */,
 				B10000000000000000000014 /* AppLLMEngine.swift */,
+				B10000000000000000000022 /* LLMSettings.swift */,
 			);
 			path = AI;
 			sourceTree = "<group>";
@@ -292,6 +295,7 @@
 				B10000000000000000000002 /* DeepSeekSettings.swift in Sources */,
 				B10000000000000000000003 /* DeepSeekClient.swift in Sources */,
 				B10000000000000000000004 /* AppLLMEngine.swift in Sources */,
+				B10000000000000000000021 /* LLMSettings.swift in Sources */,
 				C10000000000000000000001 /* AppError.swift in Sources */,
 				C10000000000000000000002 /* ErrorCenter.swift in Sources */,
 				C10000000000000000000003 /* ErrorBannerList.swift in Sources */,

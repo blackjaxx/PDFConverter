@@ -1,7 +1,7 @@
 # PDF Converter Web
 
 macOS 桌面版 [PDFConverter](../README.md) 的 **B/S 架构移植版**：浏览器上传 → 服务器转换 → 下载结果。
-转换引擎与桌面版一一对应（Poppler / qpdf / Ghostscript / Tesseract / LibreOffice / DeepSeek），
+转换引擎与桌面版一一对应（Poppler / qpdf / Ghostscript / Tesseract / LibreOffice / AI），
 桌面版 PDFKit 引擎的功能（合并/旋转/水印/图片→PDF）由纯 Python 的 PyMuPDF 实现。
 
 ## 快速开始
@@ -14,7 +14,18 @@ docker compose up -d --build
 # 浏览器打开 http://localhost:8000
 ```
 
-如需 AI 功能：`DEEPSEEK_API_KEY=sk-xxx docker compose up -d --build`
+如需 AI 功能：`LLM_API_KEY=sk-xxx docker compose up -d --build`
+
+> AI 走 **OpenAI 兼容协议**，因此可以指向任意兼容端点：
+> ```bash
+> # DeepSeek（默认）
+> LLM_BASE_URL=https://api.deepseek.com LLM_MODEL=deepseek-chat
+> # OpenAI
+> LLM_BASE_URL=https://api.openai.com LLM_MODEL=gpt-4o-mini
+> # 本地 Ollama（完全离线，不需要 Key）
+> LLM_BASE_URL=http://localhost:11434 LLM_MODEL=qwen2.5:7b
+> ```
+> 旧的 `DEEPSEEK_*` 变量名仍然可用，作为兼容别名。
 
 ### 方式二：本地运行（开发）
 
@@ -118,7 +129,7 @@ Web 版本身就是**可安装的 PWA**——安卓 Chrome 访问后会提示「
 | 拆分 / 加密 / 解密 | qpdf | AES-256 |
 | OCR 可搜索 PDF | Poppler + Tesseract | 先光栅化再逐页 OCR，支持 chi_sim+eng |
 | HTML → PDF | Playwright (Chromium) | 需 `pip install playwright && playwright install chromium`（Docker 镜像未内置） |
-| AI 摘要 / 翻译 / Markdown | DeepSeek API | Key 来自环境变量或浏览器 localStorage |
+| AI 摘要 / 翻译 / Markdown | 任意 OpenAI 兼容端点 | Key 来自环境变量或浏览器 localStorage；本地模型不需要 Key |
 
 ## 环境变量
 
@@ -132,8 +143,9 @@ Web 版本身就是**可安装的 PWA**——安卓 Chrome 访问后会提示「
 | `PDFCONV_MAX_DISK_GB` | `5` | 输出目录磁盘配额（GB），超限时拒绝新任务；`0` 表示不限制 |
 | `PDFCONV_CLEANUP_INTERVAL` | `600` | 清理任务的检查间隔（秒） |
 | `PDFCONV_TOOL_TIMEOUT` | `600` | 单个外部命令的超时（秒） |
-| `DEEPSEEK_API_KEY` | 空 | 服务端 AI Key（设置后前端无需再填） |
-| `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL` | 官方 / deepseek-chat | AI 接口配置 |
+| `LLM_API_KEY` | 空 | 服务端 AI Key（设置后前端无需再填）。兼容别名：`DEEPSEEK_API_KEY` |
+| `LLM_BASE_URL` | `https://api.deepseek.com` | AI 端点（任意 OpenAI 兼容端点）。兼容别名：`DEEPSEEK_BASE_URL` |
+| `LLM_MODEL` | `deepseek-chat` | 模型名。兼容别名：`DEEPSEEK_MODEL` |
 
 > **长跑部署提示**：任务与产物此前只增不减，`data/` 会无限膨胀直到写满磁盘。
 > 现在默认 24 小时后自动清理已结束任务，且输出目录超过 5 GB 时新任务会返回

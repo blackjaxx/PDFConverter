@@ -63,6 +63,27 @@
 - **`PDFDocumentAttribute` 是 CFString**，作为 `AnyHashable` 键与 PDFKit 实际存储的
   `AnyHashable("Author")` 不相等——写进去读不出来。改用 PDF 标准的字符串键。
 
+### 变更
+
+#### AI 不再绑定 DeepSeek —— 任意 OpenAI 兼容端点（含本地模型）
+
+协议层**早就是 OpenAI 兼容的**（`POST {baseURL}/v1/chat/completions`），
+真正绑死 DeepSeek 的只有配置层与界面。现在：
+
+- 服务商可选 **DeepSeek / OpenAI / Ollama / 自定义兼容端点**
+- **API Key 按服务商分槽存进 Keychain**——切换服务商不会丢掉上一个的 Key，切回来还能直接用
+- **本地模型支持**：选 Ollama 即可完全离线跑摘要 / 翻译 / PDF→Markdown，
+  PDF 不出本机，连请求都不发到外网。在法务、医疗、内网等合规敏感场景这是刚需
+- **模型探测**：一键调用 OpenAI 兼容的 `GET {baseURL}/v1/models` 列出可用模型，
+  本地用户不用再去终端抄模型名
+- 本地服务商**不需要 API Key**，界面不再显示 Key 输入框
+- 类型显示名去掉 `(DeepSeek)` 后缀（`AI 摘要` / `AI 翻译` / `AI → Markdown`），
+  分类名由 `AI (DeepSeek)` 收敛为 `AI`；引擎标识 `deepSeek` → `llm`
+
+Web 端新增 `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` 环境变量，
+**`DEEPSEEK_*` 作为兼容别名保留**——老的部署脚本不需要改。
+桌面端旧版本存在 `apiKey` 槽位的 DeepSeek Key 也能自动读到，升级后不必重新填。
+
 ### 工程化
 
 - 新增 `Scripts/verify_type_accept.py`：校验两端「类型接受的输入扩展名」一致

@@ -1,82 +1,51 @@
 import Foundation
 
-/// DeepSeek 配置管理，负责持久化存储 BaseURL、模型名称和 API Key。
+/// DeepSeek 配置的**兼容层** —— 已整体迁移到 ``LLMSettings``。
 ///
-/// 存储策略：
-/// - **BaseURL 和模型名**：存储在 `UserDefaults` 中（非敏感信息，适合 plist 存储）
-/// - **API Key**：存储在系统 **Keychain** 中（敏感信息，Keychain 提供加密保护和沙盒隔离）
+/// 迁移原因：协议层本来就是 OpenAI 兼容的（`{baseURL}/v1/chat/completions`），
+/// 真正绑死 DeepSeek 的只有配置层与界面。现在服务商可以在
+/// DeepSeek / OpenAI / Ollama / 自定义兼容端点之间切换，
+/// 配置文件自然也该跟着改。
 ///
-/// 这种分层存储策略是 macOS 开发的最佳实践：
-/// 普通配置用 UserDefaults 简单方便，密码/密钥用 Keychain 安全可靠。
+/// 这里保留一个薄封装，是为了不破坏可能仍在引用它的旧代码；
+/// 新代码请直接用 ``LLMSettings``。
+@available(*, deprecated, message: "已迁移到 LLMSettings，请改用 LLMSettings")
 enum DeepSeekSettings {
-    private static let baseURLKey = "deepseek.baseURL"
-    private static let modelKey = "deepseek.model"
-
-    /// API 默认地址，指向 DeepSeek 官方 API
-    static let defaultBaseURL = "https://api.deepseek.com"
-    /// 默认模型，`deepseek-chat` 是 DeepSeek 的通用对话模型
-    static let defaultModel = "deepseek-chat"
-
-    /// BaseURL 的存取：空字符串时回退到 `defaultBaseURL`。
-    /// 这样在 UserDefaults 中没有值时也能正常工作。
+    /// 指向 DeepSeek 的 BaseURL。
     static var baseURL: String {
-        get {
-            let v = UserDefaults.standard.string(forKey: baseURLKey) ?? ""
-            return v.isEmpty ? defaultBaseURL : v
-        }
-        set { UserDefaults.standard.set(newValue, forKey: baseURLKey) }
+        get { LLMSettings.baseURL }
+        set { LLMSettings.baseURL = newValue }
     }
 
-    /// 模型名称的存取：空字符串时回退到 `defaultModel`。
+    /// 模型名称。
     static var model: String {
-        get {
-            let v = UserDefaults.standard.string(forKey: modelKey) ?? ""
-            return v.isEmpty ? defaultModel : v
-        }
-        set { UserDefaults.standard.set(newValue, forKey: modelKey) }
+        get { LLMSettings.model }
+        set { LLMSettings.model = newValue }
     }
 
-    /// API Key 从 Keychain 加载，返回 nil 表示尚未配置。
-    /// 这是计算属性，每次访问都会查询 Keychain（Keychain 查询很快，无需缓存）。
+    /// API Key（当前服务商的槽位）。
     static var apiKey: String? {
-        KeychainHelper.loadAPIKey()
+        LLMSettings.apiKey(for: .deepseek)
     }
 
-    /// 判断是否已配置：API Key 存在且非空白字符串。
+    /// 是否已配置好。
     static var isConfigured: Bool {
-        guard let key = apiKey else { return false }
-        return !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        LLMSettings.isConfigured
     }
 
-    /// 保存 API Key 到 Keychain。空字符串会触发删除操作（清空已保存的 Key）。
+    /// 保存 API Key。
     static func saveAPIKey(_ key: String) throws {
-        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            try KeychainHelper.deleteAPIKey()
-            return
-        }
-        try KeychainHelper.saveAPIKey(trimmed)
+        try LLMSettings.saveAPIKey(key, for: .deepseek)
     }
 
-    /// 从 Keychain 中删除 API Key。
+    /// 清除 API Key。
     static func clearAPIKey() throws {
-        try KeychainHelper.deleteAPIKey()
+        try LLMSettings.clearAPIKey(for: .deepseek)
     }
 
-    // MARK: - Snapshot
-
-    /// 配置快照，用于在长任务开始时获取一致的配置状态。
-    ///
-    /// 为什么需要快照？
-    /// - BaseURL 和 model 存储在 UserDefaults，每次访问直接读取
-    /// - API Key 存储在 Keychain，每次访问会触发 Keychain 查询
-    /// - 如果长任务（如 AI 转换）在执行过程中用户修改了配置，
-    ///   直接读取会得到不一致的中间状态，可能导致部分操作使用旧配置，
-    ///   部分使用新配置（如发送请求用的是旧 URL 但模型名已更新）
-    ///
-    /// 使用 `snapshot()` 在任务开始时一次性读取所有配置，后续使用快照，
-    /// 避免状态变化带来的不确定性。
+    /// 配置快照。
     static func snapshot() -> (baseURL: String, model: String, apiKey: String?) {
-        (baseURL, model, apiKey)
+        let s = LLMSettings.snapshot()
+        return (s.baseURL, s.model, s.apiKey)
     }
 }

@@ -29,7 +29,7 @@ CATEGORIES: list[tuple[str, str]] = [
     ("encrypt", "安全"),
     ("decrypt", "安全"),
     ("ocr", "OCR"),
-    ("ai", "AI (DeepSeek)"),
+    ("ai", "AI"),
     ("pageManage", "页面管理"),
     ("sign", "签名"),
 ]
@@ -195,7 +195,7 @@ class ConversionType:
     multiple: bool = False      # 是否允许多选文件
     tool: str | None = None     # 依赖的 CLI 工具（None = 纯 Python / 特殊判断）
     tool2: str | None = None    # 部分类型依赖两个工具（如 OCR）
-    needs_key: bool = False     # 是否需要 DeepSeek Key
+    needs_key: bool = False     # 是否需要 API Key
     accept: list[str] = field(default_factory=list)  # 允许的文件扩展名（空 = 不限）
 
     @property
@@ -229,9 +229,9 @@ TYPES: list[ConversionType] = [
     ConversionType("decryptPDF", "decrypt", "解密 PDF", "qpdf", "qpdf", tool="qpdf", accept=[".pdf"]),
     ConversionType("ocrSearchablePDF", "ocr", "OCR 可搜索 PDF", "tesseract", "Tesseract",
                    tool="tesseract", tool2="pdftoppm", accept=[".pdf"]),
-    ConversionType("pdfAISummary", "ai", "AI 摘要 (DeepSeek)", "deepSeek", "DeepSeek", needs_key=True, accept=[".pdf"]),
-    ConversionType("pdfAITranslate", "ai", "AI 翻译 (DeepSeek)", "deepSeek", "DeepSeek", needs_key=True, accept=[".pdf"]),
-    ConversionType("pdfAIToMarkdown", "ai", "AI → Markdown (DeepSeek)", "deepSeek", "DeepSeek", needs_key=True, accept=[".pdf"]),
+    ConversionType("pdfAISummary", "ai", "AI 摘要", "llm", "AI", needs_key=True, accept=[".pdf"]),
+    ConversionType("pdfAITranslate", "ai", "AI 翻译", "llm", "AI", needs_key=True, accept=[".pdf"]),
+    ConversionType("pdfAIToMarkdown", "ai", "AI → Markdown", "llm", "AI", needs_key=True, accept=[".pdf"]),
     ConversionType("deletePages", "pageManage", "删除页面", "pymupdf", "PyMuPDF", accept=[".pdf"]),
     ConversionType("extractPages", "pageManage", "提取页面", "pymupdf", "PyMuPDF", accept=[".pdf"]),
     ConversionType("reorderPages", "pageManage", "重排页面", "pymupdf", "PyMuPDF", accept=[".pdf"]),

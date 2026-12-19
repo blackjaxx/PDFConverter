@@ -17,8 +17,8 @@
 
 | Token | 说明 |
 |---|---|
-| `AI` | 不可翻译。`type.ai` 必须逐字为 `AI (DeepSeek)`，其余文案统一用 `AI`，**禁止**写成 `KI` / `IA` 等各语言异写 |
-| `DeepSeek` / `LibreOffice` / `Microsoft Office` / `Apple iWork` | 品牌名 |
+| `AI` | 不可翻译。`type.ai` 必须逐字为 `AI`，其余文案统一用 `AI`，**禁止**写成 `KI` / `IA` 等各语言异写 |
+| `DeepSeek` / `OpenAI` / `Ollama` / `LibreOffice` / `Microsoft Office` / `Apple iWork` | 品牌名 |
 | `Console.app` / `Scripts/bundle-tools.sh` / `Resources/tools` | 工具与路径 |
 | `pdftotext` / `OCR` / `PDF` / `PNG` / `JPEG` / `TIFF` / `HTML` / `Markdown` | 文件格式与技术标识 |
 | `Word` / `Excel` / `PPT` | 文件格式 |
@@ -30,6 +30,10 @@
 
 > **AI 的历史决议**：de/es/fr 早期版本曾使用本地化的 `KI` / `IA`，后因 `type.ai` 必须逐字保留、
 > 导致同一界面出现 `AI (DeepSeek)` 与 `KI-Zusammenfassung (DeepSeek)` 混排，已统一为 `AI`。
+>
+> 服务商改为可配置（DeepSeek / OpenAI / Ollama / 自定义兼容端点）后，
+> 类型显示名不再带 `(DeepSeek)` 后缀——用户可能根本没在用 DeepSeek。
+> `type.ai` 的基准值由 `AI (DeepSeek)` 收敛为 `AI`。
 > 校验脚本 `Scripts/verify_strings.py` 的 `AI_FORMS` 已收紧为 `{"AI"}`，回归即报错。
 
 ---
@@ -69,10 +73,10 @@
 | `type.pdfToOffice` | PDF → Office | PDF → Office | PDF → Office | PDF → Office | PDF → Office |
 | `type.htmlToPDF` | 网页 | Web Page | Page web | Webseite | Página web |
 | `type.ocr` | OCR | OCR | OCR | OCR | OCR |
-| `type.ai` | AI (DeepSeek) | AI (DeepSeek) | AI (DeepSeek) | AI (DeepSeek) | AI (DeepSeek) |
-| `type.pdfAISummary` | AI 摘要 (DeepSeek) | AI Summary (DeepSeek) | Résumé AI (DeepSeek) | AI-Zusammenfassung (DeepSeek) | Resumen con AI (DeepSeek) |
-| `type.pdfAITranslate` | AI 翻译 (DeepSeek) | AI Translation (DeepSeek) | Traduction AI (DeepSeek) | AI-Übersetzung (DeepSeek) | Traducción con AI (DeepSeek) |
-| `type.pdfAIToMarkdown` | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) | AI → Markdown (DeepSeek) |
+| `type.ai` | AI | AI | AI | AI | AI |
+| `type.pdfAISummary` | AI 摘要 | AI Summary | Résumé AI | AI-Zusammenfassung | Resumen con AI |
+| `type.pdfAITranslate` | AI 翻译 | AI Translate | Traduction AI | AI-Übersetzung | Traducción con AI |
+| `type.pdfAIToMarkdown` | AI → Markdown | AI → Markdown | AI → Markdown | AI → Markdown | AI → Markdown |
 
 > `type.*` 在桌面端与 Web 版语义不同（桌面端混合了分类与具体类型，Web 版拆成 `cat.*` + `type.*`），对照说明见 **§3.5**。
 
@@ -159,17 +163,17 @@ Web 版独有的界面文案。**en/fr/de/es 已给出基线译文**，其他语
 | 已复制： | Copied: | Copié : | Kopiert: | Copiado: |
 | 复制失败，请手动选择文本 | Copy failed. Please select the text manually. | Échec de la copie, veuillez sélectionner le texte manuellement. | Kopieren fehlgeschlagen. Bitte wählen Sie den Text manuell aus. | Error al copiar. Selecciona el texto manualmente. |
 
-### 2.6 DeepSeek Key
+### 2.6 API Key
 
 | 中文 | en | fr | de | es |
 |---|---|---|---|---|
-| DeepSeek API Key | DeepSeek API Key | DeepSeek API Key | DeepSeek API Key | DeepSeek API Key |
+| API Key | API Key | API Key | API Key | API Key |
 | 获取 | Get | Obtenir | Abrufen | Obtener |
 | 清除 | Clear | Effacer | Löschen | Borrar |
 | 保存 | Save | Enregistrer | Sichern | Guardar |
 | 关闭 (Esc) | Close (Esc) | Fermer (Échap) | Schließen (Esc) | Cerrar (Esc) |
-| AI 摘要 / 翻译 / 转 Markdown 需要 DeepSeek Key（{0}）。Key 仅保存在你浏览器的 localStorage，并只在你提交 AI 任务时随请求发送给本服务。 | AI Summary / Translation / Markdown conversion requires a DeepSeek Key ({0}). The key is stored only in your browser's localStorage and is sent with the request only when you submit an AI job. | AI Summary / Translation / Markdown conversion nécessite une clé DeepSeek ({0}). La clé est conservée uniquement dans le localStorage de votre navigateur et n'est envoyée avec la requête que lorsque vous soumettez une tâche IA. | Die KI-Zusammenfassung / -Übersetzung / -Markdown-Konvertierung benötigt einen DeepSeek Key ({0}). Der Key wird ausschließlich im localStorage Ihres Browsers gespeichert und nur beim Absenden eines KI-Auftrags mit der Anfrage gesendet. | La conversión a resumen / traducción / Markdown con AI requiere una DeepSeek Key ({0}). La clave se guarda solo en el localStorage de tu navegador y se envía con la solicitud únicamente cuando envías una tarea de AI. |
-| 使用此功能需要 DeepSeek API Key，点此配置（仅存于浏览器本地）。 | This feature requires a DeepSeek API Key. Configure it here (stored only in your browser). | Cette fonctionnalité nécessite une clé d'API DeepSeek. Configurez-la ici (stockée uniquement dans votre navigateur). | Diese Funktion benötigt einen DeepSeek API Key. Hier konfigurieren (nur lokal im Browser gespeichert). | Esta función requiere una DeepSeek API Key. Configúrala aquí (solo se guarda en tu navegador). |
+| AI 摘要 / 翻译 / 转 Markdown 需要 API Key（{0}）。Key 仅保存在你浏览器的 localStorage，并只在你提交 AI 任务时随请求发送给本服务。 | AI Summary / Translation / Markdown conversion requires an API Key ({0}). The key is stored only in your browser's localStorage and is sent with the request only when you submit an AI job. | AI Summary / Translation / Markdown conversion nécessite une API Key ({0}). La clé est conservée uniquement dans le localStorage de votre navigateur et n'est envoyée avec la requête que lorsque vous soumettez une tâche IA. | Die AI-Zusammenfassung / -Übersetzung / -Markdown-Konvertierung benötigt einen API Key ({0}). Der Key wird ausschließlich im localStorage Ihres Browsers gespeichert und nur beim Absenden eines AI-Auftrags mit der Anfrage gesendet. | La conversión a resumen / traducción / Markdown con AI requiere una API Key ({0}). La clave se guarda solo en el localStorage de tu navegador y se envía con la solicitud únicamente cuando envías una tarea de AI. |
+| 使用此功能需要 API Key，点此配置（仅存于浏览器本地）。 | This feature requires an API Key. Configure it here (stored only in your browser). | Cette fonctionnalité nécessite une API Key. Configurez-la ici (stockée uniquement dans votre navigateur). | Diese Funktion benötigt einen API Key. Hier konfigurieren (nur lokal im Browser gespeichert). | Esta función requiere una API Key. Configúrala aquí (solo se guarda en tu navegador). |
 | 需 Key | Key Required | Clé requise | Schlüssel nötig | Requiere clave |
 
 ### 2.7 工具与环境
@@ -281,7 +285,7 @@ s = s.replace(old, new)
 
 ### 4.5 不译项是「格式/品牌/符号」，不是「所有看起来像英文的词」
 
-`PDF → PNG`、`OCR`、`DeepSeek API Key`、`,`（分隔符）在所有语言里都保持原样。
+`PDF → PNG`、`OCR`、`API Key`、`,`（分隔符）在所有语言里都保持原样。
 判断标准是**这个词本身是否是语言相关**，而不是「是否含拉丁字母」。
 
 ### 4.6 跨端术语必须同步

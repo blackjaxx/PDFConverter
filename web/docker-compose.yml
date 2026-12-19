@@ -6,10 +6,17 @@ services:
     volumes:
       - pdfconv-data:/data
     environment:
-      # AI 功能（可选）：填写 DeepSeek Key 后前端无需再配置
+      # AI 功能（可选）：任意 OpenAI 兼容端点。
+      # 指向本地 Ollama 时完全离线，且不需要 Key：
+      #   LLM_BASE_URL=http://host.docker.internal:11434
+      #   LLM_MODEL=qwen2.5:7b
+      # LLM_* 优先，DEEPSEEK_* 作为兼容别名（应用层做优先级判定）
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-}
+      - LLM_MODEL=${LLM_MODEL:-}
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
-      - DEEPSEEK_BASE_URL=https://api.deepseek.com
-      - DEEPSEEK_MODEL=deepseek-chat
+      - DEEPSEEK_BASE_URL=${DEEPSEEK_BASE_URL:-}
+      - DEEPSEEK_MODEL=${DEEPSEEK_MODEL:-}
       # 可选：设置后所有 API 需携带 X-Access-Token 头（或 ?token= 参数）
       - PDFCONV_ACCESS_TOKEN=${PDFCONV_ACCESS_TOKEN:-}
       - PDFCONV_UPLOAD_LIMIT_MB=100
