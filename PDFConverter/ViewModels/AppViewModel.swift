@@ -199,7 +199,7 @@ final class AppViewModel: ObservableObject {
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
         guard let data = try? Data(contentsOf: url) else {
-            ErrorCenter.shared.reportError("无法读取签名图片")
+            ErrorCenter.shared.reportError(title: "签名图片", message: "无法读取所选图片")
             return
         }
         parameters.signImage = data
