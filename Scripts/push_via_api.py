@@ -192,23 +192,29 @@ def main() -> int:
         if idx % 10 == 0:
             print(f"  已上传 {idx}/{len(normal)}")
 
-    # 5) 基于远端当前 tree 建新 tree
-    payload: dict = {"tree": tree_entries}
-    if remote_commit:
-        payload["base_tree"] = remote_commit["tree"]["sha"]
-    new_tree = api("POST", "/git/trees", token, payload)
+    # 5) 建 tree + commit + 改 ref
+    #
+    # 注意：**只有 workflow 文件变动时，`normal` 是空的**，此时不能去建 tree——
+    # GitHub 会拒绝空数组，报 422 "Invalid tree info"（报错完全指不到
+    # 「数组是空的」这件事上）。这种情况直接跳过，让 Contents API 自己建 commit。
+    if normal:
+        payload: dict = {"tree": tree_entries}
+        if remote_commit:
+            payload["base_tree"] = remote_commit["tree"]["sha"]
+        new_tree = api("POST", "/git/trees", token, payload)
 
-    # 6) 建 commit 并更新 ref
-    parents = [remote_sha] if remote_sha else []
-    commit = api("POST", "/git/commits", token, {
-        "message": msg,
-        "tree": new_tree["sha"],
-        "parents": parents,
-    })
-    api("PATCH", f"/git/refs/heads/{remote}", token, {
-        "sha": commit["sha"], "force": False,
-    })
-    print(f"✅ 已推送 {remote} → {commit['sha'][:8]}")
+        parents = [remote_sha] if remote_sha else []
+        commit = api("POST", "/git/commits", token, {
+            "message": msg,
+            "tree": new_tree["sha"],
+            "parents": parents,
+        })
+        api("PATCH", f"/git/refs/heads/{remote}", token, {
+            "sha": commit["sha"], "force": False,
+        })
+        print(f"✅ 已推送 {remote} → {commit['sha'][:8]}")
+    else:
+        print("（仅 workflow 文件有改动，跳过 tree/commit —— 由 Contents API 直接提交）")
 
     # 7) workflow 文件用 Contents API 补上（每次一个 commit）
     #
