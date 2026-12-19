@@ -25,7 +25,7 @@
 >
 > [⬇️ v0.6.1 다운로드](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
-**두 가지 형태를 제공하는 PDF 변환기: 네이티브 macOS 데스크톱 버전 + Web 버전, 23가지 변환 유형, 오프라인 사용 가능.**
+**두 가지 형태를 제공하는 PDF 변환기: 네이티브 macOS 데스크톱 버전 + Web 버전, 27가지 변환 유형(Web 버전은 28가지), 오프라인 사용 가능.**
 
 PDF를 끌어다 놓기만 하면 이미지, 텍스트, Word, Excel, 검색 가능한 PDF, Markdown로 내보낼 수 있습니다. 데스크톱 버전은 내내 네트워크에 연결하지 않습니다.
 

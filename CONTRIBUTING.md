@@ -90,6 +90,27 @@ docs/                              架构文档、术语表
 
 ---
 
+## 从哪里开始贡献
+
+第一次参与的话，建议从标了 `good first issue` 的任务入手——它们都被拆成了
+**边界清晰、不会牵扯到别人的改动**的小块：
+
+| 标签 | 适合谁 |
+|---|---|
+| `good first issue` | 第一次给本项目提 PR |
+| `documentation` / `i18n` | 只想改文档或多语言文案 |
+| `web` | 只改 Web 版（Python） |
+| `macOS` | 只改桌面版（Swift） |
+| `toolchain` | 捆绑 CLI 工具与 dylib 重定位相关 |
+| `enhancement` / `help wanted` | 想要更多功能 |
+
+不知道从哪下手就直接看 [Issues 列表](https://github.com/blackjaxx/PDFConverter/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)，
+或者到 [Discussions](https://github.com/blackjaxx/PDFConverter/discussions) 问一句。
+
+> **提 PR 前先看一眼 `Scripts/verify_all.sh`**：它会校验多语言文案一致性、
+> 跨端产物命名、输入扩展名白名单、参数面板分类覆盖、Xcode 工程登记、视图引用有效性。
+> 这些都是**曾经真的把 CI 弄挂过**的问题，现在由脚本挡住。
+
 ## 开发流程
 
 ### 1. 先跑通现有测试
@@ -123,6 +144,8 @@ cd web && pytest tests/
 
 - [ ] `swift test` 通过（`Packages/PDFConverterCore`）
 - [ ] `Scripts/verify_all.sh` 通过 —— **本地化改动的必查项**
+- [ ] 新增的 `.swift` 文件已登记进 `project.pbxproj`（`Scripts/verify_all.sh` 会检查）
+- [ ] 改过 `AppViewModel` 的成员名时，同步检查了所有视图引用（同样由脚本检查）
 - [ ] `cd web && pytest tests/` 通过
 - [ ] 新增代码有**中文注释解释「为什么」**，而不只是「做了什么」
 - [ ] 没有提交 `Resources/tools/` 下的二进制（已被 `.gitignore` 排除）

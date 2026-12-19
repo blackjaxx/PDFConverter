@@ -69,7 +69,7 @@ struct ContentView: View {
                     Label(L10n.text("action.startConvert"), systemImage: "play.fill")
                 }
                 .keyboardShortcut(.return, modifiers: .command)
-                .disabled(viewModel.inputURLs.isEmpty || viewModel.needsDeepSeekConfiguration)
+                .disabled(viewModel.inputURLs.isEmpty || viewModel.needsLLMConfiguration)
                 .help(L10n.text("tip.addAllToQueue"))
 
                 // 批量任务操作
@@ -125,7 +125,7 @@ struct ConversionPanelView: View {
                     .help(L10n.text("tip.resetPanel"))
                 }
 
-                if viewModel.needsDeepSeekConfiguration {
+                if viewModel.needsLLMConfiguration {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)

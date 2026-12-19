@@ -25,7 +25,7 @@
 >
 > [⬇️ 下載 v0.6.1](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
-**雙形態 PDF 轉換器：原生 macOS 桌面版 + Web 版，23 種轉換類型，可離線使用。**
+**雙形態 PDF 轉換器：原生 macOS 桌面版 + Web 版，27 種轉換類型（Web 版 28 種），可離線使用。**
 
 把 PDF 拖曳進來，即可匯出圖片、文字、Word、Excel、可搜尋的 PDF、Markdown——桌面版全程不需連網。
 

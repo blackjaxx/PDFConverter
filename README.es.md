@@ -26,7 +26,7 @@
 >
 > [⬇️ Descargar v0.6.1](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
-**Convertidor PDF de doble forma: aplicación de escritorio nativa para macOS + versión web, 23 tipos de conversión, totalmente sin conexión.**
+**Convertidor PDF de doble forma: aplicación de escritorio nativa para macOS + versión web, 27 tipos de conversión (28 en la versión web), totalmente sin conexión.**
 
 Arrastra un PDF y exporta imágenes, texto, Word, Excel, PDF con búsqueda, Markdown: la aplicación de escritorio nunca accede a la red.
 

@@ -124,7 +124,17 @@ def main() -> int:
         if idx % 10 == 0:
             print(f"  已上传 {idx}/{len(entries)}")
 
-    # 5) 基于远端当前 tree 建新 tree
+    # 5) `.github/workflows/` 下的文件必须走 Contents API
+    #
+    # GitHub **禁止通过 Git Data API 修改 workflow 文件**——防止用 API
+    # 绕过审核偷偷改 CI 行为。它的表现是 POST /git/trees 直接返回 404
+    # （而不是说明原因的 422），非常容易误判成「blob 丢了」。
+    #
+    # 所以这里把 workflow 文件摘出来，改用 Contents API 单独提交。
+    workflow_entries = [e for e in tree_entries if e["path"].startswith(".github/workflows/")]
+    tree_entries = [e for e in tree_entries if not e["path"].startswith(".github/workflows/")]
+
+    # 6) 基于远端当前 tree 建新 tree
     base_tree = api("GET", f"/git/ref/heads/{remote}", token)["object"]["sha"]
     base_commit = api("GET", f"/git/commits/{base_tree}", token)
     new_tree = api("POST", "/git/trees", token, {
@@ -132,7 +142,7 @@ def main() -> int:
         "tree": tree_entries,
     })
 
-    # 6) 建 commit 并更新 ref
+    # 7) 建 commit 并更新 ref
     commit = api("POST", "/git/commits", token, {
         "message": msg,
         "tree": new_tree["sha"],
@@ -142,6 +152,26 @@ def main() -> int:
         "sha": commit["sha"], "force": False,
     })
     print(f"✅ 已推送 {remote} → {commit['sha'][:8]}")
+
+    # 8) workflow 文件用 Contents API 补上（每次一个 commit）
+    for entry in workflow_entries:
+        path = entry["path"]
+        if entry["sha"] is None:
+            api("DELETE", f"/contents/{path}", token, {
+                "message": msg, "sha": entry.get("sha"), "branch": remote,
+            })
+            print(f"   已删除 {path}")
+            continue
+        content = open(path, "rb").read()
+        # 取该文件当前的 blob sha（Contents API 更新时需要）
+        current = api("GET", f"/contents/{path}", token)
+        api("PUT", f"/contents/{path}", token, {
+            "message": f"chore: 更新 {path}",
+            "content": base64.b64encode(content).decode("ascii"),
+            "sha": current.get("sha"),
+            "branch": remote,
+        })
+        print(f"   已更新 {path}（Contents API）")
     return 0
 
 

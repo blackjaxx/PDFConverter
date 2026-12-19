@@ -84,6 +84,36 @@ Web 端新增 `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` 环境变量，
 **`DEEPSEEK_*` 作为兼容别名保留**——老的部署脚本不需要改。
 桌面端旧版本存在 `apiKey` 槽位的 DeepSeek Key 也能自动读到，升级后不必重新填。
 
+### 分发与社区
+
+#### 分发与信任链
+- 新增 **Homebrew cask**（`Casks/pdfconverter.rb`）：`brew install --cask blackjaxx/pdfconverter/pdfconverter`
+  一键安装，postflight 自动清除隔离标记（不必手动 `xattr -cr`）
+- 每次 Release 附 **SHA256SUMS**，可 `shasum -a 256 -c SHA256SUMS` 校验下载完整性
+- cask 的 `version` / `sha256` 由 **CI 在发版时自动更新**（`Scripts/update_cask.sh`）——
+  DMG 每次内容都不同，手工维护必然出错
+- 新增 `Scripts/notarize.sh`：Apple 代码签名 + 公证 + staple 一步到位。
+  配置 `APPLE_ID` / `APPLE_PASSWORD` / `TEAM_ID` 三个 secret 后，
+  release.yml 里的公证步骤会自动启用（未配置则整步跳过）。
+  同赛道的 LocalPDF / Folio PDF / Paperwing 同样未公证，**这是可以反超的点**
+
+#### 差异化叙事与社区冷启动
+- README 首屏新增「为什么选它 / Why this one」对比表：只列真正强的维度
+  （自带工具链、AI 端点可换、两端引擎语义一致），并诚实写明
+  Stirling-PDF 工具数量更多、本项目不拼数量
+- 11 份语言 README 的功能类型数量同步（23 → 27，Web 版 28）
+- 开启 GitHub **Discussions**，新增 `i18n` / `macOS` / `web` / `toolchain` 标签
+- 发布 3 个 `good first issue`，并按标签写清「适合谁、从哪下手」
+- `CONTRIBUTING.md` 新增「从哪里开始贡献」一节
+
+### 修复
+
+- **`needsDeepSeekConfiguration` 改名时漏改了 `ContentView.swift`** ——
+  视图里的 `viewModel.xxx` 只在编译 App 层时才检查，而 App 层是 Xcode 工程，
+  本地 SwiftPM 测试覆盖不到，只能等 CI 报错。
+  → 新增 `Scripts/verify_viewmodel_refs.py` 做静态比对，纳入 `verify_all.sh`
+- `LLMSettings.snapshot()` 返回 4 元组触发 SwiftLint `large_tuple` —— 改为 `Snapshot` struct
+
 ### 工程化
 
 - 新增 `Scripts/verify_type_accept.py`：校验两端「类型接受的输入扩展名」一致

@@ -26,7 +26,7 @@
 >
 > [⬇️ Scarica v0.6.1](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
-**Convertitore PDF dual-form: app desktop nativo per macOS + versione web, 23 tipi di conversione, utilizzabile offline.**
+**Convertitore PDF dual-form: app desktop nativo per macOS + versione web, 27 tipi di conversione (28 nella versione web), utilizzabile offline.**
 
 Trascina un PDF ed esporta immagini, testo, Word, Excel, PDF ricercabile, Markdown — la versione desktop non richiede alcuna connessione.
 

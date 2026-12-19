@@ -26,7 +26,7 @@
 >
 > [⬇️ Download v0.6.1](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
-**Dual-form PDF converter: native macOS desktop app + web edition, 23 conversion types, works fully offline.**
+**Dual-form PDF converter: native macOS desktop app + web edition, 27 conversion types (28 in the web edition), works fully offline.**
 
 Drop in a PDF and export images, text, Word, Excel, searchable PDFs, Markdown — the desktop app never touches the network.
 
@@ -38,6 +38,27 @@ Drop in a PDF and export images, text, Word, Excel, searchable PDFs, Markdown �
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/blackjaxx/PDFConverter?style=flat)](https://github.com/blackjaxx/PDFConverter/stargazers)
 [![Release](https://img.shields.io/github/v/release/blackjaxx/PDFConverter?label=Release&color=blue)](https://github.com/blackjaxx/PDFConverter/releases)
+
+## Why this one
+
+| | **PDF Converter** | Stirling-PDF | LocalPDF |
+|---|---|---|---|
+| **Shape** | Native macOS desktop app **+** web edition | Web / server only | macOS desktop only |
+| **Bundled toolchain** | ✅ Poppler / qpdf / Ghostscript / Tesseract inside 37 MB | ❌ Needs Java and external tools | ⚠️ qpdf only |
+| **Fully offline** | ✅ Including AI (can point at a local model) | ⚠️ Must be deployed first | ✅ |
+| **AI endpoint** | ✅ Any OpenAI-compatible endpoint, incl. local Ollama | ⚠️ Official cloud + credits | ⚠️ Built-in local model only |
+| **Same engine semantics on both ends** | ✅ Locked by cross-platform checks | — | — |
+| **Number of features** | 27 | 60+ | 16 |
+| **License** | MIT (no paid tier) | MIT + commercial | MIT |
+
+**The difference in three sentences:**
+
+1. **Both shapes are the same codebase.** The desktop app (Swift / PDFKit) and the web edition (Python / PyMuPDF) share one conversion-type catalogue, one output-naming rule and one extension whitelist, locked in sync by cross-platform checks — the same file never comes out with different names on the two ends.
+2. **AI can stay entirely on your machine.** The protocol is OpenAI-compatible, so pointing it at a local Ollama runs summaries / translation / PDF→Markdown with the PDF never leaving the host.
+3. **The toolchain is self-contained.** The DMG is only 37 MB yet bundles 5 CLI tools, made relocatable (dylib path rewriting plus a hard "clean machine check" gate) — it runs on a Mac without Homebrew installed.
+
+> Stirling-PDF has clearly more features (60+); this project does not try to win on count.
+> The trade-off here is deliberate: **every category of tool actually works, instead of merely being listed.**
 
 ## Quick Start
 

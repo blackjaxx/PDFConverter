@@ -179,9 +179,19 @@ enum LLMSettings {
     /// - API Key 存在 Keychain，每次访问会触发 Keychain 查询
     /// - 如果长任务（如 AI 转换）在执行过程中用户修改了配置，
     ///   直接读取会得到不一致的中间状态（发送请求用旧 URL 但模型名已更新）
-    static func snapshot() -> (provider: LLMProvider, baseURL: String, model: String, apiKey: String?) {
+    ///
+    /// 用 struct 而不是元组：字段超过 2 个时元组会触发 SwiftLint 的
+    /// `large_tuple` 规则，而且具名字段在调用处更易读。
+    struct Snapshot: Sendable {
+        let provider: LLMProvider
+        let baseURL: String
+        let model: String
+        let apiKey: String?
+    }
+
+    static func snapshot() -> Snapshot {
         let p = provider
-        return (p, baseURL, model, apiKey(for: p))
+        return Snapshot(provider: p, baseURL: baseURL, model: model, apiKey: apiKey(for: p))
     }
 
     /// 探测端点上可用的模型列表。

@@ -38,13 +38,46 @@
 [![Stars](https://img.shields.io/github/stars/blackjaxx/PDFConverter?style=flat)](https://github.com/blackjaxx/PDFConverter/stargazers)
 [![Release](https://img.shields.io/github/v/release/blackjaxx/PDFConverter?label=Release&color=blue)](https://github.com/blackjaxx/PDFConverter/releases)
 
+## 为什么选它
+
+| | **PDF Converter** | Stirling-PDF | LocalPDF |
+|---|---|---|---|
+| **形态** | 原生 macOS 桌面版 **+** Web 版 | 仅 Web / 服务端 | 仅 macOS 桌面版 |
+| **自带工具链** | ✅ 37MB 内含 Poppler / qpdf / Ghostscript / Tesseract | ❌ 依赖 Java 与外部工具 | ⚠️ 仅 qpdf |
+| **完全离线** | ✅ 含 AI（可接本机模型） | ⚠️ 需先部署 | ✅ |
+| **AI 端点** | ✅ 任意 OpenAI 兼容，含 Ollama 本地模型 | ⚠️ 官方云服务 + credits | ⚠️ 仅内置本地模型 |
+| **两端引擎语义一致** | ✅ 跨端校验脚本锁定 | — | — |
+| **功能数量** | 27 种 | 60+ 种 | 16 种 |
+| **许可证** | MIT（无企业版） | MIT + 商业版 | MIT |
+
+**三句话说清差异：**
+
+1. **两种形态是同一套代码。** 桌面版（Swift / PDFKit）与 Web 版（Python / PyMuPDF）共用同一份转换类型目录、产物命名规则与扩展名白名单，并由跨端校验脚本锁定一致——不会出现「同一个文件在两端转出不同名字」。
+2. **AI 可以完全不出网。** 协议是 OpenAI 兼容的，指向本机 Ollama 就能离线跑摘要 / 翻译 / PDF→Markdown，PDF 全程不离开这台机器。
+3. **工具链自包含。** DMG 只有 37MB，却内含 5 个 CLI 工具，还做了可重定位处理（dylib 路径改写 + 「干净机器检查」硬性关卡）——换一台没装 Homebrew 的 Mac 也能直接跑。
+
+> 工具数量上 Stirling-PDF（60+）明显更多，本项目不打算拼数量。
+> 这里的取舍是：**每一类工具都做到能真正用，而不是摆在那里。**
+
 ## 快速开始
 
-**桌面版（macOS 13+）**：从 [Releases](https://github.com/blackjaxx/PDFConverter/releases) 下载 `.dmg`，拖进 `Applications`，然后：
+**桌面版（macOS 13+）** —— 三选一：
 
 ```bash
+# ① Homebrew（推荐；会自动清除隔离标记，不必手动 xattr）
+brew install --cask blackjaxx/pdfconverter/pdfconverter
+
+# ② 手动下载 DMG
+#    从 Releases 下载 .dmg，拖进 Applications，然后：
 xattr -cr /Applications/PDFConverter.app   # 清除未签名应用的隔离标记
+
+# ③ 校验下载完整性（每个 Release 都附 SHA256SUMS）
+shasum -a 256 -c SHA256SUMS
 ```
+
+> 应用目前**未做 Apple 代码签名与公证**（需要付费的开发者账号）。
+> 同赛道的 LocalPDF / Folio PDF / Paperwing 同样未公证，因此这是可以反超的点：
+> 仓库里已备好 `Scripts/notarize.sh`，配置好开发者账号的三个 secrets 即可启用。
 
 **Web 版（任意系统，一条命令）**：
 

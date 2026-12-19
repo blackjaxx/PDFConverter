@@ -44,8 +44,7 @@ enum DeepSeekSettings {
     }
 
     /// 配置快照。
-    static func snapshot() -> (baseURL: String, model: String, apiKey: String?) {
-        let s = LLMSettings.snapshot()
-        return (s.baseURL, s.model, s.apiKey)
+    static func snapshot() -> LLMSettings.Snapshot {
+        LLMSettings.snapshot()
     }
 }

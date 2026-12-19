@@ -27,7 +27,7 @@
 >
 > [⬇️ Télécharger v0.6.1](https://github.com/blackjaxx/PDFConverter/releases/latest)
 
-**Convertisseur PDF à double forme : application de bureau native macOS + version web, 23 types de conversion, entièrement hors ligne.**
+**Convertisseur PDF à double forme : application de bureau native macOS + version web, 27 types de conversion (28 dans la version web), entièrement hors ligne.**
 
 Déposez un PDF et exportez des images, du texte, des documents Word et Excel, des PDF cherchables, du Markdown — l'application de bureau n'accède jamais au réseau.
 
