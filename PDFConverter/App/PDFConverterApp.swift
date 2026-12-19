@@ -16,6 +16,9 @@ struct PDFConverterApp: App {
     /// 与 `AppViewModel` 一样用 `@StateObject` 持有，保证生命周期与 App 一致。
     @StateObject private var languageManager = LanguageManager()
 
+    /// 应用委托 —— 承接「系统把文件交给应用」（Dock 拖放、「打开方式」）。
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     /// App 启动时初始化。
     ///
     /// 这里把 `Bundle` 实现的本地化查找器注入给核心包——核心包作为 Swift Package
@@ -34,6 +37,12 @@ struct PDFConverterApp: App {
                 /// 语言管理器通过 `@Environment` 注入，语言变化时依赖它的视图会自动重绘。
                 .environmentObject(languageManager)
                 .frame(minWidth: 960, minHeight: 640)
+                /// 处理 `pdfconverter://` URL Scheme：
+                /// `pdfconverter://open?path=/abs/file.pdf`
+                /// `pdfconverter://convert?path=/abs/file.pdf&type=pdfToPNG`
+                .onOpenURL { url in
+                    viewModel.handleURL(url)
+                }
         }
         /// `.commands` 修饰符用于自定义 macOS 菜单栏。
         /// 这里替换了默认的「新建」菜单项，改为「打开文件…」，快捷键为 `Cmd+O`。

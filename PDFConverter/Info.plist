@@ -6,6 +6,35 @@
 	<string>zh-Hans</string>
 	<key>CFBundleDisplayName</key>
 	<string>PDF Converter</string>
+	<!-- 声明支持打开 PDF：让「打开方式」里出现 PDF Converter，
+	     并支持把文件拖到 Dock 图标上（由 AppDelegate 承接） -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>PDF Document</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.adobe.pdf</string>
+			</array>
+		</dict>
+	</array>
+	<!-- URL Scheme：pdfconverter://open?path=… 与 pdfconverter://convert?path=…&type=… -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>PDF Converter</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>pdfconverter</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

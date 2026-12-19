@@ -1,0 +1,88 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 32d0c02..23c24d9 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -158,6 +158,19 @@ jobs:
+           fi
+           echo "All 11 localizations present."
+ 
++      # 可选的 Apple 公证（签名 + notarize + staple）。
++      #
++      # 未配置相关 secrets 时整步跳过——公证需要付费的开发者账号，
++      # 不是发版的必要条件。配置后即可把「下载后要手动 xattr -cr」
++      # 变成「双击即可打开」。
++      - name: Notarize app (optional)
++        if: success() && startsWith(github.ref, 'refs/tags/') && env.APPLE_ID != ''
++        env:
++          APPLE_ID: ${{ secrets.APPLE_ID }}
++          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
++          TEAM_ID: ${{ secrets.TEAM_ID }}
++        run: Scripts/notarize.sh "export/PDFConverter.app"
++
+       - name: Create DMG
+         if: success()
+         run: |
+@@ -168,13 +181,61 @@ jobs:
+           cp -R "export/${APP_NAME}.app" "${STAGING_DIR}/"
+           ln -s /Applications "${STAGING_DIR}/Applications"
+           hdiutil create -volname "PDF Converter" -srcfolder "${STAGING_DIR}" -ov -format UDZO "${DMG_NAME}"
++          # 一并生成校验和文件：用户可据此验证下载完整性
++          shasum -a 256 "${DMG_NAME}" > SHA256SUMS
+           ls -lh "${DMG_NAME}"
++          cat SHA256SUMS
+ 
++      # 手动触发（workflow_dispatch）时把 DMG 作为 artifact 上传，
++      # 用来做发版前的 dry-run 验证 —— 确认 universal binary、捆绑工具、
++      # 11 个语言包都正常，再打正式 tag。
++      - name: Upload DMG as artifact (dry-run)
++        if: success() && !startsWith(github.ref, 'refs/tags/')
++        uses: actions/upload-artifact@v4
++        with:
++          name: PDFConverter-dry-run
++          path: "PDFConverter-*.dmg"
++          if-no-files-found: error
++
++      # 只有真正打了 tag 才发布 Release。
++      #
++      # 此前这一步无条件执行 —— 手动触发 workflow 时 GITHUB_REF_NAME 是
++      # `master`，action 会据此创建一个名为 master 的 Release 污染发布列表。
+       - name: Upload DMG to Release
+-        if: success()
++        if: success() && startsWith(github.ref, 'refs/tags/')
+         uses: softprops/action-gh-release@v2
+         with:
+-          files: "PDFConverter-*.dmg"
++          files: |
++            PDFConverter-*.dmg
++            SHA256SUMS
+           generate_release_notes: true
+         env:
+           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++
++      # cask 里的 sha256 必须与本次发布的 DMG 一致，否则
++      # `brew install --cask pdfconverter` 会在校验阶段失败。
++      # DMG 每次发版内容都不同（工具版本、构建时间戳），
++      # 因此这一步必须由 CI 自动完成，不能靠手工。
++      - name: Update Homebrew cask
++        if: success() && startsWith(github.ref, 'refs/tags/')
++        run: |
++          set +e
++          Scripts/update_cask.sh "PDFConverter-${GITHUB_REF_NAME}-universal.dmg" "${GITHUB_REF_NAME}"
++          rc=$?
++          set -e
++          if [[ $rc -eq 2 ]]; then
++            echo "cask 已是最新，无需提交"
++          elif [[ $rc -ne 0 ]]; then
++            echo "cask 更新失败（退出码 $rc）" >&2
++            exit $rc
++          fi
++          git config user.name "github-actions[bot]"
++          git config user.email "github-actions[bot]@users.noreply.github.com"
++          git add Casks/pdfconverter.rb
++          if git diff --staged --quiet; then
++            echo "cask 无改动"
++          else
++            git commit -m "chore(cask): 更新到 ${GITHUB_REF_NAME}"
++            git push
++            echo "cask 已提交"
++          fi

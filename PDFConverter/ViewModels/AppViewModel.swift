@@ -36,6 +36,7 @@ final class AppViewModel: ObservableObject {
     init(registry: EngineRegistry? = nil) {
         self.registry = registry ?? Self.makeDefaultRegistry()
         registerErrorActionHandlers()
+        observeExternalFileOpen()
         Task { await bootstrap() }
     }
 
@@ -180,6 +181,55 @@ final class AppViewModel: ObservableObject {
     }
 
     // MARK: - 重置与删除功能
+
+    /// 订阅「系统把文件交给应用」事件（Dock 拖放、「打开方式」、双击关联文件）。
+    private func observeExternalFileOpen() {
+        NotificationCenter.default.addObserver(
+            forName: .openExternalFiles, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let urls = note.userInfo?["urls"] as? [URL] else { return }
+            Task { @MainActor in
+                self?.addInputURLs(urls)
+            }
+        }
+    }
+
+    /// 追加一批输入文件（外部打开 / Dock 拖放 / URL Scheme 都会走这里）
+    ///
+    /// 去重：同一个文件重复打开不会在列表里出现两次。
+    func addInputURLs(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        for url in urls {
+            let standardized = url.standardizedFileURL
+            guard !inputURLs.contains(where: { $0.standardizedFileURL == standardized }) else { continue }
+            inputURLs.append(standardized)
+        }
+    }
+
+    /// 处理 `pdfconverter://` URL Scheme
+    ///
+    /// 支持两种形式：
+    /// - `pdfconverter://open?path=/abs/path/file.pdf` —— 加入输入列表
+    /// - `pdfconverter://convert?path=/abs/path/file.pdf&type=pdfToPNG` —— 加入并切换类型
+    ///
+    /// 路径必须是绝对路径且指向真实存在的文件，否则忽略——
+    /// URL Scheme 可能被任意程序调用，不做校验等于把任意路径探针开了个口子。
+    func handleURL(_ url: URL) {
+        guard url.scheme?.lowercased() == "pdfconverter" else { return }
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let path = components.queryItems?.first(where: { $0.name == "path" })?.value,
+              !path.isEmpty else { return }
+
+        let fileURL = URL(fileURLWithPath: path).standardizedFileURL
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+
+        addInputURLs([fileURL])
+
+        if let typeKey = components.queryItems?.first(where: { $0.name == "type" })?.value,
+           let type = ConversionType(rawValue: typeKey) {
+            selectedType = type
+        }
+    }
 
     /// 删除单个已选文件
     func removeInputURL(_ url: URL) {

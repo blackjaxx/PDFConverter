@@ -126,6 +126,24 @@ Web 版额外提供：任务队列（并发上限、SSE 实时进度、失败重
 
 完整 API 一览与安全加固建议见 **[web/README.md](web/README.md)**。
 
+## 命令行与 URL Scheme
+
+应用可以当作命令行工具用，适合脚本化与自动化流程：
+
+```bash
+# 用本应用打开文件（等价于拖到 Dock 图标 / 「打开方式 → PDF Converter」）
+open -a "PDF Converter" 报告.pdf
+
+# URL Scheme：加入输入列表
+open "pdfconverter://open?path=/绝对路径/报告.pdf"
+
+# URL Scheme：加入并直接切到指定转换类型
+open "pdfconverter://convert?path=/绝对路径/报告.pdf&type=pdfToPNG"
+```
+
+> URL Scheme 的 `path` 必须是**绝对路径**且指向真实存在的文件，否则会被忽略——
+> URL Scheme 可能被任意程序调用，不做校验等于开了个任意路径探针。
+
 ## 功能矩阵
 
 | 分类 | 支持的类型 | 使用的引擎 |

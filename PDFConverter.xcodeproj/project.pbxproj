@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* PDFConverterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* PDFConverterApp.swift */; };
+		A100000000000000000000EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000EF /* AppDelegate.swift */; };
 		A10000000000000000000002 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* AppViewModel.swift */; };
 		A10000000000000000000003 /* ToolsBootstrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* ToolsBootstrap.swift */; };
 		A10000000000000000000004 /* AppWebKitEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* AppWebKitEngine.swift */; };
@@ -38,6 +39,7 @@
 /* Begin PBXFileReference section */
 		A10000000000000000000010 /* PDFConverter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PDFConverter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000011 /* PDFConverterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFConverterApp.swift; sourceTree = "<group>"; };
+		A100000000000000000000EF /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		A10000000000000000000012 /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
 		A10000000000000000000013 /* ToolsBootstrap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolsBootstrap.swift; sourceTree = "<group>"; };
 		A10000000000000000000014 /* AppWebKitEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWebKitEngine.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000011 /* PDFConverterApp.swift */,
+				A100000000000000000000EF /* AppDelegate.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -281,6 +284,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000001 /* PDFConverterApp.swift in Sources */,
+				A100000000000000000000EE /* AppDelegate.swift in Sources */,
 				A10000000000000000000002 /* AppViewModel.swift in Sources */,
 				A10000000000000000000003 /* ToolsBootstrap.swift in Sources */,
 				A10000000000000000000004 /* AppWebKitEngine.swift in Sources */,
