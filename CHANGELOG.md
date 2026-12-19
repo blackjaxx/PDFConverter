@@ -114,6 +114,22 @@ Web 端新增 `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` 环境变量，
   → 新增 `Scripts/verify_viewmodel_refs.py` 做静态比对，纳入 `verify_all.sh`
 - `LLMSettings.snapshot()` 返回 4 元组触发 SwiftLint `large_tuple` —— 改为 `Snapshot` struct
 
+### macOS 原生集成（第一批）
+
+- **URL Scheme** `pdfconverter://`
+  - `open?path=…` —— 加入输入列表
+  - `convert?path=…&type=…` —— 加入并切到指定转换类型
+  - `path` 必须是绝对路径且文件真实存在，否则忽略：URL Scheme 可被任意程序调用，
+    不校验等于开了个任意路径探针
+- **Dock 拖放 / 「打开方式」/ 双击关联文件**：新增 `AppDelegate`
+  （`NSApplicationDelegateAdaptor` 接入），通过 `NotificationCenter` 广播，
+  ViewModel 订阅——不破坏 ViewModel 的可测试性
+- `Info.plist` 声明 `CFBundleDocumentTypes`，让「打开方式」里出现 PDF Converter
+
+> 另两项**有意没做**：Finder 快速操作需要新建 Service Extension target（pbxproj 改动量大，
+> 而项目刚被 pbxproj 漏登记坑过两次）；自动更新需要引入 Sparkle 依赖，
+> 且公证尚未配置时 Sparkle 无法工作——顺序上应当先公证再自动更新。
+
 ### 工程化
 
 - 新增 `Scripts/verify_type_accept.py`：校验两端「类型接受的输入扩展名」一致
