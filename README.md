@@ -361,6 +361,7 @@ git push origin v0.6.0
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 完整架构、数据流与设计思想
 - [docs/TERMINOLOGY.md](docs/TERMINOLOGY.md) — 跨版本术语基线（桌面版与 Web 版共用对照表）
+- [docs/RELEASING.md](docs/RELEASING.md) — **发版流程**：CI 构建、校验和与 cask 自动更新
 - [CONTRIBUTING.md](CONTRIBUTING.md) — **参与贡献**：环境准备、代码风格、提交前自查清单
 - [web/README.md](web/README.md) — Web 版完整 API 一览与安全加固建议
 - [CHANGELOG.md](CHANGELOG.md) — 版本更新日志

@@ -126,11 +126,20 @@ def main() -> int:
 
     # 5) `.github/workflows/` 下的文件必须走 Contents API
     #
-    # GitHub **禁止通过 Git Data API 修改 workflow 文件**——防止用 API
-    # 绕过审核偷偷改 CI 行为。它的表现是 POST /git/trees 直接返回 404
-    # （而不是说明原因的 422），非常容易误判成「blob 丢了」。
+    # GitHub **禁止没有 `workflow` scope 的凭据修改 workflow 文件**——防止用 API
+    # 绕过审核偷偷改 CI 行为。三条路都被堵死：
     #
-    # 所以这里把 workflow 文件摘出来，改用 Contents API 单独提交。
+    #   - Git Data API（POST /git/trees）→ 404（而不是说明原因的 422）
+    #   - Contents API（PUT /contents/…）  → 404（同样是隐藏式报错）
+    #   - `git push`                      → 明确拒绝：
+    #     "refusing to allow an OAuth App to create or update workflow
+    #      `.github/workflows/ci.yml` without `workflow` scope"
+    #
+    # 注意 git push 在「分支里只有 workflow 文件」时会**静默丢弃**该文件
+    # （分支建成了，文件却不见了）——比明确拒绝更容易误判。
+    #
+    # 所以这里把 workflow 文件摘出来，改用 Contents API 单独提交；
+    # 若凭据缺 scope，至少要把原因说清楚，而不是抛一个看不懂的栈。
     workflow_entries = [e for e in tree_entries if e["path"].startswith(".github/workflows/")]
     tree_entries = [e for e in tree_entries if not e["path"].startswith(".github/workflows/")]
 
@@ -154,6 +163,11 @@ def main() -> int:
     print(f"✅ 已推送 {remote} → {commit['sha'][:8]}")
 
     # 8) workflow 文件用 Contents API 补上（每次一个 commit）
+    #
+    # 这一步**可能失败**，而且失败是不可避免的：凭据没有 `workflow` scope 时
+    # GitHub 会返回 404。主体提交此时已经完成，不该因此让整个脚本「失败」——
+    # 但必须明确告诉用户还差什么、怎么补。
+    blocked: list[str] = []
     for entry in workflow_entries:
         path = entry["path"]
         if entry["sha"] is None:
@@ -165,13 +179,30 @@ def main() -> int:
         content = open(path, "rb").read()
         # 取该文件当前的 blob sha（Contents API 更新时需要）
         current = api("GET", f"/contents/{path}", token)
-        api("PUT", f"/contents/{path}", token, {
-            "message": f"chore: 更新 {path}",
-            "content": base64.b64encode(content).decode("ascii"),
-            "sha": current.get("sha"),
-            "branch": remote,
-        })
-        print(f"   已更新 {path}（Contents API）")
+        try:
+            api("PUT", f"/contents/{path}", token, {
+                "message": f"chore: 更新 {path}",
+                "content": base64.b64encode(content).decode("ascii"),
+                "sha": current.get("sha"),
+                "branch": remote,
+            })
+            print(f"   已更新 {path}（Contents API）")
+        except SystemExit:
+            blocked.append(path)
+
+    if blocked:
+        print()
+        print("⚠ 以下 workflow 文件未能推送（凭据缺少 `workflow` scope）：")
+        for path in blocked:
+            print(f"   · {path}")
+        print("  其余改动已全部推送成功。")
+        print()
+        print("  补齐方式（二选一）：")
+        print("   ① 授权一次：gh auth refresh -h github.com -s workflow")
+        print("      然后打开 https://github.com/login/device 输入设备码")
+        print("   ② 手动覆盖：把本地文件贴到 GitHub 网页端对应路径")
+        print(f"      本地文件：{os.path.join(os.getcwd(), blocked[0])}")
+        return 2
     return 0
 
 

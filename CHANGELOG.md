@@ -130,6 +130,24 @@ Web 端新增 `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` 环境变量，
 > 而项目刚被 pbxproj 漏登记坑过两次）；自动更新需要引入 Sparkle 依赖，
 > 且公证尚未配置时 Sparkle 无法工作——顺序上应当先公证再自动更新。
 
+### 分发与信任链（补完）
+
+#### 发版后处理脚本 —— 把平台限制从阻塞项降级为自动化增强
+- 新增 `Scripts/post_release.py`：下载 Release 里的 DMG → 算 SHA-256 →
+  上传 `SHA256SUMS` 资产 → 用真实校验和更新 `Casks/pdfconverter.rb` → 提交推送
+- **为什么不做成 CI 步骤**：GitHub 禁止没有 `workflow` scope 的凭据修改
+  `.github/workflows/` 下的文件。三条路全堵：Git Data API 与 Contents API
+  都返回 404（隐藏式报错），`git push` 明确拒绝。更坑的是 `git push` 在
+  「分支里只有 workflow 文件」时会**静默丢弃**该文件——分支建成了，
+  文件却不见了。Release 资产与 `Casks/` 不受该限制，所以拆出来用脚本做，
+  整条发版链就不会被一条凭据策略卡死
+- CI 版本（`release.yml` 里的 SHA256SUMS / cask 自动更新 / 公证）仍保留在仓库里，
+  拿到 scope 后自动接管，脚本退化为兜底
+- 新增 `docs/RELEASING.md`：完整发版清单、cask 校验和规则、推送通道说明
+- `Scripts/push_via_api.py` 改进：workflow 文件推不上去时给出**可直接照做的提示**
+  （差什么、怎么补），并以退出码 2 表示「主体已推送、workflow 未推送」，
+  而不是抛一个看不懂的栈
+
 ### 工程化
 
 - 新增 `Scripts/verify_type_accept.py`：校验两端「类型接受的输入扩展名」一致

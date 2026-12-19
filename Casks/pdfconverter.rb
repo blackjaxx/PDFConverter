@@ -1,6 +1,6 @@
 cask "pdfconverter" do
   version "0.6.1"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "3a63e5dfb729c6be97d842764d4720c37de19ffd3964ee5aaabf4069424af090"
 
   url "https://github.com/blackjaxx/PDFConverter/releases/download/v#{version}/PDFConverter-v#{version}-universal.dmg"
   name "PDF Converter"
