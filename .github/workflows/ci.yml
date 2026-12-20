@@ -184,3 +184,46 @@ jobs:
         with:
           name: benchmark
           path: bench.md
+
+  image-size:
+    name: Docker image sizes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 构建上下文是 web/（Dockerfile 里 COPY requirements.txt / app / static）
+      - name: Build full image
+        run: docker build -f web/Dockerfile -t pdfconverter:full web/
+
+      - name: Build slim image
+        run: docker build -f web/Dockerfile.slim -t pdfconverter:slim web/
+
+      # 实测体积 —— README 里写的对比数字直接来自这里，不是估的
+      - name: Measure image sizes
+        run: |
+          {
+            echo "| 镜像 | 体积 | 说明 |"
+            echo "|---|---|---|"
+            for tag in full slim; do
+              bytes=$(docker image inspect "pdfconverter:$tag" --format '{{.Size}}')
+              mb=$(awk "BEGIN {printf \"%.0f\", $bytes / 1024 / 1024}")
+              case "$tag" in
+                full) desc="全功能（含 LibreOffice / Chromium）" ;;
+                slim) desc="精简（仅 PDF 原生能力）" ;;
+              esac
+              echo "| $tag | ${mb} MB | $desc |"
+            done
+          } | tee image-sizes.md
+          echo
+          echo "::group::镜像体积"
+          cat image-sizes.md
+          echo "::endgroup::"
+
+      - name: Upload image sizes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-sizes
+          path: image-sizes.md
