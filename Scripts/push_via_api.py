@@ -89,6 +89,20 @@ def api(method: str, path: str, token: str, payload: dict | None = None):
         raise SystemExit(f"{method} {path} 失败：HTTP {exc.code}\n{detail}") from exc
 
 
+def api_optional(method: str, path: str, token: str):
+    """调用 GitHub API，但把 404 当成「不存在」返回 None。
+
+    用于「文件可能还没有」的场景：新建 workflow 文件时先 GET 会 404，
+    若不区分，就会被误报成「凭据缺 workflow scope」。
+    """
+    try:
+        return api(method, path, token)
+    except SystemExit as exc:
+        if "HTTP 404" in str(exc):
+            return None
+        raise
+
+
 def git(*args: str) -> str:
     return subprocess.run(
         ["git", *args], capture_output=True, text=True, cwd=REPO_ROOT
@@ -176,7 +190,48 @@ def main() -> int:
     normal = [c for c in changed if not c[0].startswith(WORKFLOW_PREFIX)]
     workflows = [c for c in changed if c[0].startswith(WORKFLOW_PREFIX)]
 
-    # 4) 上传 blob
+    # 4) workflow 文件**先**用 Contents API 推上去（每次一个 commit）
+    #
+    # 这一步**可能失败**：凭据没有 `workflow` scope 时 GitHub 返回 404。
+    # 主体提交此时还没做，不该因此让整个脚本「失败」——
+    # 但必须明确告诉用户还差什么、怎么补。
+    #
+    # **顺序很关键**：Contents API 每次提交一个 commit，远端 head 会往前走。
+    # 若先建主体 commit 再推 workflow，主体 commit 的树里 workflow 文件还是**旧的**，
+    # CI 会在那个自相矛盾的中间态上跑，校验脚本可能因此误报——
+    # 实际踩过一次：主体提交先落地、workflow 清理后落地，
+    # 中间那次 CI 红了，而最终状态完全正确。
+    # 先推 workflow，中间态就自洽了，两次 CI 都是绿的。
+    blocked: list[str] = []
+    for path, _mode, content in workflows:
+        if content is None:
+            api("DELETE", f"/contents/{path}", token, {
+                "message": msg, "sha": None, "branch": remote,
+            })
+            print(f"   已删除 {path}")
+            continue
+        current = api_optional("GET", f"/contents/{path}", token)
+        payload: dict = {
+            "message": f"chore: 更新 {path}",
+            "content": base64.b64encode(content).decode("ascii"),
+            "branch": remote,
+        }
+        if current:
+            # 已存在的文件必须带 sha（GitHub 用它做乐观锁）
+            payload["sha"] = current.get("sha")
+        try:
+            api("PUT", f"/contents/{path}", token, payload)
+            print(f"   已更新 {path}（Contents API）")
+        except SystemExit:
+            blocked.append(path)
+
+    # 5) 重新取远端 head —— 上面那几步已经把它往前推了
+    if remote_sha:
+        ref = api("GET", f"/git/refs/heads/{remote}", token)
+        remote_sha = ref["object"]["sha"]
+        remote_commit = api("GET", f"/git/commits/{remote_sha}", token)
+
+    # 6) 上传 blob
     tree_entries = []
     for idx, (path, mode, content) in enumerate(normal, 1):
         if content is None:
@@ -192,7 +247,7 @@ def main() -> int:
         if idx % 10 == 0:
             print(f"  已上传 {idx}/{len(normal)}")
 
-    # 5) 建 tree + commit + 改 ref
+    # 7) 建 tree + commit + 改 ref
     #
     # 注意：**只有 workflow 文件变动时，`normal` 是空的**，此时不能去建 tree——
     # GitHub 会拒绝空数组，报 422 "Invalid tree info"（报错完全指不到
@@ -215,31 +270,6 @@ def main() -> int:
         print(f"✅ 已推送 {remote} → {commit['sha'][:8]}")
     else:
         print("（仅 workflow 文件有改动，跳过 tree/commit —— 由 Contents API 直接提交）")
-
-    # 7) workflow 文件用 Contents API 补上（每次一个 commit）
-    #
-    # 这一步**可能失败**，而且失败是不可避免的：凭据没有 `workflow` scope 时
-    # GitHub 会返回 404。主体提交此时已经完成，不该因此让整个脚本「失败」——
-    # 但必须明确告诉用户还差什么、怎么补。
-    blocked: list[str] = []
-    for path, _mode, content in workflows:
-        if content is None:
-            api("DELETE", f"/contents/{path}", token, {
-                "message": msg, "sha": None, "branch": remote,
-            })
-            print(f"   已删除 {path}")
-            continue
-        current = api("GET", f"/contents/{path}", token)
-        try:
-            api("PUT", f"/contents/{path}", token, {
-                "message": f"chore: 更新 {path}",
-                "content": base64.b64encode(content).decode("ascii"),
-                "sha": current.get("sha"),
-                "branch": remote,
-            })
-            print(f"   已更新 {path}（Contents API）")
-        except SystemExit:
-            blocked.append(path)
 
     if blocked:
         print()

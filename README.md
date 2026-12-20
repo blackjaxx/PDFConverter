@@ -100,9 +100,11 @@ cd web && PDFCONV_DOCKERFILE=Dockerfile.slim docker compose up -d --build
 
 | 镜像 | 体积 | 覆盖能力 |
 |---|---|---|
-| `web/Dockerfile`（完整） | 约 1.9 GB | 27 种转换类型全支持 |
-| `web/Dockerfile.slim`（精简） | 约 800 MB | 少 LibreOffice 与 Chromium → 少 Office 互转与 HTML → PDF |
+| `web/Dockerfile`（完整） | **972 MB** | 27 种转换类型全支持 |
+| `web/Dockerfile.slim`（精简） | **323 MB** | 少 LibreOffice 与 Chromium → 少 Office 互转与 HTML → PDF |
 
+> 省下 **649 MB**（体积数字由 CI 实测，不是估的：`.github/workflows/ci.yml` 的
+> `Docker image sizes` job 会真的把两个镜像构建出来量大小）。
 > 精简镜像**不需要任何额外配置**：界面会自动隐藏用不到的类型
 > （缺工具的转换类型本来就不显示），少的就是 LibreOffice 与 Chromium 那两类。
 
