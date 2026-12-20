@@ -55,6 +55,50 @@ cd web && docker compose up -d --build
 
 Docker 映像檔已內建 Poppler / qpdf / Ghostscript / Tesseract / LibreOffice，開箱即用。專案頁面：<https://blackjaxx.github.io/PDFConverter/>
 
+<details>
+<summary><b>💡 鏡像體積：完整版 vs 精簡版</b></summary>
+
+完整鏡像把 LibreOffice 與 Chromium 都打進去，好覆蓋 Office 互轉與 HTML → PDF。只需要處理 PDF 的話，用精簡鏡像：
+
+```bash
+cd web && PDFCONV_DOCKERFILE=Dockerfile.slim docker compose up -d --build
+```
+
+| 鏡像 | 體積 | 覆蓋能力 |
+|---|---|---|
+| `web/Dockerfile` | 972 MB | 全部 27 種轉換類型 |
+| `web/Dockerfile.slim` | 323 MB | 少 Office 互轉與 HTML → PDF |
+
+省下 649 MB（體積數字由 CI 實測）。精簡鏡像不需要任何額外設定：介面會自動隱藏用不到的類型（缺工具的類型本來就不顯示）。
+
+</details>
+
+### Web 版 API
+
+FastAPI 自帶互動式文件，容器起來就能直接調：
+
+| 端點 | 內容 |
+|---|---|
+| `http://localhost:8000/docs` | Swagger UI，可直接試調每個介面 |
+| `http://localhost:8000/redoc` | ReDoc（更適合閱讀） |
+| `http://localhost:8000/openapi.json` | OpenAPI 規範（機器可讀，給其他工具用） |
+
+```bash
+# 匯出規範，看看有哪些介面
+curl -s http://localhost:8000/openapi.json | python3 -c "import json,sys; print(*json.load(sys.stdin)['paths'], sep='\n')"
+
+# 建一個轉換任務（multipart 表單）
+curl -X POST http://localhost:8000/api/jobs \
+  -F "files=@input.pdf" \
+  -F "type=pdfToPNG" \
+  -F 'params={"dpi": "150"}'
+
+# 查詢任務狀態與產物
+curl http://localhost:8000/api/jobs -H "X-Access-Token: <token>"
+```
+
+> ⚠️ **公開部署務必設定 PDFCONV_ACCESS_TOKEN，否則任何人都能呼叫你的轉換服務、消耗你的磁碟。**
+
 ## 兩種形態
 
 |  | 桌面版（SwiftUI） | Web 版（FastAPI + Docker） |
@@ -127,6 +171,26 @@ App Bundle 與 Docker 映像檔已隨附下列 CLI 工具，**無需額外安裝
 | **DeepSeek API Key** | AI 摘要 / 翻譯 / Markdown | 於「設定 → DeepSeek」中填寫 |
 
 > 💡 **Office 文件轉換採用智慧型降級**：優先呼叫 Microsoft Office → 其次 Apple iWork → 最後 LibreOffice。絕大多數使用者無需安裝 LibreOffice。
+
+## 效能數據
+
+競品普遍給效能數字，本專案此前是零 benchmark，沒辦法回答「一頁幾秒」「記憶體多少」。現在有可重現的基準測試：
+
+```bash
+Scripts/bench.sh          # 完整跑（10 頁 + 100 頁）
+```
+
+| 基準 | 10 頁 | 100 頁 | 峰值記憶體（10 / 100 頁） | 工具 |
+|---|---|---|---|---|
+| PDF → PNG | 2.38s | 22.62s | 69 / 80 MB | `pdftoppm` |
+| 壓縮（ebook 檔） | 0.28s | 2.05s | 34 / 77 MB | `gs` |
+| 線性化 | 0.03s | 0.04s | 5 / 6 MB | `qpdf` |
+| OCR 可搜尋 PDF | 15.30s | 未測¹ | 128 MB | `pdftoppm` + `tesseract` |
+
+> 環境：GitHub Actions macOS runner（macOS 24.6 / arm64 / 3 核）。耗時隨頁數近似線性（頁數 ×10，耗時 ×9.5）。
+> **OCR 是絕對瓶頸**：15.30s 裡光柵化只占 2.26s，逐頁 Tesseract 合計 13.04s。
+> ¹ OCR 預設只測 10 頁樣本：100 頁要跑兩分多鐘，不適合放進每次 CI。
+> 「壓縮比 100%」不是 bug：樣本是掃描件（每頁一張 JPEG），Ghostscript 無從再壓。每次 CI 都會跑一遍並把結果存成 artifact，數字變了能直接對比。
 
 ## 介面語言
 

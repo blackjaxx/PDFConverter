@@ -56,6 +56,50 @@ cd web && docker compose up -d --build
 
 La imagen de Docker ya incluye Poppler / qpdf / Ghostscript / Tesseract / LibreOffice, por lo que está lista para usar sin más. Página del proyecto: <https://blackjaxx.github.io/PDFConverter/>
 
+<details>
+<summary><b>💡 Tamaño de imagen: completa o slim</b></summary>
+
+La imagen completa incluye LibreOffice y Chromium, lo que cubre la conversión de Office y HTML → PDF. Si solo manejas PDF, usa la imagen slim:
+
+```bash
+cd web && PDFCONV_DOCKERFILE=Dockerfile.slim docker compose up -d --build
+```
+
+| Imagen | Tamaño | Cobertura |
+|---|---|---|
+| `web/Dockerfile` | 972 MB | Los 27 tipos de conversión |
+| `web/Dockerfile.slim` | 323 MB | Sin conversión de Office ni HTML → PDF |
+
+Ahorra **649 MB** (tamaño medido por CI, no estimado). La imagen slim no requiere ninguna configuración: los tipos cuya herramienta falta ya se ocultan en la interfaz.
+
+</details>
+
+### API de la versión Web
+
+FastAPI incluye documentación interactiva — disponible en cuanto arranca el contenedor:
+
+| Endpoint | Contenido |
+|---|---|
+| `http://localhost:8000/docs` | Swagger UI — cada endpoint se puede probar directamente |
+| `http://localhost:8000/redoc` | ReDoc (mejor para leer) |
+| `http://localhost:8000/openapi.json` | Especificación OpenAPI (legible por máquina, para otras herramientas) |
+
+```bash
+# Exportar la especificación y ver los endpoints
+curl -s http://localhost:8000/openapi.json | python3 -c "import json,sys; print(*json.load(sys.stdin)['paths'], sep='\n')"
+
+# Crear un trabajo de conversión (formulario multipart)
+curl -X POST http://localhost:8000/api/jobs \
+  -F "files=@input.pdf" \
+  -F "type=pdfToPNG" \
+  -F 'params={"dpi": "150"}'
+
+# Consultar el estado del trabajo y sus resultados
+curl http://localhost:8000/api/jobs -H "X-Access-Token: <token>"
+```
+
+> ⚠️ **Para despliegues públicos, define siempre `PDFCONV_ACCESS_TOKEN`** — si no, cualquiera puede llamar a tu servicio y agotar tu disco.
+
 ## Las dos formas
 
 |  | Aplicación de escritorio (SwiftUI) | Versión web (FastAPI + Docker) |
@@ -128,6 +172,26 @@ Las siguientes funciones **solo hacen falta cuando las utilizas**; la app las de
 | **Clave de API de DeepSeek** | Resumen / traducción / Markdown con AI | Se introduce en «Ajustes → DeepSeek» |
 
 > 💡 **La conversión de documentos de Office utiliza una degradación inteligente**: primero se intenta Microsoft Office, luego Apple iWork y por último LibreOffice. La gran mayoría de los usuarios no necesita instalar LibreOffice.
+
+## Rendimiento
+
+Los competidores dan cifras (Stirling-PDF destaca el consumo de memoria); este proyecto no tenía ningún benchmark, así que no había respuesta a «cuántos segundos por página» ni «cuánta memoria». Ahora hay un benchmark reproducible:
+
+```bash
+Scripts/bench.sh          # ejecución completa (10 páginas + 100 páginas)
+```
+
+| Benchmark | 10 páginas | 100 páginas | Memoria pico (10 / 100 páginas) | Herramienta |
+|---|---|---|---|---|
+| PDF → PNG | 2.38s | 22.62s | 69 / 80 MB | `pdftoppm` |
+| Compresión (perfil ebook) | 0.28s | 2.05s | 34 / 77 MB | `gs` |
+| Linealización | 0.03s | 0.04s | 5 / 6 MB | `qpdf` |
+| OCR PDF con texto buscable | 15.30s | sin medir¹ | 128 MB | `pdftoppm` + `tesseract` |
+
+> Entorno: runner macOS de GitHub Actions (macOS 24.6 / arm64 / 3 núcleos). El tiempo crece **casi linealmente** con las páginas (×10 páginas → ×9.5 tiempo).
+> **El OCR es el cuello de botella con diferencia**: de 15.30s, la rasterización son solo 2.26s y Tesseract página a página 13.04s.
+> ¹ El OCR se mide solo sobre la muestra de 10 páginas: 100 páginas tardan más de dos minutos, demasiado para cada ejecución de CI.
+> «100% de ratio de compresión» no es un error: la muestra es un escaneo (un JPEG por página), así que a Ghostscript no le queda nada que comprimir, solo reempaqueta. La CI repite la medición en cada run y guarda la tabla como artefacto, para seguir la evolución.
 
 ## Idioma de la interfaz
 

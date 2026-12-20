@@ -55,6 +55,50 @@ cd web && docker compose up -d --build
 
 Docker 이미지에는 Poppler / qpdf / Ghostscript / Tesseract / LibreOffice가 이미 들어 있어 바로 사용할 수 있습니다. 프로젝트 페이지: <https://blackjaxx.github.io/PDFConverter/>
 
+<details>
+<summary><b>💡 이미지 크기: 풀 버전 vs 슬림 버전</b></summary>
+
+풀 버전에는 LibreOffice와 Chromium이 모두 들어가 있어 Office 변환과 HTML → PDF를 지원합니다. PDF만 다룬다면 슬림 버전을 쓰세요:
+
+```bash
+cd web && PDFCONV_DOCKERFILE=Dockerfile.slim docker compose up -d --build
+```
+
+| 이미지 | 크기 | 지원 범위 |
+|---|---|---|
+| `web/Dockerfile` | 972 MB | 27가지 변환 타입 전부 |
+| `web/Dockerfile.slim` | 323 MB | Office 변환과 HTML → PDF 제외 |
+
+**649 MB**를 절약합니다(크기는 CI가 실제로 측정한 값). 슬림 버전은 별도 설정이 필요 없습니다 — 도구가 없는 변환 타입은 원래 UI에 보이지 않습니다.
+
+</details>
+
+### Web API
+
+FastAPI에 기본으로 포함된 대화형 문서는 컨테이너가 뜨는 즉시 쓸 수 있습니다:
+
+| 엔드포인트 | 내용 |
+|---|---|
+| `http://localhost:8000/docs` | Swagger UI — 모든 엔드포인트를 바로 호출해 볼 수 있음 |
+| `http://localhost:8000/redoc` | ReDoc(읽기에 적합) |
+| `http://localhost:8000/openapi.json` | OpenAPI 명세(기계 판독용, 다른 도구 연동) |
+
+```bash
+# 명세를 내보내어 엔드포인트 목록 확인
+curl -s http://localhost:8000/openapi.json | python3 -c "import json,sys; print(*json.load(sys.stdin)['paths'], sep='\n')"
+
+# 변환 작업 생성(multipart 폼)
+curl -X POST http://localhost:8000/api/jobs \
+  -F "files=@input.pdf" \
+  -F "type=pdfToPNG" \
+  -F 'params={"dpi": "150"}'
+
+# 작업 상태와 결과 조회
+curl http://localhost:8000/api/jobs -H "X-Access-Token: <token>"
+```
+
+> ⚠️ **공개 배포라면 반드시 `PDFCONV_ACCESS_TOKEN`을 설정하세요** — 설정하지 않으면 누구나 변환 서비스를 호출해 디스크를 소비할 수 있습니다.
+
 ## 두 가지 형태
 
 |  | 데스크톱 버전(SwiftUI) | Web 버전(FastAPI + Docker) |
@@ -127,6 +171,26 @@ App Bundle과 Docker 이미지에는 다음 CLI 도구가 함께 들어 있어 *
 | **DeepSeek API Key** | AI 요약 / 번역 / Markdown | “설정 → DeepSeek”에서 입력합니다 |
 
 > 💡 **Office 문서 변환은 스마트 폴백을 사용합니다**: Microsoft Office → Apple iWork → LibreOffice 순으로 우선 사용합니다. 대부분의 사용자는 LibreOffice를 설치할 필요가 없습니다.
+
+## 성능
+
+경쟁 제품들은 성능 수치를 제시합니다(Stirling-PDF는 메모리 사용량을 강조). 이 프로젝트에는 벤치마크가 전혀 없어서 '페이지당 몇 초', '메모리는 얼마' 물에 답할 수 없었습니다. 이제 재현 가능한 벤치마크가 있습니다:
+
+```bash
+Scripts/bench.sh          # 전체 실행(10페이지 + 100페이지)
+```
+
+| 벤치마크 | 10페이지 | 100페이지 | 최대 메모리(10 / 100페이지) | 도구 |
+|---|---|---|---|---|
+| PDF → PNG | 2.38s | 22.62s | 69 / 80 MB | `pdftoppm` |
+| 압축(ebook 프리셋) | 0.28s | 2.05s | 34 / 77 MB | `gs` |
+| 리니얼라이즈 | 0.03s | 0.04s | 5 / 6 MB | `qpdf` |
+| OCR 검색 가능 PDF | 15.30s | 미측정¹ | 128 MB | `pdftoppm` + `tesseract` |
+
+> 환경: GitHub Actions macOS 러너(macOS 24.6 / arm64 / 3코어). 처리 시간은 페이지 수에 거의 비례합니다(페이지 ×10 → 시간 ×9.5).
+> **OCR이 압도적인 병목**: 15.30초 중 래스터화는 2.26초, 페이지별 Tesseract가 13.04초를 차지합니다.
+> ¹ OCR은 10페이지 샘플만 측정합니다. 100페이지는 2분 넘게 걸려 매번 CI에 넣기엔 부담스럽습니다.
+> '압축률 100%'는 버그가 아닙니다. 샘플이 스캔 이미지(페이지당 JPEG 한 장)라 Ghostscript가 더 줄일 여지가 없고, 다시 포장했을 뿐입니다. CI가 매번 실행해 결과를 artifact로 남기므로 수치 추이를 비교할 수 있습니다.
 
 ## 인터페이스 언어
 
