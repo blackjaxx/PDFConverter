@@ -172,7 +172,7 @@ jobs:
       # 注意：**不**因为工具缺失而失败——缺工具就如实报告缺哪一项
       - name: Run benchmark
         run: |
-          Scripts/bench.sh --quick | tee bench.md
+          Scripts/bench.sh | tee bench.md
           echo
           echo "::group::基准结果"
           cat bench.md
