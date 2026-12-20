@@ -24,7 +24,7 @@ jobs:
       - name: Install Homebrew dependencies
         run: |
           # 只装真正要打进 DMG 的 CLI 工具。
-          # v0.6.3：此前这里还装 libreoffice —— 它是 cask（需 --cask），
+          # 此前这里还装 libreoffice —— 它是 cask（需 --cask），
           # 用 `brew install` 必然失败，而且本来也不进 DMG（体积 1.2GB），
           # 那一行还被 `|| true` 吞掉了，纯属噪音。
           brew install poppler qpdf ghostscript tesseract
@@ -32,7 +32,7 @@ jobs:
       - name: Run unit tests
         run: |
           cd Packages/PDFConverterCore
-          # v0.6.3 修复：此前是 `swift test 2>&1 | tail -50`，
+          # 修复：此前是 `swift test 2>&1 | tail -50`，
           # 在 pipefail 未开启时管道退出码取自 `tail` —— **单元测试失败也照样发版**。
           # 现在用 PIPESTATUS 取真实退出码。
           set -o pipefail
@@ -56,7 +56,7 @@ jobs:
       - name: Build app (Release, universal binary)
         run: |
           mkdir -p build
-          # v0.6.3：ARCHS="arm64 x86_64" 构建 universal binary，
+          # ARCHS="arm64 x86_64" 构建 universal binary，
           # 让 Intel Mac 用户也能直接下载使用（此前只有 arm64）。
           xcodebuild build \
             -project PDFConverter.xcodeproj \
@@ -138,7 +138,7 @@ jobs:
             echo "=== One or more tools FAILED verification ==="
             echo "=== Tool tree files: ==="
             find "$TOOLS_DIR" -type f | sort
-            # v0.6.3：此前这里只打印警告就继续，最后却无条件输出
+            # 此前这里只打印警告就继续，最后却无条件输出
             # "All tools verified OK."——工具坏了也照样发版。现在真正失败即中断。
             exit 1
           fi
