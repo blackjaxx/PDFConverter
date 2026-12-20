@@ -20,6 +20,19 @@ SWIFT_FILE = REPO_ROOT / "Packages/PDFConverterCore/Sources/PDFConverterCore/Mod
 PY_FILE = REPO_ROOT / "web/app/catalog.py"
 
 
+def declared_types() -> set[str]:
+    """以枚举自身为准。两个平台同时漏掉一种类型时，仅比较扩展名表无法发现。"""
+    text = SWIFT_FILE.read_text("utf-8")
+    enum = re.search(r"^public enum ConversionType\b[^{]*\{(.*?)^}", text, re.M | re.S)
+    if not enum:
+        sys.exit("未能定位 ConversionType 枚举")
+    # 只匹配枚举成员，排除下方 switch 使用的 case .name 分支。
+    cases = re.findall(r"^\s*case[ \t]+(\w+(?:[ \t]*,[ \t]*\w+)*)", enum[1], re.M)
+    if not cases:
+        sys.exit("ConversionType 枚举中未找到任何 case")
+    return {name.strip() for group in cases for name in group.split(",")}
+
+
 def parse_swift() -> dict[str, list[str]]:
     """从 Swift 的 acceptedExtensions switch 里解析出 type → extensions。"""
     text = SWIFT_FILE.read_text("utf-8")
@@ -42,6 +55,8 @@ def parse_swift() -> dict[str, list[str]]:
         names = [n.strip().lstrip(".") for n in case_line.split(",") if n.strip()]
         values = [e.strip().strip('"') for e in exts.split(",") if e.strip()]
         for name in names:
+            if name in result:
+                sys.exit(f"acceptedExtensions 重复定义：{name}")
             result[name] = values
     return result
 
@@ -62,7 +77,9 @@ def parse_python() -> dict[str, list[str]]:
             continue
         accept_match = re.search(r"accept=\[([^\]]*)\]", entry)
         if not accept_match:
-            continue
+            sys.exit(f"Web 类型缺少 accept：{key_match[1]}")
+        if key_match[1] in result:
+            sys.exit(f"Web 类型重复定义：{key_match[1]}")
         values = [e.strip().strip("\"'") for e in accept_match.group(1).split(",") if e.strip()]
         result[key_match.group(1)] = values
     return result
@@ -73,22 +90,23 @@ WEB_ONLY_TYPES = ["redactPDF"]
 
 
 def main() -> int:
+    declared = declared_types()
     swift = parse_swift()
     py = parse_python()
     only_web_allowed = set(WEB_ONLY_TYPES)
 
     errors: list[str] = []
 
-    only_swift = sorted(set(swift) - set(py) - only_web_allowed)
-    only_py = sorted(set(py) - set(swift) - only_web_allowed)
-    if only_swift:
-        errors.append(f"仅 Swift 端定义：{', '.join(only_swift)}")
-    if only_py:
-        errors.append(f"仅 Python 端定义：{', '.join(only_py)}")
+    for label, expected, actual in [
+        ("acceptedExtensions", declared, set(swift)),
+        ("Web TYPES", declared | only_web_allowed, set(py)),
+    ]:
+        if missing := sorted(expected - actual):
+            errors.append(f"{label} 缺少：{', '.join(missing)}")
+        if extra := sorted(actual - expected):
+            errors.append(f"{label} 多出：{', '.join(extra)}")
 
-    for key in sorted((set(swift) & set(py)) | only_web_allowed):
-        if key in only_web_allowed:
-            continue
+    for key in sorted(declared & set(swift) & set(py)):
         if sorted(swift[key]) != sorted(py[key]):
             errors.append(f"{key}：Swift={swift[key]} ≠ Python={py[key]}")
 
