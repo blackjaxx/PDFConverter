@@ -14,14 +14,14 @@ window.LANG_ES = {
     /* ── Hero ── */
     'hero.title1': 'Un convertidor PDF,',
     'hero.title2': 'dos formas de usarlo',
-    'hero.subtitle': 'Una app nativa de macOS (SwiftUI) y una versión web para el navegador comparten el mismo motor de conversión. 23 tipos de conversión cubren imágenes, texto, Office, HTML, OCR y procesamiento con AI.',
+    'hero.subtitle': 'Una app nativa de macOS (SwiftUI) y una versión web para el navegador comparten el mismo motor de conversión. 27 tipos de conversión cubren imágenes, texto, Office, HTML, OCR y procesamiento con AI.',
     'hero.meta': 'La versión de escritorio funciona totalmente sin conexión y no sube ningún archivo · La versión web se despliega con un solo comando de Docker, con todas las herramientas ya dentro de la imagen',
     'btn.download': '⬇ Descargar para macOS',
     'btn.docker': '🐳 Despliegue con Docker en un comando',
     'btn.star': '⭐ Dale una estrella en GitHub',
     'badge.mit': 'Licencia MIT',
     'badge.macos': 'macOS 13+',
-    'badge.types': '23 tipos de conversión',
+    'badge.types': '27 tipos de conversión',
     'badge.offline': 'Totalmente sin conexión',
     'badge.swift': 'Swift / SwiftUI',
     'badge.reference': 'Buena base para seguir desarrollando',
@@ -30,6 +30,7 @@ window.LANG_ES = {
     /* ── Qué puede hacer ── */
     'features.title': 'Qué puede hacer',
     'features.subtitle': 'Todas las conversiones pasan por motores enchufables: añadir un tipo nuevo solo exige escribir un motor y registrarlo, sin tocar el código existente.',
+    'docs.hint': 'Lista completa de los 27 tipos de conversión y notas de arquitectura:',
     'table.th1': 'Categoría',
     'table.th2': 'Tipos admitidos',
     'table.th3': 'Motor utilizado',
@@ -52,23 +53,23 @@ window.LANG_ES = {
     'table.r6.c2': 'Página web a PDF',
     'table.r6.c3': 'WebKit (WKWebView)',
     'table.r7.c1': 'Operaciones de página',
-    'table.r7.c2': 'Unir / dividir / girar',
+    'table.r7.c2': 'Unir / dividir / girar / eliminar / extraer / reordenar',
     'table.r7.c3': 'PDFKit + qpdf',
     'table.r8.c1': 'Optimización',
     'table.r8.c2': 'Compresión de PDF',
     'table.r8.c3': 'Ghostscript',
     'table.r9.c1': 'Edición',
-    'table.r9.c2': 'Añadir marca de agua',
+    'table.r9.c2': 'Añadir marca de agua / firma',
     'table.r9.c3': 'PDFKit',
     'table.r10.c1': 'Seguridad',
-    'table.r10.c2': 'Cifrar / descifrar',
+    'table.r10.c2': 'Cifrar / descifrar / censurar',
     'table.r10.c3': 'qpdf (256-bit AES)',
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'PDF con búsqueda',
     'table.r11.c3': 'Tesseract',
     'table.r12.c1': 'AI',
     'table.r12.c2': 'Resumen / traducción / Markdown',
-    'table.r12.c3': 'DeepSeek Chat API',
+    'table.r12.c3': 'Cualquier endpoint compatible con OpenAI (incluidos modelos locales)',
 
     /* ── Dos formas ── */
     'forms.title': 'Dos formas, un mismo motor',
@@ -128,10 +129,10 @@ window.LANG_ES = {
 
     /* ── Título del documento y tarjetas sociales ── */
     'meta.title': 'PDF Converter — un convertidor PDF, dos formas: escritorio + web',
-    'meta.description': 'App nativa de macOS (SwiftUI) más versión web (despliegue con Docker en un comando). PDF ⇄ imágenes / texto / Office / HTML / OCR / AI, 23 tipos de conversión, la versión de escritorio funciona totalmente sin conexión, licencia MIT.',
+    'meta.description': 'App nativa de macOS (SwiftUI) más versión web (despliegue con Docker en un comando). PDF ⇄ imágenes / texto / Office / HTML / OCR / AI, 27 tipos de conversión, la versión de escritorio funciona totalmente sin conexión, licencia MIT.',
     'meta.og_title': 'PDF Converter — un convertidor PDF, dos formas: escritorio + web',
-    'meta.og_desc': '23 tipos de conversión, la versión de escritorio funciona totalmente sin conexión. App macOS nativa más versión web con un comando de Docker. Licencia MIT.',
+    'meta.og_desc': '27 tipos de conversión, la versión de escritorio funciona totalmente sin conexión. App macOS nativa más versión web con un comando de Docker. Licencia MIT.',
     'meta.twitter_title': 'PDF Converter — un convertidor PDF, dos formas',
-    'meta.twitter_desc': '23 tipos de conversión, la versión de escritorio funciona totalmente sin conexión. App macOS nativa y versión web con Docker.'
+    'meta.twitter_desc': '27 tipos de conversión, la versión de escritorio funciona totalmente sin conexión. App macOS nativa y versión web con Docker.'
   }
 };

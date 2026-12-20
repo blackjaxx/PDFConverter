@@ -1,6 +1,11 @@
 services:
   pdfconvert:
-    build: .
+    build:
+      context: .
+      # 默认用完整镜像（含 LibreOffice 与 Chromium）。
+      # 想用精简镜像（体积小 1GB 上下，无 Office / HTML→PDF）：
+      #   PDFCONV_DOCKERFILE=Dockerfile.slim docker compose up -d --build
+      dockerfile: ${PDFCONV_DOCKERFILE:-Dockerfile}
     ports:
       - "8000:8000"
     volumes:

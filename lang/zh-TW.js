@@ -14,14 +14,14 @@ window.LANG_ZH_TW = {
     /* ── Hero ── */
     'hero.title1': '一個 PDF 轉換器',
     'hero.title2': '兩種形態',
-    'hero.subtitle': '原生 macOS 桌面版（SwiftUI）與瀏覽器 Web 版，共用同一套轉換引擎。23 種轉換類型涵蓋圖片、文字、Office、HTML、OCR 與 AI 處理。',
+    'hero.subtitle': '原生 macOS 桌面版（SwiftUI）與瀏覽器 Web 版，共用同一套轉換引擎。27 種轉換類型涵蓋圖片、文字、Office、HTML、OCR 與 AI 處理。',
     'hero.meta': '桌面版全程離線執行，不上傳任何檔案 · Web 版 Docker 一條指令部署，工具全部內建於映像檔',
     'btn.download': '⬇ 下載 macOS 版',
     'btn.docker': '🐳 Docker 一鍵部署',
     'btn.star': '⭐ Star on GitHub',
     'badge.mit': 'MIT 開源',
     'badge.macos': 'macOS 13+',
-    'badge.types': '23 種轉換類型',
+    'badge.types': '27 種轉換類型',
     'badge.offline': '完全離線',
     'badge.swift': 'Swift / SwiftUI',
     'badge.reference': '可作為二次開發參考',
@@ -30,6 +30,7 @@ window.LANG_ZH_TW = {
     /* ── 能做什麼 ── */
     'features.title': '能做什麼',
     'features.subtitle': '所有轉換皆由可插拔引擎實作，新增一種類型只需撰寫一個引擎並註冊，不需修改現有程式碼。',
+    'docs.hint': '完整的 27 種轉換類型清單與架構說明見：',
     'table.th1': '分類',
     'table.th2': '支援的類型',
     'table.th3': '使用的引擎',
@@ -52,23 +53,23 @@ window.LANG_ZH_TW = {
     'table.r6.c2': '網頁轉 PDF',
     'table.r6.c3': 'WebKit（WKWebView）',
     'table.r7.c1': '頁面操作',
-    'table.r7.c2': '合併 / 拆分 / 旋轉',
+    'table.r7.c2': '合併 / 拆分 / 旋轉 / 刪除 / 擷取 / 重新排列',
     'table.r7.c3': 'PDFKit + qpdf',
     'table.r8.c1': '最佳化',
     'table.r8.c2': 'PDF 壓縮',
     'table.r8.c3': 'Ghostscript',
     'table.r9.c1': '編輯',
-    'table.r9.c2': '新增浮水印',
+    'table.r9.c2': '新增浮水印 / 簽名',
     'table.r9.c3': 'PDFKit',
     'table.r10.c1': '安全',
-    'table.r10.c2': '加密 / 解密',
+    'table.r10.c2': '加密 / 解密 / 塗黑脫敏',
     'table.r10.c3': 'qpdf（256-bit AES）',
     'table.r11.c1': 'OCR',
     'table.r11.c2': '可搜尋 PDF',
     'table.r11.c3': 'Tesseract',
     'table.r12.c1': 'AI',
     'table.r12.c2': '摘要 / 翻譯 / Markdown',
-    'table.r12.c3': 'DeepSeek Chat API',
+    'table.r12.c3': '任意 OpenAI 相容端點（含本機模型）',
 
     /* ── 兩種形態 ── */
     'forms.title': '兩種形態，同一套引擎',
@@ -128,10 +129,10 @@ window.LANG_ZH_TW = {
 
     /* ── 頁面標題與社交卡片 ── */
     'meta.title': 'PDF Converter — 雙形態 PDF 轉換器 · 桌面版 + Web 版',
-    'meta.description': '原生 macOS 桌面版（SwiftUI）+ Web 版（Docker 一鍵部署）。PDF ⇄ 圖片 / 文字 / Office / HTML / OCR / AI，23 種轉換類型，桌面版完全離線，MIT 開源。',
+    'meta.description': '原生 macOS 桌面版（SwiftUI）+ Web 版（Docker 一鍵部署）。PDF ⇄ 圖片 / 文字 / Office / HTML / OCR / AI，27 種轉換類型，桌面版完全離線，MIT 開源。',
     'meta.og_title': 'PDF Converter — 雙形態 PDF 轉換器 · 桌面版 + Web 版',
-    'meta.og_desc': '23 種轉換類型，桌面版完全離線。原生 macOS 應用程式 + Docker 一鍵部署的 Web 版，MIT 開源。',
+    'meta.og_desc': '27 種轉換類型，桌面版完全離線。原生 macOS 應用程式 + Docker 一鍵部署的 Web 版，MIT 開源。',
     'meta.twitter_title': 'PDF Converter — 雙形態 PDF 轉換器',
-    'meta.twitter_desc': '23 種轉換類型，桌面版完全離線。原生 macOS 應用程式 + Docker Web 版。'
+    'meta.twitter_desc': '27 種轉換類型，桌面版完全離線。原生 macOS 應用程式 + Docker Web 版。'
   }
 };

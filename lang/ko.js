@@ -14,14 +14,14 @@ window.LANG_KO = {
     /* ── Hero ── */
     'hero.title1': 'PDF 변환기 하나,',
     'hero.title2': '두 가지 형태로',
-    'hero.subtitle': '네이티브 macOS 데스크톱 버전(SwiftUI)과 브라우저에서 동작하는 Web 버전이 동일한 변환 엔진을 공유합니다. 23가지 변환 타입이 이미지, 텍스트, Office, HTML, OCR, AI 처리를 지원합니다.',
+    'hero.subtitle': '네이티브 macOS 데스크톱 버전(SwiftUI)과 브라우저에서 동작하는 Web 버전이 동일한 변환 엔진을 공유합니다. 27가지 변환 타입이 이미지, 텍스트, Office, HTML, OCR, AI 처리를 지원합니다.',
     'hero.meta': '데스크톱 버전은 완전히 오프라인으로 동작하며 어떤 파일도 업로드하지 않습니다 · Web 버전은 Docker 명령 한 줄로 배포하며 모든 도구가 이미지에 내장되어 있습니다',
     'btn.download': '⬇ macOS 버전 다운로드',
     'btn.docker': '🐳 Docker 원클릭 배포',
     'btn.star': '⭐ GitHub에서 Star',
     'badge.mit': 'MIT 오픈소스',
     'badge.macos': 'macOS 13+',
-    'badge.types': '23가지 변환 타입',
+    'badge.types': '27가지 변환 타입',
     'badge.offline': '완전 오프라인',
     'badge.swift': 'Swift / SwiftUI',
     'badge.reference': '2차 개발 참고용',
@@ -30,6 +30,7 @@ window.LANG_KO = {
     /* ── 무엇을 할 수 있나 ── */
     'features.title': '무엇을 할 수 있나',
     'features.subtitle': '모든 변환은 교체 가능한 엔진으로 구현되어 있습니다. 새 타입을 추가하려면 엔진을 하나 작성해 등록하면 되고, 기존 코드는 손댈 필요가 없습니다.',
+    'docs.hint': '27가지 변환 타입의 전체 목록과 아키텍처 설명:',
     'table.th1': '분류',
     'table.th2': '지원 타입',
     'table.th3': '사용 엔진',
@@ -52,23 +53,23 @@ window.LANG_KO = {
     'table.r6.c2': '웹 페이지에서 PDF로 변환',
     'table.r6.c3': 'WebKit(WKWebView)',
     'table.r7.c1': '페이지 작업',
-    'table.r7.c2': '병합 / 분할 / 회전',
+    'table.r7.c2': '병합 / 분할 / 회전 / 삭제 / 추출 / 순서 변경',
     'table.r7.c3': 'PDFKit + qpdf',
     'table.r8.c1': '최적화',
     'table.r8.c2': 'PDF 압축',
     'table.r8.c3': 'Ghostscript',
     'table.r9.c1': '편집',
-    'table.r9.c2': '워터마크 추가',
+    'table.r9.c2': '워터마크 추가 / 서명',
     'table.r9.c3': 'PDFKit',
     'table.r10.c1': '보안',
-    'table.r10.c2': '암호화 / 복호화',
+    'table.r10.c2': '암호화 / 복호화 / 삭제 처리',
     'table.r10.c3': 'qpdf(256-bit AES)',
     'table.r11.c1': 'OCR',
     'table.r11.c2': '검색 가능한 PDF',
     'table.r11.c3': 'Tesseract',
     'table.r12.c1': 'AI',
     'table.r12.c2': '요약 / 번역 / Markdown',
-    'table.r12.c3': 'DeepSeek Chat API',
+    'table.r12.c3': '모든 OpenAI 호환 엔드포인트(로컬 모델 포함)',
 
     /* ── 두 가지 형태 ── */
     'forms.title': '두 가지 형태, 하나의 엔진',
@@ -128,10 +129,10 @@ window.LANG_KO = {
 
     /* ── 문서 제목과 소셜 카드 ── */
     'meta.title': 'PDF Converter — 두 가지 형태의 PDF 변환기 · 데스크톱 + Web',
-    'meta.description': '네이티브 macOS 데스크톱 버전(SwiftUI) + Web 버전(Docker 원클릭 배포). PDF ⇄ 이미지 / 텍스트 / Office / HTML / OCR / AI, 23가지 변환 타입, 데스크톱 버전은 완전 오프라인, MIT 오픈소스.',
+    'meta.description': '네이티브 macOS 데스크톱 버전(SwiftUI) + Web 버전(Docker 원클릭 배포). PDF ⇄ 이미지 / 텍스트 / Office / HTML / OCR / AI, 27가지 변환 타입, 데스크톱 버전은 완전 오프라인, MIT 오픈소스.',
     'meta.og_title': 'PDF Converter — 두 가지 형태의 PDF 변환기 · 데스크톱 + Web',
-    'meta.og_desc': '23가지 변환 타입, 데스크톱 버전은 완전 오프라인. 네이티브 macOS 앱 + Docker 원클릭 Web 버전. MIT 오픈소스.',
+    'meta.og_desc': '27가지 변환 타입, 데스크톱 버전은 완전 오프라인. 네이티브 macOS 앱 + Docker 원클릭 Web 버전. MIT 오픈소스.',
     'meta.twitter_title': 'PDF Converter — 두 가지 형태의 PDF 변환기',
-    'meta.twitter_desc': '23가지 변환 타입, 데스크톱 버전은 완전 오프라인. 네이티브 macOS 앱과 Docker Web 버전.'
+    'meta.twitter_desc': '27가지 변환 타입, 데스크톱 버전은 완전 오프라인. 네이티브 macOS 앱과 Docker Web 버전.'
   }
 };

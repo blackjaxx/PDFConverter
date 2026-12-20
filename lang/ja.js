@@ -14,14 +14,14 @@ window.LANG_JA = {
     /* ── Hero ── */
     'hero.title1': 'PDF 変換器ひとつ、',
     'hero.title2': '2つの形態で提供',
-    'hero.subtitle': 'ネイティブ macOS デスクトップ版（SwiftUI）とブラウザで動く Web 版が、同じ変換エンジンを共有します。23 種類の変換が画像・テキスト・Office・HTML・OCR・AI 処理に対応します。',
+    'hero.subtitle': 'ネイティブ macOS デスクトップ版（SwiftUI）とブラウザで動く Web 版が、同じ変換エンジンを共有します。27 種類の変換が画像・テキスト・Office・HTML・OCR・AI 処理に対応します。',
     'hero.meta': 'デスクトップ版は完全オフラインで動作し、ファイルを一切アップロードしません · Web 版は Docker コマンド 1 行でデプロイ、ツールはすべてイメージに同梱',
     'btn.download': '⬇ macOS 版をダウンロード',
     'btn.docker': '🐳 Docker でワンコマンドデプロイ',
     'btn.star': '⭐ GitHub で Star する',
     'badge.mit': 'MIT ライセンス',
     'badge.macos': 'macOS 13+',
-    'badge.types': '23 種類の変換',
+    'badge.types': '27 種類の変換',
     'badge.offline': '完全オフライン',
     'badge.swift': 'Swift / SwiftUI',
     'badge.reference': '二次開発の参考にちょうどいい',
@@ -30,6 +30,7 @@ window.LANG_JA = {
     /* ── できること ── */
     'features.title': 'できること',
     'features.subtitle': 'すべての変換は差し替え可能なエンジンで実装しています。新しい変換タイプを追加するのはエンジンを 1 つ書いて登録するだけです。既存のコードは変更不要です。',
+    'docs.hint': '27 種類の変換タイプの一覧とアーキテクチャの解説：',
     'table.th1': 'カテゴリ',
     'table.th2': '対応タイプ',
     'table.th3': '使用するエンジン',
@@ -52,23 +53,23 @@ window.LANG_JA = {
     'table.r6.c2': 'Web ページを PDF 化',
     'table.r6.c3': 'WebKit（WKWebView）',
     'table.r7.c1': 'ページ操作',
-    'table.r7.c2': '結合 / 分割 / 回転',
+    'table.r7.c2': '結合 / 分割 / 回転 / 削除 / 抽出 / 並べ替え',
     'table.r7.c3': 'PDFKit + qpdf',
     'table.r8.c1': '最適化',
     'table.r8.c2': 'PDF 圧縮',
     'table.r8.c3': 'Ghostscript',
     'table.r9.c1': '編集',
-    'table.r9.c2': '透かしを追加',
+    'table.r9.c2': '透かしを追加 / 署名',
     'table.r9.c3': 'PDFKit',
     'table.r10.c1': 'セキュリティ',
-    'table.r10.c2': '暗号化 / 復号',
+    'table.r10.c2': '暗号化 / 復号 / 塗りつぶし',
     'table.r10.c3': 'qpdf（256-bit AES）',
     'table.r11.c1': 'OCR',
     'table.r11.c2': '検索可能な PDF',
     'table.r11.c3': 'Tesseract',
     'table.r12.c1': 'AI',
     'table.r12.c2': '要約 / 翻訳 / Markdown',
-    'table.r12.c3': 'DeepSeek Chat API',
+    'table.r12.c3': '任意の OpenAI 互換エンドポイント（ローカルモデルを含む）',
 
     /* ── 2つの形態 ── */
     'forms.title': '2つの形態、1つのエンジン',
@@ -128,10 +129,10 @@ window.LANG_JA = {
 
     /* ── ページタイトルとソーシャルカード ── */
     'meta.title': 'PDF Converter — 2つの形態の PDF 変換器 · デスクトップ版 + Web 版',
-    'meta.description': 'ネイティブ macOS デスクトップ版（SwiftUI）+ Web 版（Docker でワンコマンドデプロイ）。PDF ⇄ 画像 / テキスト / Office / HTML / OCR / AI、23 種類の変換、デスクトップ版は完全オフライン、MIT ライセンス。',
+    'meta.description': 'ネイティブ macOS デスクトップ版（SwiftUI）+ Web 版（Docker でワンコマンドデプロイ）。PDF ⇄ 画像 / テキスト / Office / HTML / OCR / AI、27 種類の変換、デスクトップ版は完全オフライン、MIT ライセンス。',
     'meta.og_title': 'PDF Converter — 2つの形態の PDF 変換器 · デスクトップ版 + Web 版',
-    'meta.og_desc': '23 種類の変換、デスクトップ版は完全オフライン。ネイティブ macOS アプリ + Docker でワンコマンドの Web 版。MIT ライセンス。',
+    'meta.og_desc': '27 種類の変換、デスクトップ版は完全オフライン。ネイティブ macOS アプリ + Docker でワンコマンドの Web 版。MIT ライセンス。',
     'meta.twitter_title': 'PDF Converter — 2つの形態の PDF 変換器',
-    'meta.twitter_desc': '23 種類の変換、デスクトップ版は完全オフライン。ネイティブ macOS アプリと Docker 版の Web アプリ。'
+    'meta.twitter_desc': '27 種類の変換、デスクトップ版は完全オフライン。ネイティブ macOS アプリと Docker 版の Web アプリ。'
   }
 };

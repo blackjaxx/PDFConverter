@@ -154,6 +154,15 @@ Web 版本身就是**可安装的 PWA**——安卓 Chrome 访问后会提示「
 
 ## API 一览
 
+> 📖 **交互式文档**：FastAPI 自带，容器起来就能直接试调——
+> `/docs`（Swagger UI，可视化调接口）、`/redoc`（更适合阅读）、
+> `/openapi.json`（OpenAPI 规范，机器可读，给别的工具用）。
+> 导出规范看看有哪些接口：
+> ```bash
+> curl -s http://localhost:8000/openapi.json \
+>   | python3 -c "import json,sys; print(*json.load(sys.stdin)['paths'], sep='\n')"
+> ```
+
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/types` | 转换类型目录（含可用性与参数描述符） |

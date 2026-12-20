@@ -102,12 +102,16 @@ NUMBER_KEYS = {
 # 不做中文残留检查的语言包（简繁中文本就同源）
 CJK_EXEMPT_CODES = {"zh-CN", "zh-TW"}
 
-# lang/index.js 里 LANGS 清单的一行：{ code: 'zh-CN', name: '简体中文', file: 'lang/zh-CN.js', global: 'LANG_ZH_CN' }
+# lang/index.js 里 LANGS 清单的一行：
+# { code: 'zh-CN', name: '简体中文', file: 'lang/zh-CN.js', global: 'LANG_ZH_CN',
+#   readme: { file: 'README.md', matrix: '功能矩阵' } }
+# readme 是可选项（用于把门面页的文档链接指向各语言自己的 README）
 INDEX_ENTRY_RE = re.compile(
     r"\{\s*code\s*:\s*'(?P<code>[^']*)'\s*,"
     r"\s*name\s*:\s*'(?P<name>[^']*)'\s*,"
     r"\s*file\s*:\s*'(?P<file>[^']*)'\s*,"
-    r"\s*global\s*:\s*'(?P<global>[^']*)'\s*\}"
+    r"\s*global\s*:\s*'(?P<global>[^']*)'"
+    r"(?:\s*,\s*readme\s*:\s*\{[^}]*\})?\s*\}"
 )
 # 兜底：只要 code
 INDEX_CODE_RE = re.compile(r"\bcode\s*:\s*'(?P<code>[^']*)'")

@@ -14,14 +14,14 @@ window.LANG_FR = {
     /* ── Hero ── */
     'hero.title1': 'Un convertisseur PDF,',
     'hero.title2': 'deux façons de s’en servir',
-    'hero.subtitle': 'Une application macOS native (SwiftUI) et une version web pour le navigateur partagent le même moteur de conversion. 23 types de conversion couvrent les images, le texte, les documents Office, le HTML, l’OCR et le traitement par AI.',
+    'hero.subtitle': 'Une application macOS native (SwiftUI) et une version web pour le navigateur partagent le même moteur de conversion. 27 types de conversion couvrent les images, le texte, les documents Office, le HTML, l’OCR et le traitement par AI.',
     'hero.meta': 'La version desktop fonctionne entièrement hors ligne et n’envoie aucun fichier · La version web se déploie en une commande Docker, tous les outils sont intégrés à l’image',
     'btn.download': '⬇ Télécharger pour macOS',
     'btn.docker': '🐳 Déploiement Docker en une commande',
     'btn.star': '⭐ Mettre une étoile sur GitHub',
     'badge.mit': 'Licence MIT',
     'badge.macos': 'macOS 13+',
-    'badge.types': '23 types de conversion',
+    'badge.types': '27 types de conversion',
     'badge.offline': '100 % hors ligne',
     'badge.swift': 'Swift / SwiftUI',
     'badge.reference': 'Une bonne base pour vos propres projets',
@@ -30,6 +30,7 @@ window.LANG_FR = {
     /* ── Ce qu’il sait faire ── */
     'features.title': 'Ce qu’il sait faire',
     'features.subtitle': 'Chaque conversion passe par un moteur interchangeable : ajouter un nouveau type ne demande qu’un moteur à écrire et à enregistrer, sans toucher au code existant.',
+    'docs.hint': 'Liste complète des 27 types de conversion et notes d’architecture :',
     'table.th1': 'Catégorie',
     'table.th2': 'Types pris en charge',
     'table.th3': 'Moteur utilisé',
@@ -52,23 +53,23 @@ window.LANG_FR = {
     'table.r6.c2': 'Page web en PDF',
     'table.r6.c3': 'WebKit (WKWebView)',
     'table.r7.c1': 'Opérations sur les pages',
-    'table.r7.c2': 'Fusion / division / rotation',
+    'table.r7.c2': 'Fusion / division / rotation / suppression / extraction / réorganisation',
     'table.r7.c3': 'PDFKit + qpdf',
     'table.r8.c1': 'Optimisation',
     'table.r8.c2': 'Compression PDF',
     'table.r8.c3': 'Ghostscript',
     'table.r9.c1': 'Édition',
-    'table.r9.c2': 'Ajout d’un filigrane',
+    'table.r9.c2': 'Ajout d’un filigrane / signature',
     'table.r9.c3': 'PDFKit',
     'table.r10.c1': 'Sécurité',
-    'table.r10.c2': 'Chiffrement / déchiffrement',
+    'table.r10.c2': 'Chiffrement / déchiffrement / occultation',
     'table.r10.c3': 'qpdf (256-bit AES)',
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'PDF interrogeable',
     'table.r11.c3': 'Tesseract',
     'table.r12.c1': 'AI',
     'table.r12.c2': 'Résumé / traduction / Markdown',
-    'table.r12.c3': 'DeepSeek Chat API',
+    'table.r12.c3': 'Tout point de terminaison compatible OpenAI (y compris modèles locaux)',
 
     /* ── Deux formes ── */
     'forms.title': 'Deux formes, un seul moteur',
@@ -128,10 +129,10 @@ window.LANG_FR = {
 
     /* ── Titre du document et cartes sociales ── */
     'meta.title': 'PDF Converter — un convertisseur PDF, deux formes : desktop + web',
-    'meta.description': 'Application macOS native (SwiftUI) et version web (déploiement Docker en une commande). PDF ⇄ images / texte / Office / HTML / OCR / AI, 23 types de conversion, la version desktop fonctionne entièrement hors ligne, licence MIT.',
+    'meta.description': 'Application macOS native (SwiftUI) et version web (déploiement Docker en une commande). PDF ⇄ images / texte / Office / HTML / OCR / AI, 27 types de conversion, la version desktop fonctionne entièrement hors ligne, licence MIT.',
     'meta.og_title': 'PDF Converter — un convertisseur PDF, deux formes : desktop + web',
-    'meta.og_desc': '23 types de conversion, la version desktop fonctionne entièrement hors ligne. Application macOS native et version web déployable en une commande Docker. Licence MIT.',
+    'meta.og_desc': '27 types de conversion, la version desktop fonctionne entièrement hors ligne. Application macOS native et version web déployable en une commande Docker. Licence MIT.',
     'meta.twitter_title': 'PDF Converter — un convertisseur PDF, deux formes',
-    'meta.twitter_desc': '23 types de conversion, la version desktop fonctionne entièrement hors ligne. App macOS native et version web sous Docker.'
+    'meta.twitter_desc': '27 types de conversion, la version desktop fonctionne entièrement hors ligne. App macOS native et version web sous Docker.'
   }
 };

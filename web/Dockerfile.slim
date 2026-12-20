@@ -1,0 +1,51 @@
+# PDF Converter Web —— 精简镜像（只保留 PDF 原生能力）
+#
+# 与 Dockerfile（full）的差别，就两处：
+#   - **不装 LibreOffice** → 少了「Office ↔ PDF」这 5 种转换
+#     （Word/Excel/PPT → PDF、PDF → Word/Excel）
+#   - **不装 Playwright + Chromium** → 少了「HTML → PDF」
+#     （Chromium 二进制约 400MB，比 LibreOffice 还贵）
+#
+# 换来的是镜像小 1GB 上下，适合「个人自建、只处理 PDF」的场景。
+# 体积对比见 README「Docker 镜像体积」一节。
+#
+# 界面**不需要**额外配置：缺工具的转换类型本来就不会显示
+# （见 web/app/catalog.py 的 type_brief 与前端 index.html 的过滤逻辑），
+# 所以 slim 镜像里 Office 与 HTML→PDF 会自动从界面消失。
+#
+# 构建：
+#   docker build -f web/Dockerfile.slim -t pdfconverter:slim .
+FROM python:3.12-slim
+
+# 转换引擎依赖：Poppler / qpdf / Ghostscript / Tesseract(含中文)
+# 注意：**不含** libreoffice-* —— 那是 full 镜像的事
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        poppler-utils \
+        qpdf \
+        ghostscript \
+        tesseract-ocr \
+        tesseract-ocr-chi-sim \
+        tesseract-ocr-eng \
+        fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements.txt .
+# 从**同一份** requirements.txt 里剔掉 playwright —— 单一依赖来源，
+# 避免两份清单各改各的、慢慢漂移。
+#
+# 不装 playwright 是刻意的：只装 Python 包而没有 Chromium 二进制的话，
+# `import playwright` 会成功，界面误以为「HTML → PDF」可用，点击却失败。
+# 干脆不装 → 探测不到 → 类型自动隐藏。
+RUN grep -v '^playwright' requirements.txt > /tmp/requirements-slim.txt \
+    && pip install --no-cache-dir -r /tmp/requirements-slim.txt \
+    && rm /tmp/requirements-slim.txt
+
+COPY app ./app
+COPY static ./static
+
+ENV PDFCONV_DATA_DIR=/data
+VOLUME /data
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

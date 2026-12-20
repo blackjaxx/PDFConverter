@@ -14,14 +14,14 @@ window.LANG_EN = {
     /* ── Hero ── */
     'hero.title1': 'One PDF converter,',
     'hero.title2': 'two ways to run it',
-    'hero.subtitle': 'A native macOS desktop app (SwiftUI) and a browser-based web app share one and the same conversion engine. 23 conversion types cover images, text, Office documents, HTML, OCR and AI processing.',
+    'hero.subtitle': 'A native macOS desktop app (SwiftUI) and a browser-based web app share one and the same conversion engine. 27 conversion types cover images, text, Office documents, HTML, OCR and AI processing.',
     'hero.meta': 'The desktop app runs fully offline and never uploads a file · The web app deploys with a single Docker command, every tool baked into the image',
     'btn.download': '⬇ Download for macOS',
     'btn.docker': '🐳 One-command Docker deploy',
     'btn.star': '⭐ Star on GitHub',
     'badge.mit': 'MIT licensed',
     'badge.macos': 'macOS 13+',
-    'badge.types': '23 conversion types',
+    'badge.types': '27 conversion types',
     'badge.offline': 'Fully offline',
     'badge.swift': 'Swift / SwiftUI',
     'badge.reference': 'A solid base for your own build',
@@ -30,6 +30,7 @@ window.LANG_EN = {
     /* ── What it can do ── */
     'features.title': 'What it can do',
     'features.subtitle': 'Every conversion runs through a pluggable engine: adding a new type means writing one engine and registering it — no existing code has to change.',
+    'docs.hint': 'The full list of 27 conversion types and the architecture notes:',
     'table.th1': 'Category',
     'table.th2': 'Supported types',
     'table.th3': 'Engine used',
@@ -52,23 +53,23 @@ window.LANG_EN = {
     'table.r6.c2': 'Web page to PDF',
     'table.r6.c3': 'WebKit (WKWebView)',
     'table.r7.c1': 'Page operations',
-    'table.r7.c2': 'Merge / split / rotate',
+    'table.r7.c2': 'Merge / split / rotate / delete / extract / reorder',
     'table.r7.c3': 'PDFKit + qpdf',
     'table.r8.c1': 'Optimisation',
     'table.r8.c2': 'PDF compression',
     'table.r8.c3': 'Ghostscript',
     'table.r9.c1': 'Editing',
-    'table.r9.c2': 'Add a watermark',
+    'table.r9.c2': 'Add a watermark / signature',
     'table.r9.c3': 'PDFKit',
     'table.r10.c1': 'Security',
-    'table.r10.c2': 'Encrypt / decrypt',
+    'table.r10.c2': 'Encrypt / decrypt / redact',
     'table.r10.c3': 'qpdf (256-bit AES)',
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'Searchable PDF',
     'table.r11.c3': 'Tesseract',
     'table.r12.c1': 'AI',
     'table.r12.c2': 'Summary / translation / Markdown',
-    'table.r12.c3': 'DeepSeek Chat API',
+    'table.r12.c3': 'Any OpenAI-compatible endpoint (incl. local models)',
 
     /* ── Two builds ── */
     'forms.title': 'Two builds, one engine',
@@ -128,10 +129,10 @@ window.LANG_EN = {
 
     /* ── Document title and social cards ── */
     'meta.title': 'PDF Converter — one PDF converter, two builds: desktop + web',
-    'meta.description': 'A native macOS desktop app (SwiftUI) plus a web app (one-command Docker deploy). PDF ⇄ images / text / Office / HTML / OCR / AI, 23 conversion types, the desktop app works fully offline, MIT licensed.',
+    'meta.description': 'A native macOS desktop app (SwiftUI) plus a web app (one-command Docker deploy). PDF ⇄ images / text / Office / HTML / OCR / AI, 27 conversion types, the desktop app works fully offline, MIT licensed.',
     'meta.og_title': 'PDF Converter — one PDF converter, two builds: desktop + web',
-    'meta.og_desc': '23 conversion types, the desktop app works fully offline. A native macOS app plus a web app you deploy with a single Docker command. MIT licensed.',
+    'meta.og_desc': '27 conversion types, the desktop app works fully offline. A native macOS app plus a web app you deploy with a single Docker command. MIT licensed.',
     'meta.twitter_title': 'PDF Converter — one PDF converter, two builds',
-    'meta.twitter_desc': '23 conversion types, the desktop app works fully offline. A native macOS app and a Docker-powered web app.'
+    'meta.twitter_desc': '27 conversion types, the desktop app works fully offline. A native macOS app and a Docker-powered web app.'
   }
 };

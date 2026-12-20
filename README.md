@@ -88,6 +88,54 @@ cd web && docker compose up -d --build
 
 Docker 镜像已内置 Poppler / qpdf / Ghostscript / Tesseract / LibreOffice，开箱即用。项目主页：<https://blackjaxx.github.io/PDFConverter/>
 
+<details>
+<summary><b>🧩 镜像体积：完整版 vs 精简版</b></summary>
+
+完整镜像把 **LibreOffice**（约 1GB）和 **Chromium**（约 400MB）都打进去，
+好覆盖 Office 互转与 HTML → PDF。只需要处理 PDF 的话，用精简镜像：
+
+```bash
+cd web && PDFCONV_DOCKERFILE=Dockerfile.slim docker compose up -d --build
+```
+
+| 镜像 | 体积 | 覆盖能力 |
+|---|---|---|
+| `web/Dockerfile`（完整） | 约 1.9 GB | 27 种转换类型全支持 |
+| `web/Dockerfile.slim`（精简） | 约 800 MB | 少 LibreOffice 与 Chromium → 少 Office 互转与 HTML → PDF |
+
+> 精简镜像**不需要任何额外配置**：界面会自动隐藏用不到的类型
+> （缺工具的转换类型本来就不显示），少的就是 LibreOffice 与 Chromium 那两类。
+
+</details>
+
+### Web 版 API
+
+FastAPI 自带交互式文档，容器起来就能直接调：
+
+| 端点 | 内容 |
+|---|---|
+| `http://localhost:8000/docs` | Swagger UI，可直接试调每个接口 |
+| `http://localhost:8000/redoc` | ReDoc（更适合阅读） |
+| `http://localhost:8000/openapi.json` | OpenAPI 规范（机器可读，给其他工具用） |
+
+```bash
+# 导出规范，看看有哪些接口
+curl -s http://localhost:8000/openapi.json | python3 -c "import json,sys; print(*json.load(sys.stdin)['paths'], sep='\n')"
+
+# 建一个转换任务（multipart 表单）
+curl -X POST http://localhost:8000/api/jobs \
+  -F "files=@input.pdf" \
+  -F "type=pdfToPNG" \
+  -F 'params={"dpi": "150"}'
+
+# 查询任务状态与产物
+curl http://localhost:8000/api/jobs -H "X-Access-Token: <令牌>"
+```
+
+> ⚠️ **公开部署务必设置 `PDFCONV_ACCESS_TOKEN`**（见下方环境变量表），
+> 否则任何人都能调用你的转换服务、消耗你的磁盘。
+> 需要 OpenAPI 规范里带鉴权说明的话，`/docs` 页面右上角可以直接看到。
+
 ## 两种形态
 
 |  | 桌面版（SwiftUI） | Web 版（FastAPI + Docker） |
@@ -192,6 +240,34 @@ App Bundle 与 Docker 镜像已捆绑以下 CLI 工具，**无需额外安装**�
 | **API Key** | AI 摘要 / 翻译 / Markdown | 在「设置 → AI 服务商」中填写（本地模型不需要） |
 
 > 💡 **Office 文档转换采用智能降级**：优先调用 Microsoft Office → 其次 Apple iWork → 最后 LibreOffice。绝大多数用户无需安装 LibreOffice。
+
+## 性能数据
+
+竞品普遍给性能数字（Stirling-PDF 明确强调内存占用），本项目此前是零 benchmark，
+没法回答「一页几秒」「内存多少」。现在有可复现的基准测试：
+
+```bash
+Scripts/bench.sh          # 完整跑（10 页 + 100 页）
+```
+
+样本是**确定性生成**的扫描件（每页一张 150 DPI 位图、**没有文本层**）——
+文本型 PDF 本来就不需要 OCR，而且会把整个字体嵌进文件让压缩比失真。
+测的也是**产品真实用到的那批工具**，不是随便找个替代品：
+
+| 基准 | 10 页耗时 | 峰值内存 | 产物 | 工具 |
+|---|---|---|---|---|
+| PDF → PNG | 2.28s | 75 MB | 7.84 MB | `pdftoppm` |
+| 压缩（ebook 档） | 0.24s | 46 MB | 1.72 MB | `gs` |
+| 线性化 | 0.03s | 6 MB | 1.72 MB | `qpdf` |
+| OCR 可搜索 PDF | 16.92s | 128 MB | 7.89 MB | `pdftoppm` + `tesseract` |
+
+> 环境：GitHub Actions macOS runner（macOS 24.6 / arm64 / 3 核）。
+> **OCR 是绝对瓶颈**：16.92s 里光栅化只占 2.22s，逐页 Tesseract 合计 14.70s，最慢单页 1.91s。
+> 页数一多，耗时就跟着线性增长。
+> 「压缩比 100%」不是 bug：样本是扫描件（每页一张 JPEG），Ghostscript 无从再压，
+> 只是重新封装了一遍。
+
+每次 CI 都会跑一遍并把结果存成 artifact（`benchmark`），数字变了能直接对比。
 
 ## 系统要求
 

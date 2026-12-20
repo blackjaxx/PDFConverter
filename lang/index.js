@@ -20,17 +20,17 @@
 
   /* ── 语言清单（与 mac-model-fit 完全一致的 11 种）───────────── */
   var LANGS = [
-    { code: 'zh-CN', name: '简体中文',   file: 'lang/zh-CN.js', global: 'LANG_ZH_CN' },
-    { code: 'zh-TW', name: '繁體中文',   file: 'lang/zh-TW.js', global: 'LANG_ZH_TW' },
-    { code: 'en',    name: 'English',    file: 'lang/en.js',    global: 'LANG_EN' },
-    { code: 'ja',    name: '日本語',      file: 'lang/ja.js',    global: 'LANG_JA' },
-    { code: 'ko',    name: '한국어',      file: 'lang/ko.js',    global: 'LANG_KO' },
-    { code: 'ru',    name: 'Русский',     file: 'lang/ru.js',    global: 'LANG_RU' },
-    { code: 'fr',    name: 'Français',   file: 'lang/fr.js',    global: 'LANG_FR' },
-    { code: 'es',    name: 'Español',    file: 'lang/es.js',    global: 'LANG_ES' },
-    { code: 'de',    name: 'Deutsch',    file: 'lang/de.js',    global: 'LANG_DE' },
-    { code: 'pt-BR', name: 'Português',  file: 'lang/pt-BR.js', global: 'LANG_PT_BR' },
-    { code: 'it',    name: 'Italiano',   file: 'lang/it.js',    global: 'LANG_IT' }
+    { code: 'zh-CN', name: '简体中文',   file: 'lang/zh-CN.js', global: 'LANG_ZH_CN', readme: { file: 'README.md', matrix: '功能矩阵' } },
+    { code: 'zh-TW', name: '繁體中文',   file: 'lang/zh-TW.js', global: 'LANG_ZH_TW', readme: { file: 'README.zh-TW.md', matrix: '功能矩陣' } },
+    { code: 'en',    name: 'English',    file: 'lang/en.js',    global: 'LANG_EN', readme: { file: 'README.en.md', matrix: 'feature-matrix' } },
+    { code: 'ja',    name: '日本語',      file: 'lang/ja.js',    global: 'LANG_JA', readme: { file: 'README.ja.md', matrix: '機能マトリクス' } },
+    { code: 'ko',    name: '한국어',      file: 'lang/ko.js',    global: 'LANG_KO', readme: { file: 'README.ko.md', matrix: '기능-매트릭스' } },
+    { code: 'ru',    name: 'Русский',     file: 'lang/ru.js',    global: 'LANG_RU', readme: { file: 'README.ru.md', matrix: 'матрица-возможностей' } },
+    { code: 'fr',    name: 'Français',   file: 'lang/fr.js',    global: 'LANG_FR', readme: { file: 'README.fr.md', matrix: 'matrice-des-fonctionnalités' } },
+    { code: 'es',    name: 'Español',    file: 'lang/es.js',    global: 'LANG_ES', readme: { file: 'README.es.md', matrix: 'matriz-de-funcionalidades' } },
+    { code: 'de',    name: 'Deutsch',    file: 'lang/de.js',    global: 'LANG_DE', readme: { file: 'README.de.md', matrix: 'funktionsmatrix' } },
+    { code: 'pt-BR', name: 'Português',  file: 'lang/pt-BR.js', global: 'LANG_PT_BR', readme: { file: 'README.pt-BR.md', matrix: 'matriz-de-recursos' } },
+    { code: 'it',    name: 'Italiano',   file: 'lang/it.js',    global: 'LANG_IT', readme: { file: 'README.it.md', matrix: 'matrice-delle-funzionalità' } }
   ];
 
   var DEFAULT_CODE = 'zh-CN';
@@ -135,6 +135,33 @@
     try { return JSON.parse(raw); } catch (e) { return null; }
   }
 
+
+  /* ── 文档链接：按当前语言指向各自的 README ─────────────────── */
+  var REPO_BLOB = 'https://github.com/blackjaxx/PDFConverter/blob/master/';
+
+  function applyDocLinks() {
+    var code = current ? current.code : DEFAULT_CODE;
+    var entry = null, i, list, el, key, href;
+    for (i = 0; i < LANGS.length; i++) {
+      if (LANGS[i].code === code) { entry = LANGS[i]; break; }
+    }
+    if (!entry) return;
+
+    list = document.querySelectorAll('[data-doc-readme]');
+    for (i = 0; i < list.length; i++) {
+      el = list[i];
+      key = el.getAttribute('data-doc-readme');
+      href = REPO_BLOB + entry.readme.file;
+      if (key && entry.readme[key]) href += '#' + encodeURIComponent(entry.readme[key]);
+      el.setAttribute('href', href);
+    }
+
+    list = document.querySelectorAll('[data-doc-arch]');
+    for (i = 0; i < list.length; i++) {
+      list[i].setAttribute('href', REPO_BLOB + 'docs/ARCHITECTURE.md');
+    }
+  }
+
   function apply() {
     var map = (current && current.map) ? current.map : null;
     var list, i, el, k, v;
@@ -167,6 +194,8 @@
     setMetaContent('name', 'twitter:description', pick(map, 'meta.twitter_desc', origMeta.twDesc));
 
     if (sel) sel.value = current ? current.code : DEFAULT_CODE;
+
+    applyDocLinks();
   }
 
   /* ── URL 同步（?lang=xx，history.replaceState，不刷新页面）─── */

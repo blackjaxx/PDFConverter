@@ -14,14 +14,14 @@ window.LANG_DE = {
     /* ── Hero ── */
     'hero.title1': 'Ein PDF-Konverter,',
     'hero.title2': 'zwei Varianten',
-    'hero.subtitle': 'Eine native macOS-App (SwiftUI) und eine Web-Version für den Browser teilen sich dieselbe Konvertierungs-Engine. 23 Konvertierungstypen decken Bilder, Text, Office, HTML, OCR und AI-Verarbeitung ab.',
+    'hero.subtitle': 'Eine native macOS-App (SwiftUI) und eine Web-Version für den Browser teilen sich dieselbe Konvertierungs-Engine. 27 Konvertierungstypen decken Bilder, Text, Office, HTML, OCR und AI-Verarbeitung ab.',
     'hero.meta': 'Die Desktop-Version läuft komplett offline und lädt keine Datei hoch · Die Web-Version startet mit einem Docker-Befehl, alle Werkzeuge stecken im Image',
     'btn.download': '⬇ Für macOS herunterladen',
     'btn.docker': '🐳 Docker-Deployment mit einem Befehl',
     'btn.star': '⭐ Stern auf GitHub vergeben',
     'badge.mit': 'MIT-Lizenz',
     'badge.macos': 'macOS 13+',
-    'badge.types': '23 Konvertierungstypen',
+    'badge.types': '27 Konvertierungstypen',
     'badge.offline': 'Vollständig offline',
     'badge.swift': 'Swift / SwiftUI',
     'badge.reference': 'Gute Vorlage für eigene Projekte',
@@ -30,6 +30,7 @@ window.LANG_DE = {
     /* ── Was es kann ── */
     'features.title': 'Was es kann',
     'features.subtitle': 'Jede Konvertierung läuft über austauschbare Engines: Ein neuer Typ bedeutet nur, eine Engine zu schreiben und zu registrieren — bestehender Code bleibt unangetastet.',
+    'docs.hint': 'Vollständige Liste der 27 Konvertierungstypen und Architekturhinweise:',
     'table.th1': 'Kategorie',
     'table.th2': 'Unterstützte Typen',
     'table.th3': 'Verwendete Engine',
@@ -52,23 +53,23 @@ window.LANG_DE = {
     'table.r6.c2': 'Webseite als PDF',
     'table.r6.c3': 'WebKit (WKWebView)',
     'table.r7.c1': 'Seitenoperationen',
-    'table.r7.c2': 'Zusammenführen / Teilen / Drehen',
+    'table.r7.c2': 'Zusammenführen / Teilen / Drehen / Löschen / Extrahieren / Neu anordnen',
     'table.r7.c3': 'PDFKit + qpdf',
     'table.r8.c1': 'Optimierung',
     'table.r8.c2': 'PDF-Komprimierung',
     'table.r8.c3': 'Ghostscript',
     'table.r9.c1': 'Bearbeitung',
-    'table.r9.c2': 'Wasserzeichen hinzufügen',
+    'table.r9.c2': 'Wasserzeichen hinzufügen / Signatur',
     'table.r9.c3': 'PDFKit',
     'table.r10.c1': 'Sicherheit',
-    'table.r10.c2': 'Verschlüsseln / Entschlüsseln',
+    'table.r10.c2': 'Verschlüsseln / Entschlüsseln / Schwärzen',
     'table.r10.c3': 'qpdf (256-bit AES)',
     'table.r11.c1': 'OCR',
     'table.r11.c2': 'Durchsuchbares PDF',
     'table.r11.c3': 'Tesseract',
     'table.r12.c1': 'AI',
     'table.r12.c2': 'Zusammenfassung / Übersetzung / Markdown',
-    'table.r12.c3': 'DeepSeek Chat API',
+    'table.r12.c3': 'Beliebiger OpenAI-kompatibler Endpunkt (auch lokale Modelle)',
 
     /* ── Zwei Varianten ── */
     'forms.title': 'Zwei Varianten, eine Engine',
@@ -128,10 +129,10 @@ window.LANG_DE = {
 
     /* ── Dokumenttitel und Social Cards ── */
     'meta.title': 'PDF Converter — ein PDF-Konverter, zwei Varianten: Desktop + Web',
-    'meta.description': 'Native macOS-App (SwiftUI) plus Web-Version (Docker-Deployment mit einem Befehl). PDF ⇄ Bilder / Text / Office / HTML / OCR / AI, 23 Konvertierungstypen, die Desktop-Version läuft komplett offline, MIT-Lizenz.',
+    'meta.description': 'Native macOS-App (SwiftUI) plus Web-Version (Docker-Deployment mit einem Befehl). PDF ⇄ Bilder / Text / Office / HTML / OCR / AI, 27 Konvertierungstypen, die Desktop-Version läuft komplett offline, MIT-Lizenz.',
     'meta.og_title': 'PDF Converter — ein PDF-Konverter, zwei Varianten: Desktop + Web',
-    'meta.og_desc': '23 Konvertierungstypen, die Desktop-Version läuft komplett offline. Native macOS-App plus Web-Version per Docker-Ein-Befehl-Deployment. MIT-Lizenz.',
+    'meta.og_desc': '27 Konvertierungstypen, die Desktop-Version läuft komplett offline. Native macOS-App plus Web-Version per Docker-Ein-Befehl-Deployment. MIT-Lizenz.',
     'meta.twitter_title': 'PDF Converter — ein PDF-Konverter, zwei Varianten',
-    'meta.twitter_desc': '23 Konvertierungstypen, die Desktop-Version läuft komplett offline. Native macOS-App und Web-Version auf Docker-Basis.'
+    'meta.twitter_desc': '27 Konvertierungstypen, die Desktop-Version läuft komplett offline. Native macOS-App und Web-Version auf Docker-Basis.'
   }
 };
