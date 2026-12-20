@@ -102,7 +102,7 @@ struct JobRowView: View {
                 Spacer()
                 StatusBadge(status: job.status)
                 // 取消（仅对等待中/执行中的任务可取消）
-                // v0.6.2 新增：此前队列里没有取消入口，长任务只能干等
+                // 此前队列里没有取消入口，长任务只能干等
                 if job.status == .pending || job.status == .running {
                     Button {
                         Task { await viewModel.cancelJob(id: job.id) }

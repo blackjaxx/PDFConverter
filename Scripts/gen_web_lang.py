@@ -191,7 +191,7 @@ T["note.downloadHint"] = [
 
 # ── DeepSeek Key 弹窗 ──────────────────────────────────────────────
 T["key.title"] = ["DeepSeek API Key"] * 11
-# v0.6.3：新增安全提示文案
+# 新增安全提示文案
 T["key.securityNote"] = [
     "安全提示：Key 保存在本浏览器的 localStorage 中，提交 AI 任务时会以明文随请求发送给本服务。"
     "请仅在信任的服务器上使用；通过 HTTP（非 HTTPS）访问时 Key 会在网络中明文传输。",
@@ -340,7 +340,7 @@ T["toast.rescanned"] = [
     "Entorno reexplorado", "Umgebung neu gescannt", "Ambiente verificado novamente",
     "Ambiente ricontrollato",
 ]
-# v0.6.3：下载票据 / 访问令牌相关文案
+# 下载票据 / 访问令牌相关文案
 T["toast.downloadFailed"] = [
     "下载失败：{detail}", "下載失敗：{detail}", "Download failed: {detail}",
     "ダウンロードに失敗しました：{detail}", "다운로드하지 못했습니다: {detail}",

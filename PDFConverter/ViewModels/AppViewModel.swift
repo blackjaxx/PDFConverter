@@ -338,7 +338,7 @@ final class AppViewModel: ObservableObject {
 
     /// 取消单个任务。
     ///
-    /// v0.6.2 新增：此前 `JobOrchestrator.cancel(id:)` 从未被 UI 调用过——
+    /// 此前 `JobOrchestrator.cancel(id:)` 从未被 UI 调用过——
     /// 任务队列里没有「取消」按钮，用户只能等长任务（OCR / 压缩 / 转换）
     /// 自己跑完。现在补上入口，并让取消真正中断子进程。
     func cancelJob(id: UUID) async {

@@ -33,7 +33,7 @@ def main():
     from app.main import app
 
     if args.dump_signal:
-        # v0.6.3：`@app.on_event("startup")` 在 FastAPI 0.93 起已废弃。
+        # `@app.on_event("startup")` 在 FastAPI 0.93 起已废弃。
         # 这里包装已有的 lifespan，在其之后追加任务栈转储协程。
         original_lifespan = app.router.lifespan_context
 

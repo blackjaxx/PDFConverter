@@ -1,4 +1,4 @@
-"""Web 版鉴权与生命周期测试（v0.6.3 加固）。
+"""Web 版鉴权与生命周期测试。
 
 覆盖：
 - 访问令牌用常量时间比较，且只接受 header（不再接受 ?token=）
@@ -49,7 +49,7 @@ class TestTokenAuth:
     def test_query_param_token_no_longer_accepted(self, client, monkeypatch):
         """`?token=` 查询参数不再被接受。
 
-        v0.6.3：URL 会被写进 access log、反向代理日志与浏览器历史，
+        URL 会被写进 access log、反向代理日志与浏览器历史，
         令牌不该出现在 URL 里。
         """
         monkeypatch.setattr(main_module, "ACCESS_TOKEN", "secret-token-123")

@@ -48,6 +48,10 @@ __pycache__/
 # Local dev tools (downloaded gh CLI, etc.)
 .tools/
 
+# 基准测试产物（样本与工作目录都是确定性生成的，不需要进仓库）
+bench/samples/
+bench/work/
+
 # Python 字节码缓存
 __pycache__/
 *.pyc

@@ -60,7 +60,7 @@ final class AppLLMEngine: ConversionEngine, @unchecked Sendable {
         // v0.6.1：后缀改由 ConversionType.outputSuffix 统一提供，
         // 与 Web 版共用同一份定义，避免两端产物名漂移。
         let suffix = context.job.type.outputSuffix
-        // v0.6.2：先写临时文件，成功后再原子替换 ——
+        // 先写临时文件，成功后再原子替换 ——
         // AI 请求失败时用户原有的摘要文件不会被提前删掉。
         let finalOut = outDir.appendingPathComponent(stem + suffix).appendingPathExtension(ext)
         let out = try context.makeTempOutputURL(suffix: suffix, extension: ext)

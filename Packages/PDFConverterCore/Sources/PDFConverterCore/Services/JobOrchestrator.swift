@@ -18,7 +18,7 @@ public actor JobOrchestrator {
 
     /// 历史任务保留上限。
     ///
-    /// v0.6.3 新增：超过此数量时，最旧的**已结束**任务会被自动淘汰
+    /// 超过此数量时，最旧的**已结束**任务会被自动淘汰
     /// （见 ``trimHistory()``）。0 表示不限制。
     private let maxHistoryCount: Int
 
@@ -67,7 +67,7 @@ public actor JobOrchestrator {
             notify(job)
             broadcastUpdate()
         case .running:
-            // v0.6.2 修复：此前这里只改状态，`_ = runningTasks[id]` 把 Task 句柄
+            // 修复：此前这里只改状态，`_ = runningTasks[id]` 把 Task 句柄
             // 取出来就丢弃了，任务本身仍在跑——用户点「取消」后 UI 显示已取消，
             // 但 pdftoppm / gs / tesseract 子进程会一直占用 CPU 直到自然结束。
             //
@@ -85,7 +85,7 @@ public actor JobOrchestrator {
 
     /// 从内存中移除单个任务（不删除磁盘文件）。
     public func removeJob(id: UUID) {
-        // v0.6.2 修复：若任务正在运行，先取消它——否则子进程会继续跑，
+        // 修复：若任务正在运行，先取消它——否则子进程会继续跑，
         // 而 JobOrchestrator.execute() 的 defer 会在任务结束后删除工作目录，
         // 届时子进程可能正在往里写文件，产生竞态错误。
         runningTasks[id]?.cancel()
@@ -110,7 +110,7 @@ public actor JobOrchestrator {
 
     /// 淘汰超出上限的历史任务。
     ///
-    /// v0.6.3 新增：此前任务字典**只增不减**——长跑 App（尤其是反复批量
+    /// 此前任务字典**只增不减**——长跑 App（尤其是反复批量
     /// 转换的场景）会让 `jobsByID` 无限增长，而每次 `broadcastUpdate()`
     /// 都要把全部任务序列化推给 UI，任务越多 UI 越卡。
     ///
@@ -144,7 +144,7 @@ public actor JobOrchestrator {
     /// 清空全部任务（包括强制取消 pending/running）。
     @discardableResult
     public func clearAllJobs() -> Int {
-        // v0.6.2 修复：此前只把 `runningTasks` 字典清空、`running` 归零，
+        // 修复：此前只把 `runningTasks` 字典清空、`running` 归零，
         // 却**没有取消正在跑的任务**——子进程继续跑，而 executeJob 结束时
         // 还会执行 `running -= 1`，让并发计数变成负数，进而让 `pump()`
         // 的 `guard running < maxConcurrent` 判断失效，超出并发上限。
@@ -203,14 +203,14 @@ public actor JobOrchestrator {
             let r = try await execute(job)
             result = .success(r)
         } catch is CancellationError {
-            // v0.6.2：任务被取消（ProcessRunner 因取消而 terminate 了子进程）。
+            // 任务被取消（ProcessRunner 因取消而 terminate 了子进程）。
             // 这不是「转换失败」，单独识别出来，避免给用户弹一个红色错误横幅。
             result = .failure(CancellationError())
         } catch {
             result = .failure(error)
         }
 
-        // v0.6.3 修复：任务在执行期间被用户移除（removeJob / clearAllJobs /
+        // 修复：任务在执行期间被用户移除（removeJob / clearAllJobs /
         // clearCompletedJobs）后，executeJob 结束时会把任务**写回**字典，
         // 让它"复活"——用户明明删掉了，队列里又冒出来。
         //
@@ -257,7 +257,7 @@ public actor JobOrchestrator {
         running -= 1
         runningTasks[updated.id] = nil
 
-        // v0.6.3：任务数超过上限时淘汰最旧的已结束任务，
+        // 任务数超过上限时淘汰最旧的已结束任务，
         // 避免 jobsByID 无限增长（每次 broadcastUpdate 都要全量序列化）
         trimHistory()
 

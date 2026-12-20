@@ -110,7 +110,7 @@ public struct TesseractEngine: ConversionEngine {
 
         // 原子操作：先写到临时文件，再替换目标文件
         // 避免「先 remove 再 move」中间失败导致目标文件丢失
-        // v0.6.2：改用 ConversionContext.commitOutput，与其他引擎统一
+        // 改用 ConversionContext.commitOutput，与其他引擎统一
         try context.commitOutput(generated, to: out)
 
         return ConversionResult(outputURLs: [out])

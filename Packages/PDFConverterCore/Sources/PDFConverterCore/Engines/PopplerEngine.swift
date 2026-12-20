@@ -105,7 +105,7 @@ public struct PopplerEngine: ConversionEngine {
         }
 
         // 将生成的文件从临时目录移动到目标目录
-        // v0.6.2：改用 commitOutput 原子替换 —— 此前是「先删旧文件再移动」，
+        // 改用 commitOutput 原子替换 —— 此前是「先删旧文件再移动」，
         // 若移动失败，用户原有的同名图片就没了。
         let destDir = context.job.outputDirectory ?? input.deletingLastPathComponent()
         var outputs: [URL] = []
@@ -135,7 +135,7 @@ public struct PopplerEngine: ConversionEngine {
         let tool = try ToolLocator.shared.require(pdftotext)
         // 修复（v0.4.2）：输出文件名用 input stem 而非强制 ".txt"
         // makeOutputURL 会自动加 ".txt" 扩展名（suffix: "_text"）
-        // v0.6.2：先写临时文件，成功后再原子替换
+        // 先写临时文件，成功后再原子替换
         let finalOut = try context.makeOutputURL(suffix: "_text", extension: "txt")
         let out = try context.makeTempOutputURL(suffix: "_text", extension: "txt")
 

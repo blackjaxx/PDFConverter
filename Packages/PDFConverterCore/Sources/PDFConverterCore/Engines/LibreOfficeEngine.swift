@@ -98,7 +98,7 @@ public struct LibreOfficeEngine: ConversionEngine {
         var finalURLs: [URL] = []
         for generated in outputs {
             let dest = finalOutDir.appendingPathComponent(generated.lastPathComponent)
-            // v0.6.2：原子替换，避免「先删旧文件再移动」中途失败导致产物丢失
+            // 原子替换，避免「先删旧文件再移动」中途失败导致产物丢失
             try context.commitOutput(generated, to: dest)
             finalURLs.append(dest)
         }

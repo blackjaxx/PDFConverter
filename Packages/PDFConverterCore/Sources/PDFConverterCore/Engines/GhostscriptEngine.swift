@@ -46,7 +46,7 @@ public struct GhostscriptEngine: ConversionEngine {
         }
         let tool = try ToolLocator.shared.require(gs)
         let level = context.job.parameters.compressionLevel
-        // v0.6.2：先写临时文件，成功后再原子替换到最终位置。
+        // 先写临时文件，成功后再原子替换到最终位置。
         // 压缩是大 PDF 最容易中途失败的转换，若直接写最终路径，
         // gs 报错时用户原有的 `报告_compressed.pdf` 会先被删掉。
         let finalOut = try context.makeOutputURL(suffix: "_compressed", extension: "pdf")

@@ -2,7 +2,7 @@
 #
 # PDFConverter —— 本地化资产一致性总校验
 #
-# 依次串行运行十一个独立校验脚本。各脚本的判定口径不同
+# 依次串行运行十二个独立校验脚本。各脚本的判定口径不同
 # （门面页无占位符但有结构符号与硬 token，Web 版有 {n} 插值且 token 集合不同，
 # 产物后缀与输入扩展名需跨 Swift/Python 两种语言比对，App 层 import 需跨模块边界判定），
 # 因此**不合并规则**，只做统一入口。
@@ -34,6 +34,7 @@ CHECKS=(
   "视图引用|Scripts/verify_viewmodel_refs.py|视图里 viewModel.xxx 引用是否都真实存在"
   "模块导入|Scripts/verify_app_imports.py|App 层文件是否正确 import PDFConverterCore"
   "版本号|Scripts/verify_version.py|Info.plist / pbxproj / CoreInfo 三处版本是否一致"
+  "未发布版本号|Scripts/verify_no_stale_versions.py|源码注释里是否引用了尚未发布的版本号"
 )
 
 failed=0

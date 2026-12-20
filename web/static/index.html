@@ -340,7 +340,7 @@ const API = '';
 let TYPES = [], CATEGORIES = [], TOOL_STATUS = {}, INSTALL = {}, HAS_SERVER_KEY = false;
 let selectedType = null, files = [], jobs = [];
 
-// ── 访问令牌（v0.6.3 新增）──
+// ── 访问令牌 ──
 // 服务端设置 PDFCONV_ACCESS_TOKEN 后，所有 /api/* 请求都要带 X-Access-Token 头。
 // 此前前端**完全不带令牌**，导致开启鉴权后页面直接不可用（全部 401）。
 // 令牌存在 sessionStorage（不用 localStorage，关闭标签页即失效）。
@@ -780,7 +780,7 @@ $('startBtn').onclick = async () => {
 
 /* ── SSE 实时任务流 ──
  *
- * v0.6.3：此前用 EventSource，它**无法设置自定义请求头**——
+ * 此前用 EventSource，它**无法设置自定义请求头**——
  * 而访问令牌正是通过 X-Access-Token 头传的，于是开启鉴权后
  * SSE 连不上，任务队列不会实时刷新。
  *
@@ -921,7 +921,7 @@ function renderQueue() {
             }
           })();
         }
-        // v0.6.3：下载链接无法带自定义头，改为先取一次性票据再下载
+        // 下载链接无法带自定义头，改为先取一次性票据再下载
         const a = document.createElement('a');
         a.href = '#';
         a.download = o.name;
@@ -1065,7 +1065,7 @@ $('keyDialog').addEventListener('click', e => {
 function renderKeyDesc() {
   const link = `<a class="link" href="https://platform.deepseek.com/api_keys" target="_blank">${esc(tr('key.getKey'))}</a>`;
   $('keyDesc').innerHTML = tr('key.needKey', null, { link });
-  // v0.6.3：明确告知 Key 的存储与传输方式
+  // 明确告知 Key 的存储与传输方式
   $('keySecurityNote').textContent = tr('key.securityNote');
 }
 $('keySave').onclick = () => {

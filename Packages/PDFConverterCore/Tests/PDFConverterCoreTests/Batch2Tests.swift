@@ -13,7 +13,7 @@ import XCTest
 
 /// 测试「取消运行中的任务」是否真正中断了子进程。
 ///
-/// v0.6.2 修复：此前 `JobOrchestrator.cancel(id:)` 对 running 状态只改
+/// 修复：此前 `JobOrchestrator.cancel(id:)` 对 running 状态只改
 /// 状态标记，把 Task 句柄取出来就丢弃了——子进程会继续跑到底。
 /// 现在通过 `withTaskCancellationHandler` + `ProcessHolder` 真正 terminate。
 final class CancellationTests: XCTestCase {
@@ -179,7 +179,7 @@ private final class SlowEngineSignal: @unchecked Sendable {
 
 /// 测试「转换失败不破坏用户原有产物」。
 ///
-/// v0.6.2 修复：`makeOutputURL` 此前会在转换**开始前**就删除已存在的
+/// 修复：`makeOutputURL` 此前会在转换**开始前**就删除已存在的
 /// 目标文件，转换中途失败时用户原有的产物已经没了。
 final class AtomicOutputTests: XCTestCase {
 
@@ -305,7 +305,7 @@ final class AtomicOutputTests: XCTestCase {
 
 /// 测试工具探测不会无限期挂起。
 ///
-/// v0.6.2 修复：`ToolLocator.canExecute` 的注释写着「等待最多 3 秒」，
+/// 修复：`ToolLocator.canExecute` 的注释写着「等待最多 3 秒」，
 /// 但代码是无超时的 `waitUntilExit()`，且在 `OSAllocatedUnfairLock` 内执行
 /// ——捆绑工具损坏时会永久锁死整个工具定位器。
 final class ToolLocatorTimeoutTests: XCTestCase {
@@ -408,7 +408,7 @@ final class ToolLocatorTimeoutTests: XCTestCase {
 
 /// 测试历史任务自动淘汰（防止 jobsByID 无限增长）。
 ///
-/// v0.6.3 新增：此前任务字典只增不减，长跑 App 会让 UI 越来越卡
+/// 此前任务字典只增不减，长跑 App 会让 UI 越来越卡
 /// （每次 broadcastUpdate 都要全量序列化所有任务）。
 final class JobHistoryTrimTests: XCTestCase {
 
@@ -479,7 +479,7 @@ final class JobHistoryTrimTests: XCTestCase {
 
     /// 执行中的任务被移除后，不应在完成后"复活"。
     ///
-    /// v0.6.3 修复：executeJob 结束时无条件 `jobsByID[updated.id] = updated`，
+    /// 修复：executeJob 结束时无条件 `jobsByID[updated.id] = updated`，
     /// 任务在执行期间被用户删除后，完成时又会被写回字典 —— 用户明明删掉了，
     /// 队列里却又冒出来。
     func testRemovedJobDoesNotResurrectWhenItFinishes() async throws {
@@ -557,7 +557,7 @@ private struct HangingEngine: ConversionEngine {
 
 /// 测试 Core 与 App 共用同一个日志实现，日志不再分流。
 ///
-/// v0.6.3 修复：此前 Core 层与 App 层各有一个同名 `AppLogger`，
+/// 修复：此前 Core 层与 App 层各有一个同名 `AppLogger`，
 /// `ProcessRunner` 的失败日志落进 Core 缓冲，用户在「查看日志」里看不到。
 final class UnifiedLoggerTests: XCTestCase {
 
@@ -630,7 +630,7 @@ final class UnifiedLoggerTests: XCTestCase {
 
 // MARK: - P3 Swift 侧进程超时
 
-/// 测试子进程超时保护（v0.6.3）。
+/// 测试子进程超时保护。
 ///
 /// 此前 Swift 侧**完全没有超时**——遇到卡死的工具任务会永远挂起，
 /// 用户只能强杀整个 App。Web 侧早有 `PDFCONV_TOOL_TIMEOUT`，两端现在对齐。
@@ -718,7 +718,7 @@ final class ProcessTimeoutTests: XCTestCase {
 
 // MARK: - P3 日志隐私
 
-/// 测试系统日志的隐私标记（v0.6.3）。
+/// 测试系统日志的隐私标记。
 ///
 /// 此前元数据（含用户文件完整路径）以 `privacy: .public` 写入统一日志，
 /// 而统一日志在本机全局可读、还会被 MDM / EDR 采集。

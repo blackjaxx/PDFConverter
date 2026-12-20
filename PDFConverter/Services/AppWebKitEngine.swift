@@ -28,7 +28,7 @@ final class AppWebKitEngine: ConversionEngine, @unchecked Sendable {
         }
         let html = try String(contentsOf: input, encoding: .utf8)
         let baseURL = input.deletingLastPathComponent()
-        // v0.6.2：先写临时文件，成功后再原子替换
+        // 先写临时文件，成功后再原子替换
         let finalOut = try context.makeOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
         let out = try context.makeTempOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
 

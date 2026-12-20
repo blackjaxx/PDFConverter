@@ -1,6 +1,6 @@
 # SwiftLint 配置 —— PDFConverter
 #
-# v0.6.3 新增。此前仓库没有任何 lint 配置，外部贡献者无从知道代码风格要求。
+# 此前仓库没有任何 lint 配置，外部贡献者无从知道代码风格要求。
 #
 # 设计原则：**只开真正有价值的规则，不制造噪音**。
 #  - 只开 correctness / style 里确定有益的几条，不开 exhaustive_set / cyclomatic_complexity

@@ -17,7 +17,7 @@ import Foundation
 public enum ProcessRunner {
     /// 默认的子进程超时时间（秒）。
     ///
-    /// v0.6.3 新增。此前 Swift 侧**没有任何超时保护**——遇到卡死的工具
+    /// 此前 Swift 侧**没有任何超时保护**——遇到卡死的工具
     /// （损坏的 PDF 让 Ghostscript 陷入死循环、网络挂载的输入目录让
     /// pdftoppm 阻塞在 IO）任务会永远挂起，用户只能强杀整个 App。
     ///
@@ -52,7 +52,7 @@ public enum ProcessRunner {
         currentDirectory: URL? = nil,
         timeout: TimeInterval? = Self.defaultTimeout
     ) async throws -> (stdout: String, stderr: String, exitCode: Int32) {
-        // v0.6.2 修复：取消功能此前完全失效。
+        // 修复：取消功能此前完全失效。
         //
         // 原来的实现用 `withCheckedThrowingContinuation` 桥接 `Process` 的回调，
         // 但这个桥接**不参与 Swift 的结构化取消**——continuation 一旦挂起，
@@ -66,7 +66,7 @@ public enum ProcessRunner {
         // 让「取消」真正中断子进程。
         let holder = ProcessHolder()
 
-        // v0.6.3：加超时保护。
+        // 加超时保护。
         // 此前 Swift 侧没有超时——遇到卡死的工具（损坏的 PDF 让 gs 陷入死循环、
         // 网络挂载的输入目录让 pdftoppm 阻塞）任务会永远挂起，用户只能强杀 App。
         // Web 侧早有 `PDFCONV_TOOL_TIMEOUT`（默认 600 秒），两端现在对齐。
@@ -146,7 +146,7 @@ public enum ProcessRunner {
                     if holder.wasCancelled {
                         continuation.resume(throwing: CancellationError())
                     } else if holder.wasTimedOut {
-                        // v0.6.3：超时与取消要区分开——
+                        // 超时与取消要区分开——
                         // 超时是「工具出问题」，要给用户明确的提示；
                         // 取消是「用户主动放弃」，不该报错。
                         continuation.resume(throwing: ConversionError.processFailed(
@@ -229,7 +229,7 @@ public enum ProcessRunner {
 
 /// 线程安全的输出缓冲区。
 ///
-/// v0.6.2 新增：原先用 `NSMutableData` + 外部 `NSLock` 收集 stdout/stderr，
+/// 原先用 `NSMutableData` + 外部 `NSLock` 收集 stdout/stderr，
 /// 但 `NSMutableData` 不是 `Sendable`，在 `@Sendable` 闭包
 /// （`readabilityHandler` / `terminationHandler`）里捕获会产生
 /// Swift 6 语言模式下的编译错误。
@@ -259,7 +259,7 @@ final class OutputBuffer: @unchecked Sendable {
 
 /// 子进程句柄容器 —— 让取消处理器能拿到正在运行的 `Process` 并终止它。
 ///
-/// v0.6.2 新增：`withTaskCancellationHandler` 的 `onCancel` 闭包是**同步**的，
+/// `withTaskCancellationHandler` 的 `onCancel` 闭包是**同步**的，
 /// 它拿不到 `withCheckedThrowingContinuation` 内部创建的局部变量。
 /// 用这个线程安全的容器把 Process 引用「传递」出去：
 ///
@@ -297,7 +297,7 @@ final class ProcessHolder: @unchecked Sendable {
 
     /// 标记本次执行被取消。
     ///
-    /// v0.6.2 修复：原先在 `terminationHandler` 里用 `Task.isCancelled`
+    /// 修复：原先在 `terminationHandler` 里用 `Task.isCancelled`
     /// 判断是否被取消——但 `terminationHandler` 是在 Process 自己的
     /// 回调队列上执行的，**不在任务的并发上下文里**，此时
     /// `Task.isCancelled` 恒为 false，导致被取消的进程仍被当作
@@ -320,7 +320,7 @@ final class ProcessHolder: @unchecked Sendable {
 
     /// 标记本次执行因超时而终止。
     ///
-    /// v0.6.3 新增：超时与取消是两回事——
+    /// 超时与取消是两回事——
     /// 超时说明工具或输入有问题，用户需要知道；取消是用户主动放弃。
     func markTimedOut() {
         lock.lock()

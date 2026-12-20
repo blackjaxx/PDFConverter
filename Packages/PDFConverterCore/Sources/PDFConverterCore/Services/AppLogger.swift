@@ -6,7 +6,7 @@ import os
 ///
 /// ## 为什么要放在 Core 层？
 ///
-/// v0.6.3 之前，Core 层与 App 层各有一个**同名**的 `AppLogger`：
+/// 此前，Core 层与 App 层各有一个**同名**的 `AppLogger`：
 /// - Core 版：精简（os.Logger + 500 条缓冲 + allEntries/clearBuffer）
 /// - App 版：功能更全（多了 versionStream / snapshot / exportAsString）
 ///
@@ -128,7 +128,7 @@ public final class AppLogger: @unchecked Sendable {
     private func log(_ level: LogEntry.LogLevel, message: String, metadata: [String: String]) {
         let entry = LogEntry(timestamp: Date(), level: level, message: message, metadata: metadata)
 
-        // v0.6.3：收紧日志隐私。
+        // 收紧日志隐私。
         //
         // 此前消息与元数据都以 `privacy: .public` 写进系统统一日志——
         // 而元数据里含**用户文件的完整路径**（如 `/Users/xxx/财务报表.pdf`）。

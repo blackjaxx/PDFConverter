@@ -67,7 +67,7 @@ public struct PDFKitEngine: ConversionEngine {
             pdf.insert(page, at: index)
         }
 
-        // v0.6.2：先写临时文件，成功后再原子替换到最终位置，
+        // 先写临时文件，成功后再原子替换到最终位置，
         // 转换失败时用户原有的产物保持不变。
         let finalOut = try context.makeOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
         let out = try context.makeTempOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
@@ -102,7 +102,7 @@ public struct PDFKitEngine: ConversionEngine {
             page.rotation = (page.rotation + degrees) % 360
         }
 
-        // v0.6.2：先写临时文件，成功后再原子替换到最终位置，
+        // 先写临时文件，成功后再原子替换到最终位置，
         // 转换失败时用户原有的产物保持不变。
         let finalOut = try context.makeOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
         let out = try context.makeTempOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
@@ -140,7 +140,7 @@ public struct PDFKitEngine: ConversionEngine {
             }
         }
 
-        // v0.6.2：先写临时文件，成功后再原子替换到最终位置，
+        // 先写临时文件，成功后再原子替换到最终位置，
         // 转换失败时用户原有的产物保持不变。
         let finalOut = try context.makeOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
         let out = try context.makeTempOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
@@ -186,7 +186,7 @@ public struct PDFKitEngine: ConversionEngine {
             page.addAnnotation(annotation)
         }
 
-        // v0.6.2：先写临时文件，成功后再原子替换到最终位置，
+        // 先写临时文件，成功后再原子替换到最终位置，
         // 转换失败时用户原有的产物保持不变。
         let finalOut = try context.makeOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")
         let out = try context.makeTempOutputURL(suffix: context.job.type.outputSuffix, extension: "pdf")

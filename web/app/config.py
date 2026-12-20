@@ -39,7 +39,7 @@ DEEPSEEK_MODEL = LLM_MODEL
 # 子进程单命令超时（秒）
 TOOL_TIMEOUT = int(os.environ.get("PDFCONV_TOOL_TIMEOUT", "600"))
 
-# ── 资源回收（v0.6.3 新增）──
+# ── 资源回收 ──
 #
 # 此前任务与产物**只增不减**：任务字典永不淘汰，`data/outputs/` 下的
 # 输入 / 输出 / 中间文件也永不删除。对一个宣称可以部署在 NAS / 云主机

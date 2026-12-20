@@ -71,7 +71,7 @@ class Orchestrator:
     def start(self):
         for i in range(MAX_CONCURRENT):
             self._workers.append(asyncio.create_task(self._worker(i)))
-        # v0.6.3：启动定期清理协程，回收过期任务与磁盘空间
+        # 启动定期清理协程，回收过期任务与磁盘空间
         self._cleanup_task = asyncio.create_task(self._cleanup_loop())
 
     async def stop(self):
@@ -141,7 +141,7 @@ class Orchestrator:
     def remove(self, job_id: str):
         """移除任务并删除其磁盘文件。
 
-        v0.6.3 修复：此前对**运行中**的任务，先 `task.cancel()`（异步生效）
+        修复：此前对**运行中**的任务，先 `task.cancel()`（异步生效）
         紧接着 `shutil.rmtree` 删目录——子进程可能还在往已删除的目录里写文件，
         产生 ENOENT 错误；且 `_process` 的 finally 还会 broadcast 一个
         已被移除的任务。
@@ -261,7 +261,7 @@ class Orchestrator:
         self.broadcast()
 
         job_dir = self._ensure_job_dir(job.id)
-        # v0.6.2 修复：此前用 `iterdir()` 取输入文件，顺序由文件系统目录项
+        # 修复：此前用 `iterdir()` 取输入文件，顺序由文件系统目录项
         # 顺序决定，**不保证与上传顺序一致**——合并 PDF 的页序因此在不同
         # 机器 / 不同文件系统上可能不同。`job.input_names` 是上传时的有序
         # 列表，直接按它取文件即可保证顺序稳定。
@@ -306,12 +306,12 @@ class Orchestrator:
         finally:
             self.broadcast()
 
-    # ── 资源回收（v0.6.3 新增）──
+    # ── 资源回收 ──
 
     async def _cleanup_loop(self):
         """定期清理过期任务，回收磁盘空间。
 
-        v0.6.3 新增：此前任务与产物只增不减——`data/outputs/` 下的
+        此前任务与产物只增不减——`data/outputs/` 下的
         输入 / 输出 / 中间文件永不删除，长跑服务最终会写满磁盘。
         """
         while True:

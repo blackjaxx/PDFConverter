@@ -205,7 +205,7 @@ for i, line in enumerate(stripped.split("\n"), 1):
 #
 # 禁止孤立的 KI / IA —— 它们在德语等语言里是常见词，容易与 AI 混淆。
 #
-# v0.6.3：技术术语白名单 —— `localStorage` 里的 "IA" 会被上面的规则误判，
+# 技术术语白名单 —— `localStorage` 里的 "IA" 会被上面的规则误判，
 # 但它显然是浏览器 API 而不是「KI/IA 异写」。
 AI_TERM_TECH_EXCEPTIONS = ["localStorage", "sessionStorage"]
 

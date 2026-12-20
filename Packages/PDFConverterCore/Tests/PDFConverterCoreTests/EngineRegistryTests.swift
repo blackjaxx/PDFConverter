@@ -173,7 +173,7 @@ final class ToolLocatorCacheTests: XCTestCase {
 
 /// 测试用的本地化 provider —— 把关键文案写死，不依赖 App Bundle。
 ///
-/// v0.6.3：这些测试此前一直失败（4 个）。原因是 `swift test` 环境没有
+/// 这些测试此前一直失败（4 个）。原因是 `swift test` 环境没有
 /// App Bundle，`L10n.provider` 回退到 `PassthroughProvider`（原样返回 key），
 /// 而测试断言的是中文文案——于是 `errorDescription` 返回的是
 /// "error.missingTool" 而不是 "未找到工具: soffice"。

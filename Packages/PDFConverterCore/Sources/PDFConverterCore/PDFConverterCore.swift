@@ -11,7 +11,7 @@
 ///
 /// ## 关于类型名
 ///
-/// v0.6.3：这个枚举原先叫 `PDFConverterCore`，与**模块名完全相同**。
+/// 这个枚举原先叫 `PDFConverterCore`，与**模块名完全相同**。
 /// Swift 里模块名会被同名类型遮蔽，导致 App 层写
 /// `PDFConverterCore.AppLogger` 时被解析成
 /// 「枚举 `PDFConverterCore` 的成员类型 `AppLogger`」而编译失败——

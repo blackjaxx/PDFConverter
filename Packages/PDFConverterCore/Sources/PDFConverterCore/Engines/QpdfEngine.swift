@@ -45,7 +45,7 @@ public struct QpdfEngine: ConversionEngine {
             throw ConversionError.invalidInput("请选择 PDF")
         }
         let tool = try ToolLocator.shared.require(qpdf)
-        // v0.6.2：拆分产物先落在任务临时目录，全部成功后再逐个原子替换到
+        // 拆分产物先落在任务临时目录，全部成功后再逐个原子替换到
         // 最终位置。qpdf 拆分中途失败时不会留下半套新文件、也不会毁掉
         // 用户原有的拆分产物。
         let tempBase = try context.makeTempOutputURL(suffix: "_split", extension: "pdf")
@@ -104,7 +104,7 @@ public struct QpdfEngine: ConversionEngine {
         }
         let tool = try ToolLocator.shared.require(qpdf)
         let suffix = decrypt ? "_decrypted" : "_encrypted"
-        // v0.6.2：先写临时文件，成功后再原子替换
+        // 先写临时文件，成功后再原子替换
         let finalOut = try context.makeOutputURL(suffix: suffix, extension: "pdf")
         let out = try context.makeTempOutputURL(suffix: suffix, extension: "pdf")
 

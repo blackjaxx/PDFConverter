@@ -63,7 +63,7 @@ public final class ToolLocator: @unchecked Sendable {
     ///   - allowSystemFallback: 是否允许回退到系统 PATH，默认 `true`
     /// - Returns: 工具的可执行文件绝对路径，找不到则返回 `nil`
     public func path(for tool: BundledTool, allowSystemFallback: Bool = true) -> URL? {
-        // v0.6.2 修复：探测可执行文件（canExecute）会**启动一个子进程**，
+        // 修复：探测可执行文件（canExecute）会**启动一个子进程**，
         // 此前这一步在 `lock.withLock` 内部执行。`OSAllocatedUnfairLock`
         // 不可重入，且 `canExecute` 原本没有超时——如果某个捆绑工具的
         // `--version` 卡住（损坏的二进制 / 错误的动态链接），
@@ -111,7 +111,7 @@ public final class ToolLocator: @unchecked Sendable {
 
     /// 真正执行 `--version` 测试能否启动（解决 dyld 加载失败被漏检的 bug）。
     ///
-    /// v0.6.2 修复：注释写着「等待最多 3 秒」，但代码是**无超时的**
+    /// 修复：注释写着「等待最多 3 秒」，但代码是**无超时的**
     /// `waitUntilExit()`——捆绑工具的二进制损坏、动态链接错误时，
     /// `--version` 可能永远不返回，整个 App 会被卡死在这里。
     ///

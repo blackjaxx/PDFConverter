@@ -68,7 +68,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="PDF Converter Web", version="1.0.0", lifespan=lifespan)
 
 
-# ── 下载票据（v0.6.3）──
+# ── 下载票据 ──
 #
 # 前端的下载链接是普通 `<a href>`，无法带自定义请求头，
 # 而令牌走的是 `X-Access-Token` 头。这里用短时效一次性票据中转。
@@ -89,7 +89,7 @@ async def require_token(request: Request) -> Identity:
     - `user`：子账号令牌（由管理员签发）——只看得到自己的任务
     - `anonymous`：未启用鉴权时的匿名访问——行为与从前完全一致
 
-    v0.6.3 加固：
+    加固：
     - 用 `secrets.compare_digest` 而非 `!=` 比较，避免时序侧信道
       （`!=` 会在首个不匹配字符处提前返回，攻击者可逐字节试探）
     - 令牌只从 `X-Access-Token` 头读取，不再接受 `?token=` 查询参数——
@@ -259,7 +259,7 @@ async def create_job(request: Request,
     if not files or not files[0].filename:
         raise HTTPException(400, "请选择文件")
 
-    # v0.6.3：磁盘配额检查 —— 超过配额时拒绝新任务并提示清理，
+    # 磁盘配额检查 —— 超过配额时拒绝新任务并提示清理，
     # 避免长跑服务把磁盘写满（任务与产物此前只增不减）。
     if orchestrator.disk_quota_exceeded():
         used_gb = orchestrator.disk_usage_bytes() / (1024 ** 3)
@@ -387,7 +387,7 @@ async def list_jobs(identity: Identity = Depends(require_token)):
 async def storage_status(identity: Identity = Depends(require_token)):
     """返回存储占用与配额状态。
 
-    v0.6.3 新增：让运维/用户能直观看到服务器还剩多少空间，
+    让运维/用户能直观看到服务器还剩多少空间，
     以及为什么新任务被拒绝（存储配额已满）。
     """
     used = orchestrator.disk_usage_bytes()
@@ -478,7 +478,7 @@ async def download_ticketed(job_id: str, name: str,
                             identity: Identity = Depends(require_token)):
     """签发一次性下载票据。
 
-    v0.6.3：前端的下载链接是普通 `<a href>`，**无法携带自定义请求头**——
+    前端的下载链接是普通 `<a href>`，**无法携带自定义请求头**——
     而访问令牌是通过 `X-Access-Token` 头传的。开启鉴权后下载会 401。
 
     这里签发一个短时效（默认 5 分钟）、绑定具体文件的一次性票据，
@@ -557,7 +557,7 @@ app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
 app.mount("/lang", StaticFiles(directory=WEB_DIR / "static" / "lang"), name="lang")
 
 
-# ── 安全响应头（v0.6.3）──
+# ── 安全响应头 ──
 #
 # 前端把 DeepSeek API Key 存在 localStorage 里，理论上任何 XSS 都能读走。
 # CSP 是最有效的缓解手段：它限制脚本只能来自同源，
