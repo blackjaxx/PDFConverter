@@ -1,6 +1,6 @@
 name: CI
 
-# v0.6.3 新增：此前项目**只在打 tag 时**跑 CI（release.yml），
+# 此前项目**只在打 tag 时**跑 CI（release.yml），
 # 意味着日常 push / PR 完全没有质量关卡 —— 本地化资产漂移、单元测试
 # 失败、Swift 编译错误，都要等到发版那一刻才会暴露。
 #
@@ -125,11 +125,11 @@ jobs:
           pip install -r requirements.txt
           pip install pytest pytest-asyncio ruff
 
-      # v0.6.3 新增：Python 侧 lint（配置见仓库根目录 ruff.toml）
+      # Python 侧 lint（配置见仓库根目录 ruff.toml）
       - name: Run ruff
         run: ruff check --config ruff.toml
 
-      # v0.6.3 新增：Web 版此前**零**自动化测试，
+      # Web 版此前**零**自动化测试，
       # 只有依赖运行中服务的 smoke_test.py。上传限额、产物命名这类
       # 回归就只能靠人工点。
       - name: Run Web unit tests
@@ -145,3 +145,42 @@ jobs:
       - name: Run end-to-end output naming check
         working-directory: web
         run: python scripts/e2e_check.py
+
+  bench:
+    name: Benchmark
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 与 build-app 同一组工具——基准必须测**产品真实用到的那批工具**，
+      # 否则数字没有参考价值
+      - name: Install Homebrew dependencies
+        run: brew install poppler qpdf ghostscript tesseract tesseract-lang
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # PyMuPDF 是生成确定性样本的依赖（Web 端本来就依赖它）
+      - name: Install sample generator dependency
+        run: pip install pymupdf
+
+      # 跑基准并把表格存成产物，供 README 取数
+      # 注意：**不**因为工具缺失而失败——缺工具就如实报告缺哪一项
+      - name: Run benchmark
+        run: |
+          Scripts/bench.sh --quick | tee bench.md
+          echo
+          echo "::group::基准结果"
+          cat bench.md
+          echo "::endgroup::"
+
+      - name: Upload benchmark result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark
+          path: bench.md
